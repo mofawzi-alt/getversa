@@ -1,3 +1,4 @@
+import { authorizePublishRequest } from "../_shared/publish-auth.ts";
 // Runs daily at the configured release_hour_cairo (default 7 AM Cairo).
 // 1) Publishes all approved poll_calendar rows for today as real polls (is_active=true)
 // 2) If zero approved rows for today → no-op (queue logic naturally pulls random unvoted polls)
@@ -96,6 +97,7 @@ async function translateToArabic(row: any): Promise<{ question_ar: string; optio
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  { const denied = await authorizePublishRequest(req, corsHeaders); if (denied) return denied; }
 
   try {
     const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);

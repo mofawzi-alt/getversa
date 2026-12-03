@@ -1,3 +1,4 @@
+import { authorizePublishRequest } from "../_shared/publish-auth.ts";
 // Runs hourly. Sends warning notifications to admins:
 //  - 1 hr before release: today's batch has unapproved/draft rows
 //  - 8 PM Cairo: tomorrow has zero approved rows
@@ -29,6 +30,7 @@ async function notifyAdmins(supabase: any, title: string, body: string, data: Re
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  { const denied = await authorizePublishRequest(req, corsHeaders); if (denied) return denied; }
   try {
     const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
     const { date: today, hour } = cairoNow();

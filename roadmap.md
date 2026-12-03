@@ -6,6 +6,12 @@
 - [x] Prepare security verification report and broader integrity plan for approval; do not execute it or change Home.
 - [x] Phase 1 isolation and compatibility verification — isolated test database confirmed; 21 API checks and 5 preview tests passed with authenticated mobile and desktop coverage.
 - [ ] Phase 1 gaps — isolated testing approved and in progress for scheduled poll release, live in-app updates, and native iPhone behavior; the real Ask Versa AI path (mocked in testing) and the 30-day Live Ask account-age restriction remain unverified or unchanged.
+- [x] Emergency containment: daily release, pre-release check and release notification now reject anonymous/anon-key/forged callers; schedules replaced at identical times with authenticated managed schedules.
+- [ ] Verify first authenticated scheduled runs (hourly pre-release check, 05:00 UTC release and 05:05 notify) succeed.
+- [ ] Phase 2 credit ledger — built and tested in draft "Phase 2 — Credit ledger (isolated)"; awaiting owner approval; live 84-account reconciliation pending.
+- [ ] Multi-country corrections — built and tested in draft "Multi-country corrections (isolated)"; not deployed; notification timing, duplicate prevention, visual checks pending.
+- [ ] 1,000-row Data API cap — platform-wide integrity audit and server-side aggregation/pagination fixes, in the genuine-evidence/analytics phase, with >1,000-row isolated tests.
+- [ ] Deferred: market-aware calendar categories, topics and image scene options.
 - [ ] Later remediation cutovers — waiting on Phase 1 gap closure and explicit approval before each production cutover.
 - [ ] Determine external Decision Intelligence report delivery — owner is unsure; view logs are empty but do not rule out manual delivery.
 
