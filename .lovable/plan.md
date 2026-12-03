@@ -1,7 +1,7 @@
 # VERSA security and integrity remediation
 
 ## Approved boundary
-Round 4 stays unchanged. No Home integration/replacement, publishing, destructive migration, balance reset, historical edits or report overwrites. Emergency credit guards and atomic vote/Live Ask charges are live; verification accompanies this plan. Broader work below needs approval. Today's Drop is deferred (5 admin-configurable, optional persistent progress, 7 AM Cairo, separate from publishing).
+Round 4 stays unchanged: no Home integration, publishing, destructive migration, balance reset, historical edit or report overwrite. Emergency credit guards and atomic vote/Live Ask charges are live; verification accompanies this plan. Broader work below needs approval. Today's Drop is deferred (5 admin-configurable, optional persistent progress, 7 AM Cairo, separate from publishing).
 
 ## 1. Establish full testing isolation
 Local PostgreSQL provides isolated role/concurrency tests. Preview shares production Cloud; no separate staging configuration was verified. Remix copies schema/functions without data; fixtures are not full app verification.
@@ -29,7 +29,7 @@ Production stays read-only for tests. Fallback proposal: server-managed test ide
 - Protected profile corrections record material changes. Proposed 30-day cooldown/review for repeated age/gender changes, with legitimate correction/residence exceptions; needs approval. No identity documents; never label self-reported values verified.
 - Results services record exposure before returning evidence; unique/index `(user_id,poll_id)`. Clients cannot forge/delete views. Serve/vote share user+poll locks for deterministic classification; historical and unidentifiable guest exposure stays unknown. External exposure is undetectable.
 - Cover `get_poll_results`, `get_demographic_poll_result`, Ask evidence, shared/detail/reveal/Skip & View Results/intelligence-first cards. Split pure aggregation from authenticated serving wrappers: existing STABLE functions cannot write. Preserve signatures where possible.
-- Preserve B2B demographic columns and add methodology/version fields to exports. Detailed splits remain admin/brand-only; consumers get privacy-safe own-segment alignment, not arbitrary subgroup queries. Minimize retention.
+- Preserve B2B columns; add methodology/version to exports. Detailed splits remain admin/brand-only; consumers get privacy-safe own-segment alignment, not arbitrary subgroup queries. Minimize retention.
 
 ## 4. Genuine evidence, centralized visibility and cache retirement
 **Database:** retain polls.baseline_votes_a/b for audit; remove blending from get_poll_results; introduce pure genuine aggregation and shared discovery/campaign/vote eligibility. All generate_daily_queue branches (including first day/onboarding) use it. Preserve campaign/client/panel access and original membership permissions; never broaden RLS.
@@ -46,12 +46,12 @@ New decision_intelligence_report_revisions: original ID+unique revision, as-of t
 
 Audit four originals against generation-time votes; separate inflated counts from genuine percentages/segments and flag unsupported claims. Two totals are inflated (438 vs 4; 427 vs 8), two are genuine totals of 1. All are below_threshold; don't claim all four contaminated. No di_report_views records does not prove no delivery; reconcile logs and owner evidence. Prepare revised documents only after revision/evidence approval, never distribute automatically.
 
-Live Ask: Everyone = all genuine eligible respondents; Your audience = snapshot matches every requested filter. Compute/freeze match server-side and prevent targeting changes after voting starts. Protected results RPC returns separate n, percentages and suppression. Update `LiveAskDetail`, `LiveAsks`, Home live cards and B2B exports; no Ask Versa mixing or changes to moderation/account-age/duplicates/credits/storage. No audience: Everyone only. Audience n<=overall; retain match provenance.
+Live Ask: Everyone = all genuine eligible respondents; Your audience = snapshot matches requested filters. Compute/freeze match server-side and prevent targeting changes after voting starts. Protected results RPC returns separate n, percentages and suppression. Update `LiveAskDetail`, `LiveAsks`, Home live cards and B2B exports; no Ask Versa mixing or changes to moderation/account-age/duplicates/credits/storage. No audience: Everyone only. Audience n<=overall; retain match provenance.
 
 ## Migration/deployment order, preservation and rollback
 1. Isolated fixtures and compatibility baselines. 2. Add ledger/operations and permission guards; approve audited opening cutover, then switch all callers atomically. 3. Add demographic/exposure provenance and wrappers. 4. Genuine aggregate + eligibility predicates, update all consumers and version caches in a coordinated rollout. 5. Report revisions and Live Ask soft results. 6. Review evidence and only then separately approve Home integration.
 
-New tables get grants/RLS/indexes together. Additive changes and compatible APIs preserve installed clients; no managed-schema edits. Forward rollback retains safe guards/history/ledger/revisions; never revive vulnerable grants or starter blending. Full restore loses newer records, so is not routine rollback.
+New tables get grants/RLS/indexes together. Additive changes and compatible APIs preserve installed clients; no managed-schema edits. Forward rollback retains safe guards/history/ledger/revisions; never revive vulnerable grants or starter blending. Full restore loses newer records; not routine rollback.
 
 ## Acceptance gates and unresolved risks
 Isolated tests cover anonymous/other-user attacks, profile bypasses, concurrent awards/spends/refunds and retries, replayed duels, authentic vote/Ask/Live Ask/perk UI readback, fake demographics overwritten/historical preserved, genuine-only results across every path, first-day campaign visibility, low-n privacy/differencing, exposure races/historical unknown, targeted subset<=overall, cache versions/false flips, immutable originals/revisions and Cairo DST (Drop still deferred). Repeat installed-client flows in staging. Production checks remain read-only until isolation is proved.
