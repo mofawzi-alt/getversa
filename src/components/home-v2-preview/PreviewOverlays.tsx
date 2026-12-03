@@ -18,11 +18,12 @@ interface PortalBaseProps {
   children: ReactNode;
   lang: PreviewLanguage;
   accent: 'blue' | 'red';
+  className?: string;
 }
 
-function PortalBase({ children, lang, accent }: PortalBaseProps) {
+function PortalBase({ children, lang, accent, className = '' }: PortalBaseProps) {
   return createPortal(
-    <div className="v2-portal" data-accent={accent} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+    <div className={`v2-portal ${className}`} data-accent={accent} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
       {children}
     </div>,
     document.body,
@@ -81,17 +82,14 @@ export function ImmersiveViewer({ lang, accent, t, votes, revealed, onVote, onSk
   onClose: () => void;
 }) {
   return (
-    <PortalBase lang={lang} accent={accent}>
-      <header className="flex min-h-[calc(60px+env(safe-area-inset-top))] items-center gap-3 border-b border-[var(--v2-line)] bg-[var(--v2-surface)] px-4 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))]">
-        <button type="button" onClick={onClose} className="flex min-h-11 items-center gap-1.5 rounded-full bg-[var(--v2-accent-soft)] px-3 text-xs font-bold text-[var(--v2-accent)]"><ChevronLeft className="v2-rtl-flip h-4 w-4" />{t('Return to feed')}</button>
-        <div className="min-w-0 flex-1 text-end">
-          <p className="truncate text-sm font-extrabold">{t('Immersive browsing')}</p>
-          <p className="truncate text-[10px] text-[var(--v2-muted)]">{t('Swipe or scroll to explore')} · {t('Preview data')}</p>
-        </div>
-      </header>
+    <PortalBase lang={lang} accent={accent} className="v2-immersive">
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between px-3 pt-[calc(0.5rem+env(safe-area-inset-top))]">
+        <button type="button" onClick={onClose} aria-label={t('Return to feed')} className="pointer-events-auto grid h-10 w-10 place-items-center rounded-full bg-[rgb(var(--v2-dark-rgb)/0.7)] text-[var(--v2-on-accent)]"><ChevronLeft className="v2-rtl-flip h-5 w-5" /></button>
+        <span className="rounded-full bg-[rgb(var(--v2-dark-rgb)/0.7)] px-2.5 py-1 text-[9px] font-bold text-[var(--v2-on-accent)]">{t('Immersive browsing')} · {t('Preview data')}</span>
+      </div>
       <div className="v2-immersive-scroll v2-no-scrollbar overflow-y-auto overscroll-contain">
         {previewPolls.map((poll: PreviewPoll) => (
-          <div key={poll.id} className="v2-immersive-slide flex p-2.5">
+          <div key={poll.id} className="v2-immersive-slide flex px-1.5 pb-1.5 pt-[calc(3.25rem+env(safe-area-inset-top))]">
             <PreviewCard
               poll={poll}
               lang={lang}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { BarChart3, Bookmark, ChevronRight, Eye, Maximize2, Radio, Share2, Sparkles, Users } from 'lucide-react';
-import { previewDemographics, type LocalizedText, type PreviewLanguage, type PreviewPoll } from './previewData';
+import { BarChart3, Bookmark, Check, ChevronRight, Eye, HandHeart, Maximize2, Radio, Share2, Sparkles, Users } from 'lucide-react';
+import { AGE_BANDS, AGE_SHARES, type LocalizedText, type PreviewLanguage, type PreviewPoll } from './previewData';
 
 export type PreviewT = (key: string, vars?: Record<string, string | number>) => string;
 type Choice = 'A' | 'B';
@@ -25,25 +25,22 @@ const text = (value: LocalizedText, lang: PreviewLanguage) => value[lang];
 const formatVotes = (votes: number, lang: PreviewLanguage) =>
   new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-US', { notation: votes > 9999 ? 'compact' : 'standard', maximumFractionDigits: 1 }).format(votes);
 
-function TopRow({ poll, lang, t, onImmersive, dark = true }: Pick<PreviewCardProps, 'poll' | 'lang' | 't' | 'onImmersive'> & { dark?: boolean }) {
+function TopRow({ poll, lang, t, onImmersive, dark = true, hideExpand = false }: Pick<PreviewCardProps, 'poll' | 'lang' | 't' | 'onImmersive'> & { dark?: boolean; hideExpand?: boolean }) {
   return (
     <div className="flex items-center justify-between gap-2">
       <div className="flex min-w-0 items-center gap-1.5">
         <span className="rounded-full bg-[var(--v2-accent)] px-2.5 py-1.5 text-[9px] font-extrabold uppercase tracking-wide text-[var(--v2-on-accent)]">
           {text(poll.category, lang)}
         </span>
-        <span className={`hidden rounded-full px-2 py-1 text-[9px] font-bold min-[420px]:inline-flex ${dark ? 'bg-[rgb(var(--v2-dark-rgb)/0.6)] text-[var(--v2-on-accent)]' : 'bg-[var(--v2-accent-soft)] text-[var(--v2-accent)]'}`}>
-          {t('Preview data')}
-        </span>
       </div>
-      <button
+      {!hideExpand && <button
         type="button"
         onClick={onImmersive}
         aria-label={t('Full screen')}
         className={`grid h-10 w-10 flex-none place-items-center rounded-full ${dark ? 'border border-[rgb(var(--v2-on-accent-rgb)/0.25)] bg-[rgb(var(--v2-dark-rgb)/0.45)] text-[var(--v2-on-accent)]' : 'bg-[var(--v2-accent-soft)] text-[var(--v2-accent)]'}`}
       >
         <Maximize2 className="h-4 w-4" />
-      </button>
+      </button>}
     </div>
   );
 }
@@ -51,23 +48,31 @@ function TopRow({ poll, lang, t, onImmersive, dark = true }: Pick<PreviewCardPro
 function ResultBreakdown({ poll, lang, t }: Pick<PreviewCardProps, 'poll' | 'lang' | 't'>) {
   return (
     <div className="mt-3 border-t border-[var(--v2-line)] pt-3">
-      <div className="mb-2 flex items-center justify-between gap-2 text-[10px] font-bold">
-        <span>{t('Age breakdown')}</span>
-        <span className="font-medium text-[var(--v2-subtle)]">{t('Illustrative demographic preview')}</span>
-      </div>
-      {previewDemographics.map((row) => (
-        <div key={row.label.en} className="mt-2 grid grid-cols-[42px_1fr_38px] items-center gap-2 text-[10px] text-[var(--v2-muted)]">
-          <span>{text(row.label, lang)}</span>
-          <div className="h-1.5 overflow-hidden rounded-full bg-[var(--v2-line)]">
-            <motion.div initial={{ width: 0 }} animate={{ width: `${row.a}%` }} className="h-full rounded-full bg-[var(--v2-accent)]" />
-          </div>
-          <span className="text-end tabular-nums">{row.a}%</span>
-        </div>
-      ))}
-      {poll.insight && <p className="mt-3 text-[11px] font-semibold leading-relaxed text-[var(--v2-ink)]">{text(poll.insight, lang)}</p>}
+      {poll.breakdown && (
+        <>
+          <p className="m-0 text-[10px] font-bold">{t('By age · % choosing {option}', { option: text(poll.optionA, lang) })}</p>
+          {poll.breakdown.map((value, i) => (
+            <div key={AGE_BANDS[i].en} className="mt-2 grid grid-cols-[42px_1fr_34px] items-center gap-2 text-[10px] text-[var(--v2-muted)]">
+              <span>{text(AGE_BANDS[i], lang)}</span>
+              <div className="h-1.5 overflow-hidden rounded-full bg-[var(--v2-line)]">
+                <motion.div initial={{ width: 0 }} animate={{ width: `${value}%` }} className="h-full rounded-full bg-[var(--v2-accent)]" />
+              </div>
+              <span className="text-end font-bold tabular-nums text-[var(--v2-ink)]">{value}%</span>
+            </div>
+          ))}
+          <p className="mb-0 mt-2 text-[9px] text-[var(--v2-subtle)]">{t('Share of votes by age: {a}% · {b}% · {c}% (simulated)', { a: AGE_SHARES[0], b: AGE_SHARES[1], c: AGE_SHARES[2] })}</p>
+        </>
+      )}
+      {poll.insight && <p className="mb-0 mt-2 text-[11px] font-semibold leading-relaxed text-[var(--v2-ink)]">{text(poll.insight, lang)}</p>}
     </div>
   );
 }
+
+const PickBadge = ({ lang, solid = true }: { lang: PreviewLanguage; solid?: boolean }) => (
+  <span className={`absolute end-2 top-2 z-20 flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-extrabold ${solid ? 'bg-[var(--v2-accent)] text-[var(--v2-on-accent)]' : 'bg-[var(--v2-surface)] text-[var(--v2-accent)]'}`}>
+    <Check className="h-3 w-3" />{text({ en: 'Your pick', ar: 'اختيارك' }, lang)}
+  </span>
+);
 
 function ImageOption({ poll, side, lang, choice, revealed, cinematic, onVote }: {
   poll: PreviewPoll;
@@ -87,10 +92,10 @@ function ImageOption({ poll, side, lang, choice, revealed, cinematic, onVote }: 
   if (cinematic) {
     return (
       <button type="button" onClick={onVote} disabled={revealed} data-chosen={chosen}
-        className={`min-h-[76px] rounded-2xl border p-3 text-start text-[13px] font-extrabold leading-snug text-[var(--v2-on-accent)] disabled:cursor-default ${chosen ? 'border-[var(--v2-on-accent)] bg-[var(--v2-accent)]' : 'border-[rgb(var(--v2-on-accent-rgb)/0.3)] bg-[rgb(var(--v2-dark-rgb)/0.5)]'}`}>
+        className={`relative min-h-[76px] rounded-2xl border p-3 pt-6 text-start text-[13px] font-extrabold leading-snug text-[var(--v2-on-accent)] disabled:cursor-default ${chosen ? 'border-[var(--v2-on-accent)] bg-[var(--v2-accent)]' : 'border-[rgb(var(--v2-on-accent-rgb)/0.3)] bg-[rgb(var(--v2-dark-rgb)/0.5)]'}`}>
+        {chosen && <PickBadge lang={lang} solid={false} />}
         {revealed && <span className="mb-1 block text-2xl tabular-nums">{percent}%</span>}
         {label}
-        {chosen && <span className="mt-1 block text-[9px] font-semibold opacity-80">{text({ en: 'Your pick', ar: 'اختيارك' }, lang)}</span>}
       </button>
     );
   }
@@ -103,8 +108,8 @@ function ImageOption({ poll, side, lang, choice, revealed, cinematic, onVote }: 
       <div className="absolute inset-x-2.5 bottom-3 z-10 text-[var(--v2-on-accent)]">
         {revealed && <span className="mb-0.5 block text-xl font-extrabold tabular-nums">{percent}%</span>}
         <span className="block text-[12px] font-extrabold leading-tight">{label}</span>
-        {chosen && <span className="mt-1 block text-[9px] font-semibold">{text({ en: 'Your pick', ar: 'اختيارك' }, lang)}</span>}
       </div>
+      {chosen && <PickBadge lang={lang} />}
       {revealed && <div className="absolute inset-x-2.5 bottom-1.5 z-10 h-0.5 rounded-full bg-[rgb(var(--v2-on-accent-rgb)/0.3)]"><motion.div initial={{ width: 0 }} animate={{ width: `${percent}%` }} className="h-full bg-[var(--v2-on-accent)]" /></div>}
     </button>
   );
@@ -126,13 +131,14 @@ function SplitHalf({ poll, side, lang, choice, revealed, onVote }: {
   return (
     <button type="button" onClick={onVote} disabled={revealed} data-chosen={chosen} aria-label={label}
       className="relative block h-full w-full min-w-0 overflow-hidden text-start disabled:cursor-default">
-      <img src={isA ? poll.imageA : poll.imageB} alt={label} className={`absolute inset-0 h-full w-full object-cover transition-opacity ${dimmed ? 'opacity-60' : ''}`} />
+      <img src={isA ? poll.imageA : poll.imageB} alt={label} className={`absolute inset-0 h-full w-full object-cover transition-[filter] ${dimmed ? 'saturate-[.75] brightness-[.88]' : ''}`} />
       <div className="v2-option-shade absolute inset-0" />
       {chosen && <div className="absolute inset-0 z-10 border-[3px] border-[var(--v2-accent)]" />}
-      <div className="absolute inset-x-3 bottom-3 z-10 text-[var(--v2-on-accent)]">
-        {revealed && <span className="mb-0.5 block font-display text-[26px] font-bold leading-none tabular-nums">{percent}%</span>}
+      {chosen && <PickBadge lang={lang} />}
+      {/* Extra padding on the inner edge keeps text clear of the centred VS badge. */}
+      <div className={`absolute bottom-4 z-10 text-start text-[var(--v2-on-accent)] ${isA ? 'start-3 end-6' : 'start-6 end-3'}`}>
+        {revealed && <span className="mb-1 block font-display text-[26px] font-bold leading-none tabular-nums">{percent}%</span>}
         <span className="block text-[14px] font-extrabold leading-tight">{label}</span>
-        {chosen && <span className="mt-1 inline-block rounded-full bg-[var(--v2-accent)] px-2 py-0.5 text-[9px] font-bold">{text({ en: 'Your pick', ar: 'اختيارك' }, lang)}</span>}
       </div>
       {revealed && <div className="absolute inset-x-3 bottom-1.5 z-10 h-1 overflow-hidden rounded-full bg-[rgb(var(--v2-on-accent-rgb)/0.3)]"><motion.div initial={{ width: 0 }} animate={{ width: `${percent}%` }} className="h-full bg-[var(--v2-on-accent)]" /></div>}
     </button>
@@ -152,10 +158,10 @@ function TextOption({ poll, side, lang, choice, revealed, onVote }: {
   const chosen = choice === side;
   return (
     <button type="button" onClick={onVote} disabled={revealed} data-chosen={chosen}
-      className={`min-h-[78px] rounded-2xl border p-3 text-start text-[13px] font-bold leading-snug disabled:cursor-default ${chosen ? 'border-[var(--v2-accent)] bg-[var(--v2-accent-soft)] text-[var(--v2-accent)] ring-1 ring-[var(--v2-accent)]' : 'border-[var(--v2-line)] bg-[var(--v2-accent-softer)] text-[var(--v2-ink)]'}`}>
+      className={`relative min-h-[78px] rounded-2xl border p-3 pt-6 text-start text-[13px] font-bold leading-snug disabled:cursor-default ${chosen ? 'border-[var(--v2-accent)] bg-[var(--v2-accent-soft)] text-[var(--v2-accent)] ring-1 ring-[var(--v2-accent)]' : 'border-[var(--v2-line)] bg-[var(--v2-accent-softer)] text-[var(--v2-ink)]'}`}>
       {revealed && <span className="mb-1 block text-2xl font-extrabold tabular-nums text-[var(--v2-accent)]">{percent}%</span>}
+      {chosen && <PickBadge lang={lang} />}
       {text(isA ? poll.optionA : poll.optionB, lang)}
-      {chosen && <span className="mt-1 block text-[9px] font-semibold">{text({ en: 'Your pick', ar: 'اختيارك' }, lang)}</span>}
     </button>
   );
 }
@@ -167,8 +173,11 @@ export default function PreviewCard(props: PreviewCardProps) {
   const [shared, setShared] = useState(false);
   const question = text(poll.question, lang);
   const context = poll.context ? text(poll.context, lang) : null;
+  const [authorName, authorPlace] = poll.author ? text(poll.author, lang).split(' · ') : ['', ''];
+  const author = { name: authorName, place: authorPlace };
   const isImageLayout = poll.format === 'cinematic';
-  const isSplit = poll.format === 'split' || poll.format === 'live';
+  const isSplit = poll.format === 'split';
+  const isLive = poll.format === 'live';
 
   const options = (cinematic = false) => (
     <div className="grid grid-cols-2 gap-2.5">
@@ -186,26 +195,34 @@ export default function PreviewCard(props: PreviewCardProps) {
 
   return (
     <article id={`preview-${poll.id}`} className={`v2-card-shadow overflow-hidden rounded-[24px] border border-[var(--v2-line)] bg-[var(--v2-surface)] ${immersive ? 'flex min-h-full w-full flex-col' : ''}`}>
-      {poll.format === 'live' && (
-        <div className="flex items-center gap-2.5 bg-[var(--v2-surface)] px-4 py-3">
-          <img src={poll.imageB} alt="" className="h-10 w-10 rounded-full object-cover" />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-bold">{poll.author ? text(poll.author, lang) : ''}</p>
-            <p className="mt-0.5 flex items-center gap-1 text-[10px] font-bold text-[var(--v2-live)]"><Radio className="h-3 w-3" />{poll.timeLeft ? text(poll.timeLeft, lang) : t('Live Ask')}</p>
+      {isLive && (
+        <div className={`p-3.5 ${immersive ? 'flex flex-1 flex-col' : ''}`}>
+          <p className="m-0 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[var(--v2-live)]"><HandHeart className="h-3.5 w-3.5" />{t('Help someone decide')}</p>
+          <div className="mt-2.5 flex items-center gap-2.5">
+            <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-[var(--v2-accent-soft)] font-display text-base font-bold text-[var(--v2-accent)]">{author.name.charAt(0)}</span>
+            <div className="min-w-0 flex-1">
+              <p className="m-0 truncate text-[13px] font-bold">{t('{name} is asking the community', { name: author.name })}</p>
+              <p className="mb-0 mt-0.5 flex items-center gap-1 text-[10px] font-bold text-[var(--v2-muted)]"><Radio className="h-3 w-3 text-[var(--v2-live)]" />{[author.place, poll.timeLeft && text(poll.timeLeft, lang)].filter(Boolean).join(' · ')}</p>
+            </div>
           </div>
-          <span className="rounded-full bg-[var(--v2-accent-soft)] px-2 py-1 text-[9px] font-bold text-[var(--v2-accent)]">{t('Preview data')}</span>
+          {/* Matches production Live Ask: one uploaded photo plus two text options. */}
+          <div className={`relative mt-3 overflow-hidden rounded-[18px] bg-[var(--v2-dark)] ${immersive ? 'flex-1' : ''}`} style={{ height: immersive ? undefined : 190, minHeight: immersive ? 320 : 190 }}>
+            <img src={poll.heroImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          </div>
+          <h2 className="mb-0 mt-3 font-display text-[20px] font-bold leading-[1.12] tracking-[-0.03em]">“{question}”</h2>
+          <div className="-mt-1.5">{textOptions}</div>
         </div>
       )}
 
       {isSplit && (
         <div className={`px-3 pb-2 pt-3 ${immersive ? 'flex flex-1 flex-col' : ''}`}>
-          <TopRow poll={poll} lang={lang} t={t} onImmersive={onImmersive} dark={false} />
+          <TopRow poll={poll} lang={lang} t={t} onImmersive={onImmersive} hideExpand={immersive} dark={false} />
           <h2 className="mb-0 mt-2 px-0.5 font-display text-[20px] font-bold leading-[1.12] tracking-[-0.03em]">{question}</h2>
           {context && <p className="v2-hide-short mb-0 mt-1 truncate px-0.5 text-[11px] text-[var(--v2-muted)]">{context}</p>}
           <div className={`relative mt-2.5 grid grid-cols-2 gap-[3px] overflow-hidden rounded-[18px] bg-[var(--v2-surface)] ${immersive ? 'flex-1' : 'v2-split-stage'}`} style={immersive ? { minHeight: 460 } : undefined}>
             <SplitHalf poll={poll} side="A" lang={lang} choice={choice} revealed={revealed} onVote={() => onVote(poll.id, 'A')} />
             <SplitHalf poll={poll} side="B" lang={lang} choice={choice} revealed={revealed} onVote={() => onVote(poll.id, 'B')} />
-            <span className="pointer-events-none absolute left-1/2 top-1/2 z-20 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-[3px] border-[var(--v2-surface)] bg-[var(--v2-ink)] text-[10px] font-extrabold text-[var(--v2-on-accent)]">VS</span>
+            <span className="pointer-events-none absolute left-1/2 top-[38%] z-20 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-[3px] border-[var(--v2-surface)] bg-[var(--v2-dark)] text-[10px] font-extrabold text-[var(--v2-on-accent)]">VS</span>
           </div>
         </div>
       )}
@@ -214,7 +231,7 @@ export default function PreviewCard(props: PreviewCardProps) {
         <div className={`relative isolate overflow-hidden bg-[var(--v2-dark)] ${immersive ? 'flex-1' : ''}`} style={{ height: immersive ? undefined : 318, minHeight: immersive ? 540 : 318 }}>
           <img src={poll.heroImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
           <div className="v2-image-shade absolute inset-0" />
-          <div className="absolute inset-x-3 top-3 z-20"><TopRow poll={poll} lang={lang} t={t} onImmersive={onImmersive} /></div>
+          <div className="absolute inset-x-3 top-3 z-20"><TopRow poll={poll} lang={lang} t={t} onImmersive={onImmersive} hideExpand={immersive} /></div>
           <div className="absolute inset-x-4 top-16 z-10 text-[var(--v2-on-accent)]">
             <h2 className="m-0 font-display text-[25px] font-bold leading-[1.08] tracking-[-0.035em]">{question}</h2>
             {context && <p className="mt-2 text-[11px] leading-relaxed opacity-80">{context}</p>}
@@ -225,7 +242,7 @@ export default function PreviewCard(props: PreviewCardProps) {
 
       {poll.format === 'bold' && (
         <div className={`p-4 ${immersive ? 'flex flex-1 flex-col justify-center' : ''}`}>
-          <TopRow poll={poll} lang={lang} t={t} onImmersive={onImmersive} dark={false} />
+          <TopRow poll={poll} lang={lang} t={t} onImmersive={onImmersive} hideExpand={immersive} dark={false} />
           <img src={poll.heroImage} alt="" className="my-4 h-40 w-full rounded-[18px] object-cover" />
           <h2 className="m-0 font-display text-[28px] font-bold leading-[1.06] tracking-[-0.04em]">{question}</h2>
           {context && <p className="mt-2 text-[11px] leading-relaxed text-[var(--v2-muted)]">{context}</p>}
@@ -256,7 +273,7 @@ export default function PreviewCard(props: PreviewCardProps) {
           <div className="relative h-28 overflow-hidden">
             <img src={poll.heroImage} alt="" className="h-full w-full object-cover" />
             <div className="v2-image-shade absolute inset-0" />
-            <div className="absolute inset-x-3 top-3"><TopRow poll={poll} lang={lang} t={t} onImmersive={onImmersive} /></div>
+            <div className="absolute inset-x-3 top-3"><TopRow poll={poll} lang={lang} t={t} onImmersive={onImmersive} hideExpand={immersive} /></div>
             <div className="absolute inset-x-4 bottom-3 flex items-center gap-1.5 text-[var(--v2-on-accent)]"><Sparkles className="h-4 w-4" /><span className="text-[10px] font-extrabold uppercase tracking-wider">{t('Versa finding')}</span></div>
           </div>
           <div className="p-4">
@@ -269,12 +286,12 @@ export default function PreviewCard(props: PreviewCardProps) {
                 <div className="text-end"><p className="m-0 font-display text-[22px] font-bold leading-none tabular-nums opacity-70">{100 - poll.percentA}%</p><p className="mb-0 mt-1 text-[10px] opacity-60">{text(poll.optionB, lang)}</p></div>
               </div>
               <div className="mt-3 flex h-2 overflow-hidden rounded-full bg-[rgb(var(--v2-on-accent-rgb)/0.15)]"><div className="v2-accent-gradient h-full rounded-full" style={{ width: `${poll.percentA}%` }} /></div>
-              <p className="mb-0 mt-3 text-[9px] font-extrabold uppercase tracking-wider opacity-60">{t('By age')}</p>
+              <p className="mb-0 mt-3 text-[9px] font-extrabold uppercase tracking-wider opacity-60">{t('By age · % choosing {option}', { option: text(poll.optionA, lang) })}</p>
               <div className="mt-1.5 grid grid-cols-3 gap-2">
-                {previewDemographics.slice(0, 3).map((row) => (
-                  <div key={row.label.en} className="rounded-xl bg-[rgb(var(--v2-on-accent-rgb)/0.08)] p-2">
-                    <div className="flex h-10 items-end"><div className="v2-accent-gradient w-full rounded-t-md" style={{ height: `${row.a}%` }} /></div>
-                    <p className="mb-0 mt-1 text-[9px] opacity-70">{text(row.label, lang)} · {row.a}%</p>
+                {poll.breakdown?.map((value, i) => (
+                  <div key={AGE_BANDS[i].en} className="rounded-xl bg-[rgb(var(--v2-on-accent-rgb)/0.08)] p-2">
+                    <div className="flex h-10 items-end"><div className="v2-accent-gradient w-full rounded-t-md" style={{ height: `${value}%` }} /></div>
+                    <p className="mb-0 mt-1 text-[9px] opacity-70">{text(AGE_BANDS[i], lang)} · {value}%</p>
                   </div>
                 ))}
               </div>
@@ -295,9 +312,8 @@ export default function PreviewCard(props: PreviewCardProps) {
       <div className="bg-[var(--v2-surface)] px-3.5 pb-1.5 pt-2">
         <div className="flex items-center gap-1.5 text-[10px] text-[var(--v2-muted)]">
           <Users className="h-3.5 w-3.5" />
-          <span>{formatVotes(poll.votes + (choice ? 1 : 0), lang)} {t('Preview votes')}</span>
+          <span>{isLive ? t('{count} people have helped', { count: formatVotes(poll.votes + (choice ? 1 : 0), lang) }) : `${formatVotes(poll.votes + (choice ? 1 : 0), lang)} ${t('Preview votes')}`}</span>
           <span className="flex-1" />
-          {choice && <span className="font-bold text-[var(--v2-accent)]">{t('Your pick')}: {text(choice === 'A' ? poll.optionA : poll.optionB, lang)}</span>}
           {!choice && revealed && <span>{t('Result revealed without voting')}</span>}
         </div>
         <div className="mt-1.5 flex min-h-9 items-center gap-1 border-t border-[var(--v2-line)] pt-1">

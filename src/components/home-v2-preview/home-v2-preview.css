@@ -80,3 +80,28 @@
   .v2-split-stage { height: 150px; }
   .v2-hide-short { display: none; }
 }
+
+.v2-credit-chip { animation: v2-chip 1.8s ease forwards; }
+@keyframes v2-chip {
+  0% { opacity: 0; transform: translateY(-50%) scale(.9); }
+  15%, 75% { opacity: 1; transform: translateY(-50%) scale(1); }
+  100% { opacity: 0; transform: translateY(-50%) scale(1); }
+}
+
+/* Premium dark immersive mode: same card formats, darker tokens. */
+.v2-portal.v2-immersive {
+  --v2-surface: #10131c;
+  --v2-surface-rgb: 16 19 28;
+  --v2-canvas: #07080c;
+  --v2-ink: #f4f5f8;
+  --v2-muted: #a3a8b6;
+  --v2-subtle: #7d8291;
+  --v2-line: #232734;
+  --v2-accent-soft: rgb(255 255 255 / 0.08);
+  --v2-accent-softer: rgb(255 255 255 / 0.05);
+  background: var(--v2-canvas);
+}
+.v2-immersive .v2-card-shadow { box-shadow: none; }
+.v2-immersive .v2-immersive-scroll, .v2-immersive .v2-immersive-slide { height: 100dvh; min-height: 100dvh; }
+.v2-portal.v2-immersive[data-accent="blue"] { --v2-accent: #6f8cff; --v2-accent-glow: #4c6cf5; }
+.v2-portal.v2-immersive[data-accent="red"] { --v2-accent: #ff5a4a; --v2-accent-glow: #e8392a; }

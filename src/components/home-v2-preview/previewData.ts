@@ -23,12 +23,16 @@ export interface PreviewPoll {
   timeLeft?: LocalizedText;
   finding?: LocalizedText;
   sampleContext?: LocalizedText;
+  /** % choosing option A in each age band (AGE_BANDS order). Weighted by AGE_SHARES it must equal percentA. Omitted when the sample is too small. */
+  breakdown?: [number, number, number];
+  /** % choosing option A last week, for the Opinion Shift presentation. */
+  lastWeekA?: number;
 }
 
 const img = (id: string) =>
   `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1200&q=84&fm=webp`;
 
-export const previewPolls: PreviewPoll[] = [
+const rawPolls: Omit<PreviewPoll, 'insight' | 'breakdown' | 'lastWeekA'>[] = [
   {
     id: 'million-gold-property',
     format: 'split',
@@ -44,7 +48,6 @@ export const previewPolls: PreviewPoll[] = [
     percentA: 54,
     tabs: ['for-you', 'trending', 'local', 'following'],
     dropOrder: 0,
-    insight: { en: 'Preview insight: younger voters lean toward property, while older voters prefer gold.', ar: 'معلومة تجريبية: الأصغر سناً يميلون للعقار، بينما يفضل الأكبر سناً الدهب.' },
   },
   {
     id: 'new-cairo-north-coast',
@@ -61,7 +64,6 @@ export const previewPolls: PreviewPoll[] = [
     percentA: 61,
     tabs: ['for-you', 'trending', 'local'],
     dropOrder: 1,
-    insight: { en: 'Preview insight: daily usability matters more than holiday appeal in this demo.', ar: 'معلومة تجريبية: الاستخدام اليومي أهم من جاذبية المصيف في هذا العرض.' },
   },
   {
     id: 'degree-experience',
@@ -78,7 +80,6 @@ export const previewPolls: PreviewPoll[] = [
     percentA: 38,
     tabs: ['for-you', 'trending', 'following'],
     dropOrder: 2,
-    insight: { en: 'Preview insight: practical experience leads, especially among recent graduates.', ar: 'معلومة تجريبية: الخبرة العملية متقدمة، خصوصاً بين حديثي التخرج.' },
   },
   {
     id: 'iphone-android',
@@ -95,7 +96,6 @@ export const previewPolls: PreviewPoll[] = [
     percentA: 57,
     tabs: ['for-you', 'trending', 'following'],
     dropOrder: 3,
-    insight: { en: 'Preview insight: the camera is the top reason given for choosing either side.', ar: 'معلومة تجريبية: الكاميرا هي السبب الأكثر ذكراً لاختيار أي من الجانبين.' },
   },
   {
     id: 'cinema-streaming',
@@ -112,7 +112,6 @@ export const previewPolls: PreviewPoll[] = [
     percentA: 46,
     tabs: ['for-you', 'trending', 'local', 'following'],
     dropOrder: 4,
-    insight: { en: 'Preview insight: this is the closest battle in today’s demo drop.', ar: 'معلومة تجريبية: دي أقرب منافسة في مجموعة اليوم التجريبية.' },
   },
   {
     id: 'sneaker-rotation',
@@ -128,7 +127,6 @@ export const previewPolls: PreviewPoll[] = [
     votes: 12408,
     percentA: 64,
     tabs: ['for-you', 'trending', 'following'],
-    insight: { en: 'Preview insight: versatility beats a statement look for everyday wear.', ar: 'معلومة تجريبية: سهولة التنسيق بتكسب الشكل الجريء في اللبس اليومي.' },
   },
   {
     id: 'cairo-food-intelligence',
@@ -144,9 +142,8 @@ export const previewPolls: PreviewPoll[] = [
     votes: 18692,
     percentA: 72,
     tabs: ['for-you', 'trending', 'local'],
-    finding: { en: '7 in 10 Cairenes take visiting friends somewhere classic Egyptian', ar: '٧ من كل ١٠ في القاهرة بياخدوا أصحابهم الزوار لمكان مصري كلاسيك' },
+    finding: { en: '7 in 10 Cairo voters take visiting friends somewhere classic Egyptian', ar: '٧ من كل ١٠ في القاهرة بياخدوا أصحابهم الزوار لمكان مصري كلاسيك' },
     sampleContext: { en: '18.7K preview votes · Cairo · last 7 days', ar: '١٨٫٧ ألف صوت تجريبي · القاهرة · آخر ٧ أيام' },
-    insight: { en: 'Preview insight: local food wins for first-time visitors; new spots lead for repeat weekends.', ar: 'معلومة تجريبية: الأكل المحلي يكسب مع الزائر لأول مرة، والأماكن الجديدة تتقدم في الخروجات المتكررة.' },
   },
   {
     id: 'relationship-space',
@@ -162,7 +159,6 @@ export const previewPolls: PreviewPoll[] = [
     votes: 14325,
     percentA: 59,
     tabs: ['for-you', 'following'],
-    insight: { en: 'Preview insight: most people want communication, but timing changes the answer.', ar: 'معلومة تجريبية: معظم الناس تفضل التواصل، لكن التوقيت يغير الإجابة.' },
   },
   {
     id: 'new-cairo-study-live',
@@ -174,15 +170,35 @@ export const previewPolls: PreviewPoll[] = [
     optionB: { en: 'A lively spot with friends', ar: 'مكان حيوي مع الأصحاب' },
     heroImage: img('photo-1495474472287-4d71bcdd2085'),
     imageA: img('photo-1495474472287-4d71bcdd2085'),
-    imageB: img('photo-1529156069898-49953e39b3ac'),
+    imageB: img('photo-1495474472287-4d71bcdd2085'),
     votes: 286,
     percentA: 67,
     tabs: ['for-you', 'local', 'following'],
     author: { en: 'Mariam · New Cairo', ar: 'مريم · التجمع' },
     timeLeft: { en: '23 min left', ar: 'متبقي ٢٣ دقيقة' },
-    insight: { en: 'Preview insight: quiet places lead tonight’s study decision.', ar: 'معلومة تجريبية: الأماكن الهادئة متقدمة في قرار المذاكرة النهارده.' },
   },
 ];
+
+/** Simulated share of votes per age band; every breakdown is weighted by these. */
+export const AGE_SHARES = [40, 35, 25] as const;
+
+/** Per-poll simulated evidence. Insights only restate what the votes and age split show. */
+const evidence: Record<string, Pick<PreviewPoll, 'breakdown' | 'insight' | 'lastWeekA'>> = {
+  'million-gold-property': { breakdown: [60, 54, 45], lastWeekA: 48, insight: { en: '18–24s lean real estate (60%); voters 35+ lean gold (55%).', ar: 'من ١٨–٢٤ يميلوا للعقار (٦٠٪)، و+٣٥ يميلوا للدهب (٥٥٪).' } },
+  'new-cairo-north-coast': { breakdown: [66, 60, 55], insight: { en: 'New Cairo leads in every age group.', ar: 'التجمع متقدم في كل الفئات العمرية.' } },
+  'degree-experience': { breakdown: [30, 39, 49], insight: { en: 'Experience leads overall; voters 35+ are almost evenly split (49% degree).', ar: 'الخبرة متقدمة إجمالاً، و+٣٥ منقسمين تقريباً (٤٩٪ للشهادة).' } },
+  'iphone-android': { breakdown: [63, 56, 49], insight: { en: 'iPhone leads under 35; voters 35+ lean slightly Android (51%).', ar: 'الآيفون متقدم تحت ٣٥، و+٣٥ يميلوا شوية للأندرويد (٥١٪).' } },
+  'cinema-streaming': { breakdown: [55, 43, 36], insight: { en: '18–24s pick the cinema (55%); older voters prefer staying in.', ar: 'من ١٨–٢٤ يختاروا السينما (٥٥٪)، والأكبر يفضلوا البيت.' } },
+  'sneaker-rotation': { breakdown: [58, 66, 70], insight: { en: 'White sneakers lead in every age group.', ar: 'السنيكرز الأبيض متقدم في كل الفئات العمرية.' } },
+  'cairo-food-intelligence': { breakdown: [78, 70, 65], insight: { en: 'Classic Egyptian leads in every age group, most strongly among 18–24s (78%).', ar: 'المصري الكلاسيك متقدم في كل الفئات، وأقوى عند ١٨–٢٤ (٧٨٪).' } },
+  'relationship-space': { breakdown: [52, 61, 68], insight: { en: 'Preference for talking it through rises with age: 52% (18–24) to 68% (35+).', ar: 'تفضيل الكلام بيزيد مع السن: ٥٢٪ (١٨–٢٤) لـ ٦٨٪ (+٣٥).' } },
+  'new-cairo-study-live': { insight: { en: 'Too few answers yet for an age breakdown.', ar: 'الإجابات لسه قليلة على تقسيم حسب السن.' } },
+};
+
+export const weightedA = (breakdown: readonly number[]) =>
+  Math.round(breakdown.reduce((sum, value, i) => sum + value * AGE_SHARES[i], 0) / 100);
+
+export const previewPolls: PreviewPoll[] = rawPolls.map((poll) => ({ ...poll, ...evidence[poll.id] }));
 
 export const dailyDropPolls = previewPolls
   .filter((poll) => poll.dropOrder !== undefined)
@@ -192,12 +208,12 @@ export const previewStories = [
   { id: 'pulse', label: { en: 'Daily Pulse', ar: 'نبض اليوم' }, title: { en: 'Cairo is choosing local tonight', ar: 'القاهرة بتختار المحلي النهارده' }, body: { en: 'A preview digest of today’s closest votes and useful city decisions.', ar: 'ملخص تجريبي لأقرب تصويتات اليوم وقرارات المدينة المفيدة.' }, image: img('photo-1572252009286-268acec5ca0a') },
   { id: 'hot', label: { en: 'Hot Takes', ar: 'آراء ساخنة' }, title: { en: 'Experience is pulling ahead', ar: 'الخبرة العملية بتتقدم' }, body: { en: 'See why the education debate is one of today’s most active demo topics.', ar: 'شوف ليه نقاش التعليم والخبرة من أنشط مواضيع العرض النهارده.' }, image: img('photo-1521737711867-e3b97375f902') },
   { id: 'friends', label: { en: 'Friends', ar: 'الأصحاب' }, title: { en: 'Your circle chose a night in', ar: 'دايرتك اختارت سهرة في البيت' }, body: { en: 'A simulated friends-only result shows how social context can stay useful.', ar: 'نتيجة تجريبية للأصدقاء بتوضح إزاي السياق الاجتماعي يبقى مفيد.' }, image: img('photo-1529156069898-49953e39b3ac') },
-  { id: 'closing', label: { en: 'Closing Soon', ar: 'ينتهي قريباً' }, title: { en: 'Three decisions close tonight', ar: 'تلات قرارات بتقفل النهارده' }, body: { en: 'Closing deadlines are grouped here instead of competing for space on Home.', ar: 'مواعيد الإغلاق متجمعة هنا بدل ما تزاحم بعضها في الرئيسية.' }, image: img('photo-1495474472287-4d71bcdd2085') },
+  { id: 'closing', label: { en: 'Closing Soon', ar: 'ينتهي قريباً' }, title: { en: 'Three decisions close tonight', ar: 'تلات قرارات بتقفل النهارده' }, body: { en: 'Closing deadlines are grouped here instead of competing for space on Home.', ar: 'مواعيد الإغلاق متجمعة هنا بدل ما تزاحم بعضها في الرئيسية.' }, image: img('photo-1504674900247-0877df9cc836') },
   { id: 'live', label: { en: 'Live Ask', ar: 'سؤال مباشر' }, title: { en: 'New Cairo needs a study spot', ar: 'التجمع محتاجة مكان للمذاكرة' }, body: { en: 'A community member is comparing a quiet café with a lively group spot.', ar: 'واحدة من المجتمع بتقارن بين كافيه هادي ومكان حيوي للأصحاب.' }, image: img('photo-1495474472287-4d71bcdd2085') },
 ];
 
-export const previewDemographics = [
-  { label: { en: '18–24', ar: '١٨–٢٤' }, a: 73 },
-  { label: { en: '25–34', ar: '٢٥–٣٤' }, a: 58 },
-  { label: { en: '35+', ar: '+٣٥' }, a: 42 },
+export const AGE_BANDS: LocalizedText[] = [
+  { en: '18–24', ar: '١٨–٢٤' },
+  { en: '25–34', ar: '٢٥–٣٤' },
+  { en: '35+', ar: '+٣٥' },
 ];

@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { translate } from '@/lib/i18n';
 import PreviewCard from '@/components/home-v2-preview/PreviewCard';
+import EditorialStrip from '@/components/home-v2-preview/EditorialStrip';
 import { ImmersiveViewer, PreviewSheet, StoryViewer } from '@/components/home-v2-preview/PreviewOverlays';
 import {
   dailyDropPolls, previewPolls, previewStories,
@@ -52,6 +53,7 @@ export default function HomeV2Preview() {
   const [immersive, setImmersive] = useState(false);
   const [query, setQuery] = useState('');
   const [controlsOpen, setControlsOpen] = useState(false);
+  const [creditBump, setCreditBump] = useState(0);
   const savedScroll = useRef(0);
 
   const t = useCallback((key: string, vars?: Record<string, string | number>) => translate(key, lang, vars), [lang]);
@@ -94,8 +96,14 @@ export default function HomeV2Preview() {
     setVotes((current) => ({ ...current, [pollId]: choice }));
     setRevealed((current) => new Set(current).add(pollId));
     setCredits((current) => current + 1);
-    toast.success(t('+1 Ask credit · preview only'));
-  }, [votes, scenario, t]);
+    setCreditBump((n) => n + 1);
+  }, [votes, scenario]);
+
+  useEffect(() => {
+    if (!creditBump) return;
+    const timer = window.setTimeout(() => setCreditBump(0), 1800);
+    return () => window.clearTimeout(timer);
+  }, [creditBump]);
 
   const handleSkip = useCallback((pollId: string) => {
     if (currentDrop?.id === pollId) {
@@ -209,7 +217,10 @@ export default function HomeV2Preview() {
               className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-full bg-[var(--v2-canvas)] px-3 text-[12px] text-[var(--v2-subtle)] ring-1 ring-[var(--v2-line)]">
               <Search className="h-4 w-4 flex-none" /><span className="truncate">{t('Search content')}</span>
             </button>
-            <button key={credits} type="button" onClick={() => setSheet('credits')} className="v2-credit-pulse flex h-9 flex-none items-center gap-1 rounded-full bg-[var(--v2-accent-soft)] px-2.5 text-[12px] font-extrabold text-[var(--v2-accent)]" aria-label={t('Ask credits')}><Coins className="h-4 w-4" />{credits}</button>
+            <div className="relative flex-none">
+              <button key={credits} type="button" onClick={() => setSheet('credits')} className="v2-credit-pulse flex h-9 items-center gap-1 rounded-full bg-[var(--v2-accent-soft)] px-2.5 text-[12px] font-extrabold text-[var(--v2-accent)]" aria-label={t('Ask credits')}><Coins className="h-4 w-4" />{credits}</button>
+              {creditBump > 0 && <span key={creditBump} role="status" className="v2-credit-chip pointer-events-none absolute end-full top-1/2 z-50 me-1.5 whitespace-nowrap rounded-full bg-[var(--v2-ink)] px-2 py-0.5 text-[10px] font-extrabold text-[var(--v2-on-accent)]">{t('+1 credit')}</span>}
+            </div>
             <button type="button" onClick={() => navigate('/notifications')} aria-label={t('Notifications')} className="relative grid h-9 w-9 flex-none place-items-center rounded-full text-[var(--v2-ink)]"><Bell className="h-5 w-5" /><span className="absolute end-2 top-1.5 h-2 w-2 rounded-full border-2 border-[var(--v2-surface)] bg-[var(--v2-live)]" /></button>
           </header>
           <nav aria-label="Discovery" className="v2-no-scrollbar flex gap-1.5 overflow-x-auto pb-1.5 pe-14 ps-4">
@@ -224,14 +235,14 @@ export default function HomeV2Preview() {
 
         <section aria-label={t('Daily Pulse')} className="v2-no-scrollbar flex gap-3 overflow-x-auto bg-[var(--v2-surface)] px-4 pb-1.5 pt-2">
           {previewStories.map((story, index) => (
-            <button key={story.id} type="button" onClick={() => setStoryId(story.id)} className="w-[56px] flex-none text-center">
+            <button key={story.id} type="button" onClick={() => setStoryId(story.id)} className="w-[60px] flex-none text-center">
               <span className={`relative mx-auto mb-1 block h-[52px] w-[52px] rounded-full p-[2.5px] ${index > 2 ? 'v2-ring-seen' : 'v2-ring'}`}>
                 <span className="block h-full w-full overflow-hidden rounded-full border-[2.5px] border-[var(--v2-surface)] bg-[var(--v2-line)]">
                   <img src={story.image} alt="" className="h-full w-full object-cover" />
                 </span>
                 {story.id.includes('live') && <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full border-2 border-[var(--v2-surface)] bg-[var(--v2-live)] px-1.5 text-[8px] font-extrabold leading-[14px] text-[var(--v2-on-accent)]">LIVE</span>}
               </span>
-              <span className="block truncate text-[10px] font-semibold text-[var(--v2-ink)]">{lang === 'ar' ? story.label.ar : story.label.en}</span>
+              <span className="block text-[10px] font-semibold leading-[1.15] text-[var(--v2-ink)]">{lang === 'ar' ? story.label.ar : story.label.en}</span>
             </button>
           ))}
         </section>
@@ -288,9 +299,14 @@ export default function HomeV2Preview() {
             </section>
           )}
 
-          <section className={`mt-5 grid gap-4 ${activeTab === 'for-you' ? '' : ''}`} aria-label={t('Curated for your world')}>
-            <div className="px-0.5"><h2 className="m-0 font-display text-xl font-bold tracking-[-.035em]">{t('Curated for your world')}</h2><p className="mb-0 mt-1 text-[11px] text-[var(--v2-muted)]">{t('Useful decisions, not just another feed.')}</p></div>
-            {feed.map((poll) => renderCard(poll))}
+          <section className={`mt-5 grid grid-cols-[minmax(0,1fr)] gap-4 ${activeTab === 'for-you' ? '' : ''}`} aria-label={t('Curated for your world')}>
+            <div className="px-0.5"><h2 className="m-0 font-display text-xl font-bold tracking-[-.035em]">{t('Curated for your world')}</h2><p className="mb-0 mt-0.5 text-[10px] font-semibold text-[var(--v2-subtle)]">{t('Simulated preview data')}</p></div>
+            {feed.map((poll, index) => (
+              <div key={poll.id} className="contents">
+                {renderCard(poll)}
+                {index === 1 && <EditorialStrip lang={lang} t={t} includePersonal={scenario !== 'guest'} onOpen={openSearchResult} />}
+              </div>
+            ))}
           </section>
 
         </div>
