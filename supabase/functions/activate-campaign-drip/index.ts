@@ -1,3 +1,4 @@
+import { authorizePublishRequest } from "../_shared/publish-auth.ts";
 // Daily 9:00 AM Cairo cron: activates campaign polls whose drip release date has arrived.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
 
@@ -7,6 +8,11 @@ const corsHeaders = {
 };
 
 Deno.serve(async (req) => {
+  // Only the managed scheduler, server calls or signed-in admins may trigger this sender.
+  if (req.method !== "OPTIONS") {
+    const denied = await authorizePublishRequest(req, corsHeaders);
+    if (denied) return denied;
+  }
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
 
   try {

@@ -1,3 +1,4 @@
+import { authorizePublishRequest } from "../_shared/publish-auth.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -11,6 +12,11 @@ const corsHeaders = {
  * Maps to notification_type "friend_activity" (priority 4).
  */
 serve(async (req) => {
+  // Only the managed scheduler, server calls or signed-in admins may trigger this sender.
+  if (req.method !== "OPTIONS") {
+    const denied = await authorizePublishRequest(req, corsHeaders);
+    if (denied) return denied;
+  }
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {

@@ -1,3 +1,4 @@
+import { authorizePublishRequest } from "../_shared/publish-auth.ts";
 // Finds friend pairs who disagreed on 2+ polls in the last 24h and sends
 // the challenged-side user a push: "Sara disagreed with you on 3 polls — challenge her ⚔️"
 // Sends at most one push per recipient per day per friend.
@@ -11,6 +12,11 @@ const corsHeaders = {
 };
 
 serve(async (req: Request): Promise<Response> => {
+  // Only the managed scheduler, server calls or signed-in admins may trigger this sender.
+  if (req.method !== "OPTIONS") {
+    const denied = await authorizePublishRequest(req, corsHeaders);
+    if (denied) return denied;
+  }
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {

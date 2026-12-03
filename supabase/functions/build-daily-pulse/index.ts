@@ -1,3 +1,4 @@
+import { authorizePublishRequest } from "../_shared/publish-auth.ts";
 // Builds the daily_pulse cache row for a given slot (morning|evening).
 // Triggered by cron at 6am Cairo (morning) and 8pm Cairo (evening),
 // or by an admin POST { slot: 'morning' } to rebuild on demand.
@@ -250,6 +251,11 @@ async function buildSlot(supabase: any, slot: 'morning' | 'evening') {
 }
 
 Deno.serve(async (req) => {
+  // Only the managed scheduler, server calls or signed-in admins may trigger this sender.
+  if (req.method !== "OPTIONS") {
+    const denied = await authorizePublishRequest(req, corsHeaders);
+    if (denied) return denied;
+  }
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
   try {

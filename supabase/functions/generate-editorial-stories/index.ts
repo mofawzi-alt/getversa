@@ -1,3 +1,4 @@
+import { authorizePublishRequest } from "../_shared/publish-auth.ts";
 // Auto-generates editorial stories from real poll data.
 // Routes: ?type=generation_gap | city_divide | brand_intel | trend_alert
 // Or no param = run whichever generators are due today.
@@ -372,6 +373,11 @@ function hoursFromNow(h: number) {
 }
 
 Deno.serve(async (req) => {
+  // Only the managed scheduler, server calls or signed-in admins may trigger this sender.
+  if (req.method !== "OPTIONS") {
+    const denied = await authorizePublishRequest(req, corsHeaders);
+    if (denied) return denied;
+  }
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   try {
     const url = new URL(req.url);

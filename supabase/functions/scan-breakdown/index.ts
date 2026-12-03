@@ -1,3 +1,4 @@
+import { authorizePublishRequest } from "../_shared/publish-auth.ts";
 // Scans active polls every 6 hours and inserts the most interesting demographic
 // findings into `breakdown_findings` (status=pending). Admins moderate before
 // findings are visible to users in the Pulse "Breakdown" circle.
@@ -87,6 +88,11 @@ function dominantHeadline(demo: string, label: string, winnerOption: string, p: 
 }
 
 Deno.serve(async (req) => {
+  // Only the managed scheduler, server calls or signed-in admins may trigger this sender.
+  if (req.method !== "OPTIONS") {
+    const denied = await authorizePublishRequest(req, corsHeaders);
+    if (denied) return denied;
+  }
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
   const supabase = createClient(
