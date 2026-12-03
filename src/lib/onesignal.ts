@@ -242,13 +242,8 @@ async function saveSubscription(userId: string, playerId: string): Promise<void>
           { onConflict: 'user_id,player_id' },
         );
       if (error) throw error;
-      // Remove this user's older registrations for the same platform (reinstall / token rotation)
-      await supabase
-        .from('onesignal_subscriptions')
-        .delete()
-        .eq('user_id', userId)
-        .eq('platform', Capacitor.getPlatform())
-        .neq('player_id', playerId);
+      // Keep other devices' registrations; stale ids are pruned by the push senders
+      // when OneSignal reports them as invalid.
       console.log('[OneSignal] saved subscription', playerId);
       return;
 
