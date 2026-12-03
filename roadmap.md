@@ -5,7 +5,7 @@
 - [x] Verify containment in an isolated database and audit balances read-only.
 - [x] Prepare security verification report and broader integrity plan for approval; do not execute it or change Home.
 - [x] Phase 1 isolation and compatibility verification — isolated test database confirmed; 21 API checks and 5 preview tests passed with authenticated mobile and desktop coverage.
-- [ ] Phase 1 gaps — scheduled poll release, live in-app updates, native iPhone behavior, the real Ask Versa AI path (mocked in testing), and the 30-day Live Ask account-age restriction remain unverified or unchanged.
+- [ ] Phase 1 gaps — isolated testing approved and in progress for scheduled poll release, live in-app updates, and native iPhone behavior; the real Ask Versa AI path (mocked in testing) and the 30-day Live Ask account-age restriction remain unverified or unchanged.
 - [ ] Later remediation cutovers — waiting on Phase 1 gap closure and explicit approval before each production cutover.
 - [ ] Determine external Decision Intelligence report delivery — owner is unsure; view logs are empty but do not rule out manual delivery.
 
