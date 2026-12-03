@@ -11,7 +11,7 @@
 - [x] Emergency containment 2: 16 scheduled senders (digests, pushes, pulse, breakdown scan, campaign drip, editorial stories, leaderboard reset) reject anonymous/anon-key/forged callers; 17 schedules replaced at identical times.
 - [x] Emergency containment 3: every notification sender now rejects the public key; duels/messages moved to verified server-side notify-social-event; database triggers deliver through a private one-time queue. Pending: real two-account duel/message push check and iPhone check.
 - [ ] Hourly `result-flip-alert-hourly` job calls a function that does not exist (404 every hour) — owner decision.
-- [ ] Phase 2 completion running in draft "Phase 2 completion (isolated)", started from this chat; reports back here. Opening balances approved as carried over, unchanged.
+- [ ] Phase 2 completion PARTLY done in draft "Phase 2 completion (isolated)" (ledger, opening balances, idempotency + refund DB logic, admin approval; 28/28 tests). Stopped: workspace out of credits. Remaining: wire Ask Versa/Live Ask/app to request IDs, stuck-request cleanup schedule, re-verify notification fixes, browser/regression/live-update/unstable-network tests, cutover+rollback plan, iPhone checklist.
 - [x] Read-only credit reconciliation done (64 match, 9 streak-explainable, 11 small unexplained surplus totalling 41; none below). Report in Files. Opening balances await owner approval.
 - [ ] Phase 2 credit ledger — built and tested in draft "Phase 2 — Credit ledger (isolated)"; awaiting owner approval; live 84-account reconciliation pending.
 - [ ] Multi-country corrections — built and tested in draft "Multi-country corrections (isolated)"; not deployed; notification timing, duplicate prevention, visual checks pending.
