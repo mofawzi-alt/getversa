@@ -1,3 +1,4 @@
+import { authorizePublishRequest } from "../_shared/publish-auth.ts";
 // Single entry point for all Phase 2 governed notifications.
 // Checks prefs + quiet hours + 3/day cap via can_send_notification, then
 // inserts the in-app notification, sends a web push, and logs it.
@@ -23,6 +24,11 @@ interface Payload {
 const ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpmcHd1emlmeWR4bGJycmNvZmpoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA4OTcxMzAsImV4cCI6MjA4NjQ3MzEzMH0.B3LkHkHCdiyRGLg4OLM_V4c0zonDAI_Fkqz0mC1khYs";
 
 serve(async (req) => {
+  // Only the managed scheduler, server calls or signed-in admins may trigger this sender.
+  if (req.method !== "OPTIONS") {
+    const denied = await authorizePublishRequest(req, corsHeaders);
+    if (denied) return denied;
+  }
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
@@ -70,7 +76,7 @@ serve(async (req) => {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${ANON}`,
+            Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
           },
           body: JSON.stringify({
             title: p.title,

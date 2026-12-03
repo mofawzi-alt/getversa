@@ -1385,6 +1385,31 @@ export type Database = {
         }
         Relationships: []
       }
+      notification_outbox: {
+        Row: {
+          claimed_at: string | null
+          created_at: string
+          id: string
+          payload: NonNullable<Json>
+          target: string
+        }
+        ComputedFields: never
+        Insert: {
+          claimed_at?: string | null
+          created_at?: string
+          id?: string
+          payload: NonNullable<Json>
+          target: string
+        }
+        Update: {
+          claimed_at?: string | null
+          created_at?: string
+          id?: string
+          payload?: NonNullable<Json>
+          target?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           body: string
@@ -2670,6 +2695,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      social_event_dispatches: {
+        Row: {
+          created_at: string
+          key: string
+          recipient_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          key: string
+          recipient_id: string
+        }
+        Update: {
+          created_at?: string
+          key?: string
+          recipient_id?: string
+        }
+        Relationships: []
       }
       sponsored_polls: {
         Row: {
@@ -4109,6 +4153,10 @@ export type Database = {
           payload: Json
           source_queue: string
         }
+        Returns: number
+      }
+      queue_push: {
+        Args: { body?: Json; headers?: Json; url: string }
         Returns: number
       }
       read_email_batch: {

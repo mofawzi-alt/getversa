@@ -1,3 +1,4 @@
+import { authorizeNotifyRequest } from "../_shared/notify-auth.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
@@ -43,7 +44,9 @@ serve(async (req: Request): Promise<Response> => {
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-    const payload: NotificationPayload = await req.json();
+    const auth = await authorizeNotifyRequest(req, "send-push-notification", corsHeaders);
+    if ("denied" in auth) return auth.denied;
+    const payload: NotificationPayload = auth.payload;
     console.log("Sending push notification:", payload);
 
     // ── Anti-spam governance gate ───────────────────────────────────────────

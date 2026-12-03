@@ -1,3 +1,4 @@
+import { authorizeNotifyRequest } from "../_shared/notify-auth.ts";
 // Notifies targeted users when an admin launches a campaign.
 // Triggered by the AFTER UPDATE trigger on poll_campaigns when is_active flips false->true.
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
@@ -18,7 +19,9 @@ serve(async (req: Request): Promise<Response> => {
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-    const body = await req.json().catch(() => ({}));
+    const auth = await authorizeNotifyRequest(req, "notify-campaign-launch", corsHeaders);
+    if ("denied" in auth) return auth.denied;
+    const body = auth.payload ?? {};
     const campaignId: string | undefined = body?.campaign_id;
     if (!campaignId) {
       return new Response(JSON.stringify({ error: "campaign_id required" }), {

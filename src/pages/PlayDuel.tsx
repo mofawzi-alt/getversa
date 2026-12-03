@@ -1,3 +1,4 @@
+import { notifySocialEvent } from '@/lib/socialNotify';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Swords, Trophy, Sparkles, Home as HomeIcon, BarChart3 } from 'lucide-react';
@@ -239,15 +240,7 @@ export default function PlayDuel() {
             type: 'poll_challenge',
             data: { tab: 'history', duel_id: duel.id },
           });
-          await supabase.functions.invoke('send-push-notification', {
-            body: {
-              title,
-              body,
-              url: `/play/duels/${duel.id}`,
-              user_ids: [otherId],
-              skip_in_app: true,
-            },
-          });
+          /* push sent by server after save */
         } else {
           if (isChallenger) updates.challenger_score = next.length;
           else updates.challenged_score = next.length;
@@ -273,15 +266,7 @@ export default function PlayDuel() {
             type: 'poll_challenge',
             data: { tab: 'duels', duel_id: duel.id, url: `/play/duels/${duel.id}` },
           });
-          await supabase.functions.invoke('send-push-notification', {
-            body: {
-              title,
-              body,
-              url: `/play/duels/${duel.id}`,
-              user_ids: [otherId],
-              skip_in_app: true,
-            },
-          });
+          /* push sent by server after save */
         }
       }
 
@@ -290,6 +275,7 @@ export default function PlayDuel() {
         .update(updates)
         .eq('id', duel.id);
       if (error) throw error;
+      if (isLast) await notifySocialEvent({ event: 'duel_progress', duel_id: duel.id });
 
       setMyChoices(next);
       setStep(next.length);
@@ -332,15 +318,7 @@ export default function PlayDuel() {
         type: 'poll_challenge',
         data: { tab: 'duels', duel_id: duel.id, url: `/play/duels/${duel.id}` },
       });
-      await supabase.functions.invoke('send-push-notification', {
-        body: {
-          title,
-          body,
-          url: `/play/duels/${duel.id}`,
-          user_ids: [duel.challenger_id],
-          skip_in_app: true,
-        },
-      });
+      await notifySocialEvent({ event: 'duel_accepted', duel_id: duel.id, source: 'detail' });
 
       setDuel({ ...duel, status: 'accepted' });
       toast.success(t('Challenge accepted! 🔥'));
@@ -378,15 +356,7 @@ export default function PlayDuel() {
         type: 'poll_challenge',
         data: { tab: 'duels', duel_id: duel.id },
       });
-      await supabase.functions.invoke('send-push-notification', {
-        body: {
-          title,
-          body,
-          url: '/play/duels',
-          user_ids: [duel.challenger_id],
-          skip_in_app: true,
-        },
-      });
+      await notifySocialEvent({ event: 'duel_declined', duel_id: duel.id, source: 'detail' });
 
       toast.success(t('Challenge declined'));
       navigate('/play/duels');

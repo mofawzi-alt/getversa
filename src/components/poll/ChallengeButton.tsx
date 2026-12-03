@@ -1,3 +1,4 @@
+import { notifySocialEvent } from '@/lib/socialNotify';
 import { useState } from 'react';
 import { Swords } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -85,15 +86,7 @@ export default function ChallengeButton({ pollId, pollQuestion, userChoice }: Ch
         data: { tab: 'duels', challenger_id: user.id, duel_id: newDuelId, url: deepUrl },
       });
 
-      await supabase.functions.invoke('send-push-notification', {
-        body: {
-          title,
-          body,
-          url: deepUrl,
-          user_ids: [selectedFriend],
-          skip_in_app: true,
-        },
-      });
+      if (newDuelId) await notifySocialEvent({ event: 'duel_created', duel_id: newDuelId, source: 'poll' });
 
       toast.success(t('Duel sent! 🔥'));
       setOpen(false);

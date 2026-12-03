@@ -15,6 +15,13 @@
       "when": 1796331377889,
       "tag": "0001_emergency_credit_containment",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796334814433,
+      "tag": "0002_notification_outbox_for_db_triggers",
+      "breakpoints": true
     }
   ]
 }

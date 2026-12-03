@@ -9,7 +9,7 @@
 - [x] Emergency containment: daily release, pre-release check and release notification now reject anonymous/anon-key/forged callers; schedules replaced at identical times with authenticated managed schedules.
 - [ ] Verify first authenticated scheduled runs (hourly pre-release check, 05:00 UTC release and 05:05 notify) succeed.
 - [x] Emergency containment 2: 16 scheduled senders (digests, pushes, pulse, breakdown scan, campaign drip, editorial stories, leaderboard reset) reject anonymous/anon-key/forged callers; 17 schedules replaced at identical times.
-- [ ] Remaining open sender risk: send-push-notification, send-onesignal-push, send-governed-notification, friend-voted-push, notify-campaign-launch, daily-streak-reminder, check-live-shifts still accept the public key (called by app duels and database triggers) — need server-side duel notifier and a database-held secret before locking.
+- [x] Emergency containment 3: every notification sender now rejects the public key; duels/messages moved to verified server-side notify-social-event; database triggers deliver through a private one-time queue. Pending: real two-account duel/message push check and iPhone check.
 - [ ] Hourly `result-flip-alert-hourly` job calls a function that does not exist (404 every hour) — owner decision.
 - [ ] Phase 2 completion (idempotency IDs, refund state machine, admin policy, reconciliation report, market-local docs, iPhone checklist) — must continue in the Phase 2 draft chat; instructions in .lovable/security/phase-2-completion-brief.md.
 - [ ] Phase 2 credit ledger — built and tested in draft "Phase 2 — Credit ledger (isolated)"; awaiting owner approval; live 84-account reconciliation pending.

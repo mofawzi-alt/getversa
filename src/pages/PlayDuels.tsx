@@ -1,3 +1,4 @@
+import { notifySocialEvent } from '@/lib/socialNotify';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Swords, Inbox, Send, Trophy, Clock, X, Play as PlayIcon } from 'lucide-react';
@@ -164,15 +165,7 @@ export default function PlayDuels() {
         data: { tab: 'duels', challenger_id: user!.id, duel_id: newDuelId, url: deepUrl },
       });
 
-      await supabase.functions.invoke('send-push-notification', {
-        body: {
-          title: pushTitle,
-          body: pushBody,
-          url: deepUrl,
-          user_ids: [selectedFriend],
-          skip_in_app: true,
-        },
-      });
+      if (newDuelId) await notifySocialEvent({ event: 'duel_created', duel_id: newDuelId, category: categoryFilter ?? undefined, source: 'list' });
 
       toast.success(t('Duel sent! 🔥'));
       setShowStartSheet(false);
@@ -242,15 +235,7 @@ export default function PlayDuels() {
         data: { tab: 'duels', challenged_id: user!.id },
       });
 
-      await supabase.functions.invoke('send-push-notification', {
-        body: {
-          title,
-          body,
-          url: '/play/duels',
-          user_ids: [duel.challenger_id],
-          skip_in_app: true,
-        },
-      });
+      await notifySocialEvent({ event: accept ? 'duel_accepted' : 'duel_declined', duel_id: duel.id, source: 'list' });
 
       if (accept) {
         toast.success(t('Challenge accepted! 🔥'));
@@ -269,6 +254,8 @@ export default function PlayDuels() {
     if (!confirm(t('Cancel this duel challenge?'))) return;
 
     const duel = duels.find((d) => d.id === duelId);
+    // The server verifies the duel is still pending before notifying.
+    if (duel) await notifySocialEvent({ event: 'duel_cancelled', duel_id: duelId });
     const { error } = await supabase
       .from('poll_challenges')
       .delete()
@@ -300,15 +287,7 @@ export default function PlayDuels() {
         data: { tab: 'duels' },
       });
 
-      await supabase.functions.invoke('send-push-notification', {
-        body: {
-          title,
-          body,
-          url: '/play/duels',
-          user_ids: [duel.challenged_id],
-          skip_in_app: true,
-        },
-      });
+      /* push sent before delete, see cancelDuel */
     }
 
     toast.success(t('Challenge cancelled'));

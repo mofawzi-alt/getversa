@@ -1,3 +1,4 @@
+import { notifySocialEvent } from '@/lib/socialNotify';
 import { useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -161,19 +162,7 @@ export function useSendMessage() {
           const preview = messageType === 'poll_share'
             ? 'Shared a poll with you'
             : (params.content || '').slice(0, 80);
-          await supabase.functions.invoke('send-push-notification', {
-            body: {
-              title: senderName,
-              body: preview || 'Sent you a message',
-              url: `/messages/${params.conversationId}`,
-              user_ids: [recipientId],
-              notification_type: 'new_message',
-              // Direct person-to-person message: always deliver (no daily cap,
-              // quiet hours or duplicate-title gating).
-              governance_checked: true,
-              skip_in_app: false,
-            },
-          });
+          await notifySocialEvent({ event: 'message_sent', conversation_id: params.conversationId });
         }
       } catch (e) {
         console.warn('Message push notify failed (non-blocking):', e);
