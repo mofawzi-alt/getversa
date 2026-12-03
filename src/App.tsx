@@ -17,6 +17,7 @@ import { AnimatePresence } from "framer-motion";
 
 // Eagerly loaded — landing + most-visited routes
 const Home = lazy(() => import("./pages/Home"));
+const HomeV2Preview = lazy(() => import("./pages/HomeV2Preview"));
 import Auth from "./pages/Auth";
 const Profile = lazy(() => import("./pages/Profile"));
 import CookieConsent from "./components/CookieConsent";
@@ -172,6 +173,7 @@ function AppInner() {
             <Route path="/onboarding" element={<ProtectedRoute requireOnboarding={false}><Onboarding /></ProtectedRoute>} />
             <Route path="/vote" element={<Navigate to="/home" replace />} />
             <Route path="/home" element={<DemographicsGuard><Home /></DemographicsGuard>} />
+            <Route path="/home-v2-preview" element={<ProtectedRoute requireAdmin><HomeV2Preview /></ProtectedRoute>} />
             <Route path="/explore" element={<DemographicsGuard><Explore /></DemographicsGuard>} />
             <Route path="/browse" element={<Browse />} />
             <Route path="/shorts" element={<Shorts />} />

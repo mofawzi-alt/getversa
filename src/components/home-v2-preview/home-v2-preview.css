@@ -1,0 +1,69 @@
+.home-v2-preview,
+.v2-portal {
+  --v2-accent: #2146cd;
+  --v2-accent-soft: #eef2ff;
+  --v2-accent-softer: #f7f8ff;
+  --v2-ink: #151721;
+  --v2-muted: #6d7180;
+  --v2-subtle: #9297a5;
+  --v2-surface: #ffffff;
+  --v2-canvas: #f8f9fc;
+  --v2-line: #e8eaf0;
+  --v2-dark: #111522;
+  --v2-on-accent: #ffffff;
+  --v2-live: #e8392a;
+  --v2-gold: #d59b55;
+}
+.home-v2-preview[data-accent="red"],
+.v2-portal[data-accent="red"] {
+  --v2-accent: #e8392a;
+  --v2-accent-soft: #fff0ed;
+  --v2-accent-softer: #fff8f6;
+}
+.home-v2-preview {
+  min-height: 100dvh;
+  padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  background: var(--v2-canvas);
+  color: var(--v2-ink);
+  font-family: var(--font-body);
+}
+.home-v2-preview *,
+.v2-portal * { box-sizing: border-box; }
+.home-v2-preview button,
+.home-v2-preview input,
+.home-v2-preview select,
+.v2-portal button,
+.v2-portal input { font: inherit; }
+.home-v2-preview button:focus-visible,
+.home-v2-preview input:focus-visible,
+.home-v2-preview select:focus-visible,
+.v2-portal button:focus-visible,
+.v2-portal input:focus-visible {
+  outline: 3px solid var(--v2-accent);
+  outline-offset: 2px;
+}
+.v2-portal {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: var(--v2-canvas);
+  color: var(--v2-ink);
+  font-family: var(--font-body);
+}
+.v2-no-scrollbar { scrollbar-width: none; }
+.v2-no-scrollbar::-webkit-scrollbar { display: none; }
+.v2-card-shadow { box-shadow: 0 12px 40px rgba(21, 23, 33, .08); }
+.v2-image-shade { background: linear-gradient(to bottom, rgba(17,21,34,.62), rgba(17,21,34,.06) 42%, rgba(17,21,34,.92)); }
+.v2-option-shade { background: linear-gradient(to top, rgba(17,21,34,.92), rgba(17,21,34,.04) 78%); }
+.v2-story-shade { background: linear-gradient(to bottom, rgba(17,21,34,.65), rgba(17,21,34,.08) 40%, rgba(17,21,34,.9)); }
+[dir="rtl"] .v2-rtl-flip { transform: scaleX(-1); }
+.v2-credit-pulse { animation: v2-credit-pop .45s ease; }
+.v2-immersive-scroll { height: calc(100dvh - 60px - env(safe-area-inset-top)); scroll-snap-type: y mandatory; }
+.v2-immersive-slide { min-height: calc(100dvh - 60px - env(safe-area-inset-top)); scroll-snap-align: start; scroll-snap-stop: always; }
+@keyframes v2-credit-pop {
+  0%, 100% { transform: scale(1); }
+  45% { transform: scale(1.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-v2-preview *, .v2-portal * { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

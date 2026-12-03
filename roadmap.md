@@ -1,0 +1,17 @@
+# Consumer Experience 2.0 Preview
+
+- [x] Build the admin-only `/home-v2-preview` route without changing `/home` or `/`.
+- [x] Add the Hybrid Experience interface with blue/red accents and English/Arabic RTL.
+- [x] Demonstrate all six content formats and local-only voting, results, skips, credits, stories, search, guest states, Daily Drop completion, and immersive browsing.
+- [x] Verify the preview end to end and confirm that it performs no production database writes.
+- [x] Stop after the isolated preview; production rollout still requires explicit approval.
+
+## Pre-launch technical priorities — recorded only, not implemented
+
+- **A. Genuine opinion evidence:** Exclude synthetic baseline votes from Ask Versa's 50-vote guardrail and from genuine opinion/confidence claims.
+- **B. Failed-generation credit recovery:** Add a safe, idempotent refund or transaction recovery path when AI generation fails after credit deduction.
+- **C. Live Ask onboarding friction:** Replace the blanket 30-day account-age restriction with abuse-resistant alternatives such as staged limits, reputation, and stronger moderation.
+- **D. Product-photo moderation:** Distinguish legitimate consumer product comparisons from merchant advertising instead of blocking every visible brand logo.
+- **E. Entity-specific Ask Versa answers:** Prevent broad-category fallbacks from being presented as answers to entity-specific questions.
+- **F. Demographic evidence quality:** Define sample-size, confidence, and suppression policies; do not treat 15 subgroup votes as inherently reliable.
+- **G. Cairo scheduling:** Use the `Africa/Cairo` timezone and its actual daylight-saving rules rather than assuming a permanent UTC+2 offset.
