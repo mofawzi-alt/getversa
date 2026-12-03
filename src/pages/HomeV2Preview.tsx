@@ -187,6 +187,14 @@ export default function HomeV2Preview() {
               <button type="button" onClick={() => setLang(isRTL ? 'en' : 'ar')} className="min-h-9 flex-1 rounded-full border border-[rgb(var(--v2-on-accent-rgb)/0.2)] text-[11px] font-extrabold" aria-label="Language">{isRTL ? 'English' : 'العربية'}</button>
               <button type="button" onClick={() => resetPreview()} aria-label={t('Reset preview')} className="grid h-9 w-9 place-items-center rounded-full border border-[rgb(var(--v2-on-accent-rgb)/0.2)]"><RotateCcw className="h-3.5 w-3.5" /></button>
             </div>
+            <div className="mt-3 border-t border-[rgb(var(--v2-on-accent-rgb)/0.15)] pt-2.5 text-[10px] leading-relaxed">
+              <p className="m-0 flex items-center gap-1.5 font-extrabold"><ShieldCheck className="h-3.5 w-3.5" />{t('Nothing is saved')}</p>
+              <p className="mb-0 mt-1 opacity-70">{t('Admin-only interactive concept. All votes, credits, stories, counts and insights on this screen are simulated locally.')}</p>
+              <details className="mt-2"><summary className="cursor-pointer font-extrabold">{t('Pre-launch technical priorities')}</summary>
+                <ul className="mb-0 mt-1 max-h-32 overflow-y-auto ps-4 opacity-70">{priorities.map((priority) => <li key={priority}>{t(priority)}</li>)}</ul>
+              </details>
+              <button type="button" onClick={() => navigate('/home')} className="mt-2 min-h-8 font-extrabold underline">{t('Back to production Home')}</button>
+            </div>
           </div>
         )}
         <button type="button" onClick={() => setControlsOpen((v) => !v)} aria-expanded={controlsOpen} aria-label={t('Interactive preview')}
@@ -286,18 +294,6 @@ export default function HomeV2Preview() {
             {feed.map((poll) => renderCard(poll))}
           </section>
 
-          <footer>
-            <div className="mt-6 rounded-[18px] border border-[var(--v2-line)] bg-[var(--v2-surface)] p-3.5">
-              <p className="m-0 flex items-center gap-2 text-[11px] font-extrabold"><ShieldCheck className="h-4 w-4 text-[var(--v2-accent)]" />{t('Nothing is saved')}</p>
-              <p className="mb-0 mt-1.5 text-[10px] leading-relaxed text-[var(--v2-muted)]">{t('Admin-only interactive concept. All votes, credits, stories, counts and insights on this screen are simulated locally.')}</p>
-              <button type="button" onClick={() => navigate('/home')} className="mt-2 min-h-9 p-0 text-[11px] font-extrabold text-[var(--v2-accent)]">{t('Back to production Home')}</button>
-            </div>
-            <details className="mt-3 rounded-[18px] border border-[var(--v2-line)] bg-[var(--v2-surface)] px-3.5">
-              <summary className="cursor-pointer py-3.5 text-[11px] font-extrabold">{t('Pre-launch technical priorities')}</summary>
-              <p className="m-0 text-[10px] text-[var(--v2-muted)]">{t('Recorded separately — no backend changes are part of this preview.')}</p>
-              <ul className="mb-3 mt-2 ps-5 text-[10px] leading-relaxed text-[var(--v2-muted)]">{priorities.map((priority) => <li key={priority}>{t(priority)}</li>)}</ul>
-            </details>
-          </footer>
         </div>
       </main>
 

@@ -13,7 +13,7 @@
   --v2-dark-rgb: 17 21 34;
   --v2-on-accent-rgb: 255 255 255;
   --v2-surface-rgb: 255 255 255;
-  --v2-accent-glow: #5b7cff;
+  --v2-accent-glow: #3a5ff0;
   --v2-on-accent: #ffffff;
   --v2-live: #e8392a;
   --v2-gold: #d59b55;
@@ -23,7 +23,7 @@
   --v2-accent: #e8392a;
   --v2-accent-soft: #fff0ed;
   --v2-accent-softer: #fff8f6;
-  --v2-accent-glow: #ff7a52;
+  --v2-accent-glow: #d23a1f;
 }
 .home-v2-preview {
   min-height: 100dvh;
@@ -71,6 +71,6 @@
 
 .v2-ring { background: conic-gradient(from 210deg, var(--v2-accent), var(--v2-accent-glow), var(--v2-gold), var(--v2-accent)); }
 .v2-ring-seen { background: var(--v2-line); }
-.v2-glass { background: rgb(var(--v2-surface-rgb) / .97); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+.v2-glass { background: var(--v2-surface); }
 .v2-accent-gradient { background: linear-gradient(135deg, var(--v2-accent), var(--v2-accent-glow)); }
 .v2-fab-shadow { box-shadow: 0 10px 24px -6px color-mix(in srgb, var(--v2-accent) 60%, transparent); }
