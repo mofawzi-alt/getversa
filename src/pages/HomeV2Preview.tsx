@@ -165,7 +165,7 @@ export default function HomeV2Preview() {
 
   return (
     <div className="home-v2-preview" data-accent={accent} dir={isRTL ? 'rtl' : 'ltr'} lang={lang}>
-      <div className="fixed top-[calc(52px+env(safe-area-inset-top))] end-3 z-50 flex flex-col-reverse items-end gap-2">
+      <div className="fixed top-[calc(46px+env(safe-area-inset-top))] end-3 z-50 flex flex-col-reverse items-end gap-2">
         {controlsOpen && (
           <div role="dialog" aria-label={t('Interactive preview')} className="w-[236px] rounded-2xl bg-[var(--v2-ink)] p-3 text-[var(--v2-on-accent)] shadow-2xl">
             <p className="m-0 mb-2 text-[10px] font-extrabold uppercase tracking-wide opacity-70">{t('Interactive preview')}</p>
@@ -203,29 +203,29 @@ export default function HomeV2Preview() {
 
       <main className="mx-auto w-full max-w-[720px]">
         <div className="v2-glass sticky top-0 z-40 border-b border-[var(--v2-line)] pt-[env(safe-area-inset-top)]">
-          <header className="flex h-[52px] items-center gap-2 px-4">
-            <div className="font-display text-[25px] font-extrabold leading-none tracking-[-.06em] text-[var(--v2-accent)]">VERSA</div>
+          <header className="flex h-[46px] items-center gap-2 px-4">
+            <div className="font-display text-[22px] font-extrabold leading-none tracking-[-.06em] text-[var(--v2-accent)]">VERSA</div>
             <button type="button" onClick={() => setSheet('search')} aria-label={t('Search content')}
-              className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full bg-[var(--v2-canvas)] px-3 text-[12px] text-[var(--v2-subtle)] ring-1 ring-[var(--v2-line)]">
+              className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-full bg-[var(--v2-canvas)] px-3 text-[12px] text-[var(--v2-subtle)] ring-1 ring-[var(--v2-line)]">
               <Search className="h-4 w-4 flex-none" /><span className="truncate">{t('Search content')}</span>
             </button>
             <button key={credits} type="button" onClick={() => setSheet('credits')} className="v2-credit-pulse flex h-9 flex-none items-center gap-1 rounded-full bg-[var(--v2-accent-soft)] px-2.5 text-[12px] font-extrabold text-[var(--v2-accent)]" aria-label={t('Ask credits')}><Coins className="h-4 w-4" />{credits}</button>
             <button type="button" onClick={() => navigate('/notifications')} aria-label={t('Notifications')} className="relative grid h-9 w-9 flex-none place-items-center rounded-full text-[var(--v2-ink)]"><Bell className="h-5 w-5" /><span className="absolute end-2 top-1.5 h-2 w-2 rounded-full border-2 border-[var(--v2-surface)] bg-[var(--v2-live)]" /></button>
           </header>
-          <nav aria-label="Discovery" className="v2-no-scrollbar flex gap-1.5 overflow-x-auto pb-2 pe-14 ps-4">
+          <nav aria-label="Discovery" className="v2-no-scrollbar flex gap-1.5 overflow-x-auto pb-1.5 pe-14 ps-4">
             {tabs.map((tab) => (
               <button key={tab.id} type="button" onClick={() => setActiveTab(tab.id)} data-active={activeTab === tab.id}
-                className={`h-8 flex-none rounded-full px-3.5 text-[12px] font-bold transition-colors ${activeTab === tab.id ? 'bg-[var(--v2-ink)] text-[var(--v2-on-accent)]' : 'bg-[var(--v2-canvas)] text-[var(--v2-muted)] ring-1 ring-[var(--v2-line)]'}`}>
+                className={`h-7 flex-none rounded-full px-3.5 text-[12px] font-bold transition-colors ${activeTab === tab.id ? 'bg-[var(--v2-ink)] text-[var(--v2-on-accent)]' : 'bg-[var(--v2-canvas)] text-[var(--v2-muted)] ring-1 ring-[var(--v2-line)]'}`}>
                 {t(tab.label)}
               </button>
             ))}
           </nav>
         </div>
 
-        <section aria-label={t('Daily Pulse')} className="v2-no-scrollbar flex gap-3 overflow-x-auto bg-[var(--v2-surface)] px-4 pb-2 pt-2.5">
+        <section aria-label={t('Daily Pulse')} className="v2-no-scrollbar flex gap-3 overflow-x-auto bg-[var(--v2-surface)] px-4 pb-1.5 pt-2">
           {previewStories.map((story, index) => (
-            <button key={story.id} type="button" onClick={() => setStoryId(story.id)} className="w-[64px] flex-none text-center">
-              <span className={`relative mx-auto mb-1 block h-16 w-16 rounded-full p-[2.5px] ${index > 2 ? 'v2-ring-seen' : 'v2-ring'}`}>
+            <button key={story.id} type="button" onClick={() => setStoryId(story.id)} className="w-[56px] flex-none text-center">
+              <span className={`relative mx-auto mb-1 block h-[52px] w-[52px] rounded-full p-[2.5px] ${index > 2 ? 'v2-ring-seen' : 'v2-ring'}`}>
                 <span className="block h-full w-full overflow-hidden rounded-full border-[2.5px] border-[var(--v2-surface)] bg-[var(--v2-line)]">
                   <img src={story.image} alt="" className="h-full w-full object-cover" />
                 </span>
@@ -236,13 +236,12 @@ export default function HomeV2Preview() {
           ))}
         </section>
 
-        <div className="px-3 pb-6 pt-2">
-          <button type="button" onClick={() => navigate('/ask')} className="v2-accent-gradient flex w-full items-center gap-3 rounded-[20px] p-3 text-start text-[var(--v2-on-accent)] shadow-lg">
-            <span className="grid h-10 w-10 flex-none place-items-center rounded-[14px] bg-[rgb(var(--v2-on-accent-rgb)/0.18)]"><Sparkles className="h-5 w-5" /></span>
+        <div className="px-3 pb-[calc(96px+env(safe-area-inset-bottom))] pt-1.5">
+          <button type="button" onClick={() => navigate('/ask')} className="v2-accent-gradient flex w-full items-center gap-2.5 rounded-[18px] px-3 py-2 text-start text-[var(--v2-on-accent)] shadow-lg">
+            <span className="grid h-8 w-8 flex-none place-items-center rounded-[11px] bg-[rgb(var(--v2-on-accent-rgb)/0.18)]"><Sparkles className="h-5 w-5" /></span>
             <span className="min-w-0 flex-1">
               <span className="block text-[10px] font-extrabold uppercase tracking-wider opacity-80">{t('Ask Versa')}</span>
               <span className="block font-display text-[15px] font-bold leading-tight">{t('What do you want to know today?')}</span>
-              <span className="mt-0.5 block text-[10px] opacity-75">{t('Real opinions. Collective intelligence.')}</span>
             </span>
             <span className="grid h-8 w-8 flex-none place-items-center rounded-full bg-[var(--v2-surface)] text-[var(--v2-accent)]"><ChevronRight className="v2-rtl-flip h-4 w-4" /></span>
           </button>
@@ -262,12 +261,12 @@ export default function HomeV2Preview() {
           )}
 
           {activeTab === 'for-you' && (
-            <section className="mt-3" aria-labelledby="daily-drop-heading">
-              <div className="mb-2 flex items-center justify-between gap-3 px-0.5">
+            <section className="mt-2.5" aria-labelledby="daily-drop-heading">
+              <div className="mb-1.5 flex items-center justify-between gap-3 px-0.5">
                 <h1 id="daily-drop-heading" className="m-0 flex items-center gap-2 font-display text-[17px] font-bold tracking-[-.03em]"><span className="h-2 w-2 animate-pulse rounded-full bg-[var(--v2-live)]" />{t('Today’s Drop')}</h1>
                 <span className="whitespace-nowrap rounded-full bg-[var(--v2-accent-soft)] px-2.5 py-1 text-[10px] font-extrabold text-[var(--v2-accent)]">{t('{done} of {total} completed', { done: completedDrops, total: 5 })}</span>
               </div>
-              <div className="mb-2.5 grid grid-cols-5 gap-1" aria-label={t('{done} of {total} completed', { done: completedDrops, total: 5 })}>
+              <div className="mb-2 grid grid-cols-5 gap-1" aria-label={t('{done} of {total} completed', { done: completedDrops, total: 5 })}>
                 {dailyDropPolls.map((poll, index) => <span key={poll.id} className={`h-1.5 rounded-full transition-colors ${votes[poll.id] ? 'v2-accent-gradient' : index === dropIndex ? 'bg-[var(--v2-accent-soft)] ring-1 ring-[var(--v2-accent)]' : 'bg-[var(--v2-line)]'}`} />)}
               </div>
 

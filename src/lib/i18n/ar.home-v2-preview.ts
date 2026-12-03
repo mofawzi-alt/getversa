@@ -78,6 +78,13 @@ const arHomeV2Preview: Record<string, string> = {
   'Admin-only interactive concept. All votes, credits, stories, counts and insights on this screen are simulated locally.': 'نموذج تفاعلي للمشرفين فقط. كل الأصوات والأرصدة والقصص والأرقام والمعلومات على هذه الشاشة تجريبية ومحلية.',
   'Back to production Home': 'ارجع للرئيسية الحالية',
   'Open question': 'افتح السؤال',
+  'Versa finding': 'نتيجة من فيرسا',
+  'Asked': 'السؤال',
+  'By age': 'حسب السن',
+  'Share': 'مشاركة',
+  'Shared': 'اتشارك',
+  'Save': 'حفظ',
+  'Add your vote': 'ضيف صوتك',
 };
 
 export default arHomeV2Preview;

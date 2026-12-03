@@ -74,3 +74,9 @@
 .v2-glass { background: var(--v2-surface); }
 .v2-accent-gradient { background: linear-gradient(135deg, var(--v2-accent), var(--v2-accent-glow)); }
 .v2-fab-shadow { box-shadow: 0 10px 24px -6px color-mix(in srgb, var(--v2-accent) 60%, transparent); }
+
+.v2-split-stage { height: 196px; }
+@media (max-height: 700px) {
+  .v2-split-stage { height: 150px; }
+  .v2-hide-short { display: none; }
+}

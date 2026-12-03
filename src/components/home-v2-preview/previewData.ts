@@ -21,6 +21,8 @@ export interface PreviewPoll {
   insight?: LocalizedText;
   author?: LocalizedText;
   timeLeft?: LocalizedText;
+  finding?: LocalizedText;
+  sampleContext?: LocalizedText;
 }
 
 const img = (id: string) =>
@@ -52,7 +54,7 @@ export const previewPolls: PreviewPoll[] = [
     context: { en: 'New Cairo convenience or North Coast lifestyle?', ar: 'راحة التجمع الخامس ولا حياة الساحل الشمالي؟' },
     optionA: { en: 'New Cairo apartment', ar: 'شقة في التجمع' },
     optionB: { en: 'North Coast chalet', ar: 'شاليه في الساحل' },
-    heroImage: img('photo-1600607687939-ce8a6c25118c'),
+    heroImage: img('photo-1560518883-ce09059eeffa'),
     imageA: img('photo-1600607687939-ce8a6c25118c'),
     imageB: img('photo-1507525428034-b723cf961d3e'),
     votes: 9834,
@@ -86,7 +88,7 @@ export const previewPolls: PreviewPoll[] = [
     context: { en: 'Camera, battery, price, and the apps you cannot live without.', ar: 'الكاميرا والبطارية والسعر والتطبيقات اللي مش بتستغنى عنها.' },
     optionA: { en: 'iPhone', ar: 'آيفون' },
     optionB: { en: 'Android', ar: 'أندرويد' },
-    heroImage: img('photo-1511707171634-5f897ff02aa9'),
+    heroImage: img('photo-1556656793-08538906a9f8'),
     imageA: img('photo-1592750475338-74b7b21085ab'),
     imageB: img('photo-1610945265064-0e34e5519bbf'),
     votes: 22109,
@@ -97,7 +99,7 @@ export const previewPolls: PreviewPoll[] = [
   },
   {
     id: 'cinema-streaming',
-    format: 'cinematic',
+    format: 'split',
     category: { en: 'Entertainment & Lifestyle', ar: 'الترفيه ونمط الحياة' },
     question: { en: 'Your ideal Friday night in Cairo?', ar: 'إيه السهرة المثالية ليوم الجمعة في القاهرة؟' },
     context: { en: 'A big night out or a quiet night in.', ar: 'سهرة كبيرة بره ولا هدوء وراحة في البيت؟' },
@@ -105,7 +107,7 @@ export const previewPolls: PreviewPoll[] = [
     optionB: { en: 'Streaming at home', ar: 'مشاهدة في البيت' },
     heroImage: img('photo-1489599849927-2ee91cede3ba'),
     imageA: img('photo-1489599849927-2ee91cede3ba'),
-    imageB: img('photo-1522869635100-9f4c5e86aa37'),
+    imageB: img('photo-1586023492125-27b2c045efd7'),
     votes: 12640,
     percentA: 46,
     tabs: ['for-you', 'trending', 'local', 'following'],
@@ -120,8 +122,8 @@ export const previewPolls: PreviewPoll[] = [
     context: { en: 'Because you explore everyday style.', ar: 'لأنك مهتم بالستايل اليومي.' },
     optionA: { en: 'Classic white sneakers', ar: 'سنيكرز أبيض كلاسيك' },
     optionB: { en: 'Retro runners', ar: 'سنيكرز رياضي ريترو' },
-    heroImage: img('photo-1549298916-b41d501d3772'),
-    imageA: img('photo-1549298916-b41d501d3772'),
+    heroImage: img('photo-1600269452121-4f2416e55c28'),
+    imageA: img('photo-1600269452121-4f2416e55c28'),
     imageB: img('photo-1542291026-7eec264c27ff'),
     votes: 12408,
     percentA: 64,
@@ -142,6 +144,8 @@ export const previewPolls: PreviewPoll[] = [
     votes: 18692,
     percentA: 72,
     tabs: ['for-you', 'trending', 'local'],
+    finding: { en: '7 in 10 Cairenes take visiting friends somewhere classic Egyptian', ar: '٧ من كل ١٠ في القاهرة بياخدوا أصحابهم الزوار لمكان مصري كلاسيك' },
+    sampleContext: { en: '18.7K preview votes · Cairo · last 7 days', ar: '١٨٫٧ ألف صوت تجريبي · القاهرة · آخر ٧ أيام' },
     insight: { en: 'Preview insight: local food wins for first-time visitors; new spots lead for repeat weekends.', ar: 'معلومة تجريبية: الأكل المحلي يكسب مع الزائر لأول مرة، والأماكن الجديدة تتقدم في الخروجات المتكررة.' },
   },
   {
