@@ -12,6 +12,7 @@
 - [x] Emergency containment 3: every notification sender now rejects the public key; duels/messages moved to verified server-side notify-social-event; database triggers deliver through a private one-time queue. Pending: real two-account duel/message push check and iPhone check.
 - [ ] Hourly `result-flip-alert-hourly` job calls a function that does not exist (404 every hour) — owner decision.
 - [ ] Phase 2 completion (idempotency IDs, refund state machine, admin policy, reconciliation report, market-local docs, iPhone checklist) — must continue in the Phase 2 draft chat; instructions in .lovable/security/phase-2-completion-brief.md.
+- [x] Read-only credit reconciliation done (64 match, 9 streak-explainable, 11 small unexplained surplus totalling 41; none below). Report in Files. Opening balances await owner approval.
 - [ ] Phase 2 credit ledger — built and tested in draft "Phase 2 — Credit ledger (isolated)"; awaiting owner approval; live 84-account reconciliation pending.
 - [ ] Multi-country corrections — built and tested in draft "Multi-country corrections (isolated)"; not deployed; notification timing, duplicate prevention, visual checks pending.
 - [ ] 1,000-row Data API cap — platform-wide integrity audit and server-side aggregation/pagination fixes, in the genuine-evidence/analytics phase, with >1,000-row isolated tests.
