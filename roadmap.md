@@ -1,5 +1,12 @@
 # Consumer Experience 2.0 Preview
 
+## Security-first remediation
+- [x] Contain unauthorized credit/streak changes and duplicate concurrent bonuses without resetting balances.
+- [x] Verify containment in an isolated database and audit balances read-only.
+- [x] Prepare security verification report and broader integrity plan for approval; do not execute it or change Home.
+- [ ] Broader remediation implementation — blocked on plan approval and full isolated staging for end-to-end mutation tests.
+- [ ] Determine external Decision Intelligence report delivery — waiting on owner evidence; view logs are empty but do not rule out manual delivery.
+
 - [x] Build the admin-only `/home-v2-preview` route without changing `/home` or `/`.
 - [x] Add the Hybrid Experience interface with blue/red accents and English/Arabic RTL.
 - [x] Demonstrate all six content formats and local-only voting, results, skips, credits, stories, search, guest states, Daily Drop completion, and immersive browsing.

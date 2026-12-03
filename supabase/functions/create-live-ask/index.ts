@@ -169,11 +169,11 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Insert
+    // Re-check and charge under one database row lock after moderation succeeds.
     const { data: ask, error: insErr } = await admin
-      .from('live_asks')
-      .insert({
-        asker_id: userId,
+      .rpc('create_live_ask_with_credits', {
+        p_user_id: userId,
+        p_payload: {
         photo_url,
         question,
         option_a,
@@ -183,21 +183,12 @@ Deno.serve(async (req) => {
         target_cities: Array.isArray(target_cities) && target_cities.length ? target_cities : null,
         target_countries: Array.isArray(target_countries) && target_countries.length ? target_countries : null,
         vision_check: visionResult,
-        is_paid: isPaid,
-        credits_charged: isPaid ? PAID_COST : 0,
         reveal_at: revealAt,
-      })
-      .select()
-      .single();
+        },
+      });
     if (insErr) throw insErr;
-
-    // Update counters + charge credits
-    const updates: Record<string, unknown> = {
-      live_asks_used_this_week: used + 1,
-      live_ask_week_start: weekStartStr,
-    };
-    if (isPaid) updates.ask_credits = (profile.ask_credits ?? 0) - PAID_COST;
-    await admin.from('users').update(updates).eq('id', userId);
+    if (ask?.error) return json(ask, ask.code === 'INSUFFICIENT_CREDITS' ? 402 : 403);
+    if (!ask?.id) throw new Error('Live Ask creation returned no record');
 
     // Fire-and-forget push to friends/followers + a random eligible sample
     (async () => {

@@ -8,6 +8,13 @@
       "when": 1796321065316,
       "tag": "0000_harden_functions_and_tautology_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796331377889,
+      "tag": "0001_emergency_credit_containment",
+      "breakpoints": true
     }
   ]
 }

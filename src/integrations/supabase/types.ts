@@ -3676,6 +3676,10 @@ export type Database = {
         Args: { p_age_range?: string; p_city?: string; p_gender?: string }
         Returns: number
       }
+      create_live_ask_with_credits: {
+        Args: { p_payload: Json; p_user_id: string }
+        Returns: Json
+      }
       delete_email: {
         Args: { message_id: number; queue_name: string }
         Returns: boolean
