@@ -27,7 +27,7 @@ export function useHomeV2Integration() {
   const { t } = useT();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const feedQuery = useLiveDebateFeed(Boolean(user && profile));
+  const feedQuery = useLiveDebateFeed(Boolean(user && profile), true);
   const creditsQuery = useAskCredits();
   const [now, setNow] = useState(() => new Date());
   const [settingsVersion, setSettingsVersion] = useState(0);
@@ -57,7 +57,14 @@ export function useHomeV2Integration() {
   useEffect(() => { const timer = window.setInterval(() => setNow(new Date()), 30_000); return () => window.clearInterval(timer); }, []);
   const day = editorialDay(now, settings);
 
-  const raw = useMemo(() => (feedQuery.data?.pages.flatMap(p => p.polls) || []) as SourcePoll[], [feedQuery.data]);
+  const raw = useMemo(() => {
+    const seen = new Set<string>();
+    return (feedQuery.data?.pages.flatMap(p => p.polls) || []).filter(p => {
+      if (seen.has(p.id)) return false;
+      seen.add(p.id);
+      return true;
+    }) as SourcePoll[];
+  }, [feedQuery.data]);
   const eligible = useMemo(() => raw.filter(p => {
     if (!p.image_a_url || !p.image_b_url) return false;
     if (p.tags?.includes('home-v2-example')) return false;

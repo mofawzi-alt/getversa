@@ -15,19 +15,21 @@ const isVideoUrl = (url?: string | null) =>
  * Used as the secondary "deep" source for the Live Debates section on Home
  * so the feed never repeats — it just loads the next 40 polls.
  */
-export function useLiveDebateFeed(enabled: boolean = true) {
+export function useLiveDebateFeed(enabled: boolean = true, includeFreshPolls: boolean = false) {
   return useInfiniteQuery({
-    queryKey: ['live-debate-feed-infinite'],
+    queryKey: includeFreshPolls ? ['live-debate-feed-infinite', 'home-v2'] : ['live-debate-feed-infinite'],
     initialPageParam: 0,
     enabled,
     staleTime: 1000 * 60,
+    // Publication events are not guaranteed to reach every open web/iPhone session.
+    refetchInterval: includeFreshPolls ? 30_000 : false,
     queryFn: async ({ pageParam }) => {
       const now = new Date().toISOString();
       const nowMs = Date.now();
       const from = (pageParam as number) * PAGE_SIZE;
       const to = from + PAGE_SIZE - 1;
 
-      const { data: rawPolls, error } = await supabase
+      const weightedRequest = supabase
         .from('polls')
         .select(POLL_SELECT)
         .eq('is_active', true)
@@ -36,9 +38,24 @@ export function useLiveDebateFeed(enabled: boolean = true) {
         .order('created_at', { ascending: false })
         .range(from, to);
 
+      // Match classic Home's fresh-content supplement: new questions must not
+      // disappear behind the first 40 older, higher-weight questions.
+      const freshRequest = includeFreshPolls && pageParam === 0
+        ? supabase.from('polls').select(POLL_SELECT)
+          .eq('is_active', true)
+          .gte('created_at', new Date(nowMs - 48 * 60 * 60 * 1000).toISOString())
+          .or(`starts_at.is.null,starts_at.lte.${now}`)
+          .or(`ends_at.is.null,ends_at.gt.${now}`)
+          .order('created_at', { ascending: false })
+          .limit(80)
+        : Promise.resolve({ data: [], error: null });
+      const [{ data: rawPolls, error }, { data: freshPolls, error: freshError }] = await Promise.all([weightedRequest, freshRequest]);
       if (error) throw error;
+      if (freshError) throw freshError;
+      const freshIds = new Set((freshPolls || []).map(p => p.id));
+      const mergedPolls = [...(freshPolls || []), ...(rawPolls || []).filter(p => !freshIds.has(p.id))];
 
-      const polls = (rawPolls || []).filter((p) => {
+      const polls = mergedPolls.filter((p) => {
         if (isVideoUrl(p.image_a_url) || isVideoUrl(p.image_b_url)) return false;
         if (p.ends_at && new Date(p.ends_at).getTime() <= nowMs) return false;
         return true;
