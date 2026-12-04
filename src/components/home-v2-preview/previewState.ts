@@ -69,3 +69,6 @@ export function previewSwipeChoice(dx: number, dy: number): 'A' | 'B' | null {
 export function canShowPercentages(total: number, kind: EvidenceKind | undefined): boolean {
   return Number.isInteger(total) && total >= 10 && (kind === 'recorded' || kind === 'example');
 }
+
+/** Existing 'people like you' alignment (own age/city) needs the same ten-vote evidence as overall results. */
+export const demoBreakdownVisible = (demoTotal: number) => Number.isInteger(demoTotal) && demoTotal >= 10;

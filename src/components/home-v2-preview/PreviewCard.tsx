@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, type PointerEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { canShowPercentages, previewSwipeChoice } from './previewState';
+import { canShowPercentages, demoBreakdownVisible, previewSwipeChoice } from './previewState';
+import { useGenderSplitTeaser } from '@/hooks/useGenderSplitTeaser';
 import { playSwipeSound } from '@/lib/sounds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
@@ -56,7 +57,38 @@ function TopRow({ poll, lang, t, onImmersive, dark = true, hideExpand = false }:
 }
 
 function ResultBreakdown({ poll, lang, t }: Pick<PreviewCardProps, 'poll' | 'lang' | 't'>) {
-  return <p className="mb-0 mt-2 text-[10px] leading-snug text-[var(--v2-subtle)]">{t('Breakdowns appear once enough people vote.')}</p>;
+  // Existing per-user alignment (own age group / city) and gender teaser; full cross-tabs stay admin/brand-only.
+  const { profile } = useAuth();
+  const age = profile?.age_range || null;
+  const city = profile?.city || null;
+  const enabled = poll.sourceKind === 'poll';
+  const { data: demo } = useQuery({ queryKey: ['home-v2-demo', poll.id, age, city], enabled: enabled && !!(age || city), staleTime: 5 * 60_000, queryFn: async () => {
+    const run = async (a: string | null, c: string | null) => {
+      const { data } = await supabase.rpc('get_demographic_poll_result', { p_poll_id: poll.id, p_age_range: a, p_city: c } as any);
+      const row = (data as any)?.[0];
+      return row && demoBreakdownVisible(Number(row.demo_total)) ? { a: Number(row.demo_percent_a), total: Number(row.demo_total) } : null;
+    };
+    const [byAge, byCity] = await Promise.all([age ? run(age, null) : null, city ? run(null, city) : null]);
+    return { byAge, byCity };
+  }});
+  const optA = text(poll.optionA, lang); const optB = text(poll.optionB, lang);
+  const { data: gender } = useGenderSplitTeaser(enabled ? poll.id : '', optA, optB, poll.percentA, 100 - poll.percentA);
+  const rows = [
+    demo?.byAge && { label: t('People aged {age}', { age: age! }), ...demo.byAge },
+    demo?.byCity && { label: t('People in {city}', { city: city! }), ...demo.byCity },
+  ].filter(Boolean) as { label: string; a: number; total: number }[];
+  if (!rows.length && !gender) return <p className="mb-0 mt-2 text-[10px] leading-snug text-[var(--v2-subtle)]">{t('Breakdowns appear once enough people vote.')}</p>;
+  return (
+    <div className="mt-2 space-y-1.5">
+      {rows.map(r => (
+        <div key={r.label} className="text-[10px]">
+          <div className="flex justify-between font-bold"><span>{r.label}</span><span className="tabular-nums" dir="ltr">{r.a}% {optA} · {100 - r.a}% {optB}</span></div>
+          <div className="mt-0.5 h-1 overflow-hidden rounded-full bg-[var(--v2-accent-soft)]"><div className="h-full bg-[var(--v2-accent)]" style={{ width: `${r.a}%` }} /></div>
+        </div>
+      ))}
+      {gender && <p className="m-0 text-[10px] font-semibold text-[var(--v2-muted)]">{gender.text}</p>}
+    </div>
+  );
 }
 
 const PickBadge = ({ lang, solid = true }: { lang: PreviewLanguage; solid?: boolean }) => (
@@ -197,8 +229,15 @@ export default function PreviewCard(props: PreviewCardProps) {
     </div>
   );
 
+  // Swipe-to-vote on every poll template (left = A, right = B), alongside tap.
+  const swipe = isLive ? {} : {
+    onPointerDown: (event: PointerEvent<HTMLElement>) => { if (!revealed && !props.pending) { event.currentTarget.dataset.swipeX = String(event.clientX); event.currentTarget.dataset.swipeY = String(event.clientY); } },
+    onPointerUp: (event: PointerEvent<HTMLElement>) => { const el = event.currentTarget; const x = el.dataset.swipeX; const y = el.dataset.swipeY; delete el.dataset.swipeX; delete el.dataset.swipeY; if (revealed || props.pending || x === undefined || y === undefined) return; const side = previewSwipeChoice(event.clientX - Number(x), event.clientY - Number(y)); if (side) { playSwipeSound(); onVote(poll.id, side); } },
+    onPointerCancel: (event: PointerEvent<HTMLElement>) => { delete event.currentTarget.dataset.swipeX; delete event.currentTarget.dataset.swipeY; },
+  };
+
   return (
-    <article id={`preview-${poll.id}`} aria-busy={props.pending || false} className={`${props.pending ? 'pointer-events-none' : ''} v2-card-shadow overflow-hidden rounded-[14px] border border-[var(--v2-line)] bg-[var(--v2-surface)] ${immersive ? 'flex min-h-full w-full flex-col' : ''}`}>
+    <article id={`preview-${poll.id}`} {...swipe} aria-busy={props.pending || false} className={`${props.pending ? 'pointer-events-none' : ''} touch-pan-y v2-card-shadow overflow-hidden rounded-[14px] border border-[var(--v2-line)] bg-[var(--v2-surface)] ${immersive ? 'flex min-h-full w-full flex-col' : ''}`}>
       {isLive && (
         <div className={`p-3.5 ${immersive ? 'flex flex-1 flex-col' : ''}`}>
           <p className="m-0 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[var(--v2-live)]"><HandHeart className="h-3.5 w-3.5" />{t('Help someone decide')}<span className="ms-auto text-[var(--v2-muted)]">{t('Live Ask')}</span></p>
@@ -224,9 +263,7 @@ export default function PreviewCard(props: PreviewCardProps) {
           <h2 className="mb-0 mt-2 px-0.5 font-display text-[20px] font-bold leading-[1.12] tracking-[-0.03em]">{question}</h2>
           {context && <p className="v2-hide-short mb-0 mt-1 truncate px-0.5 text-[11px] text-[var(--v2-muted)]">{context}</p>}
           <div className={`relative mt-2 grid grid-cols-2 gap-[3px] overflow-hidden rounded-[10px] bg-[var(--v2-surface)] touch-pan-y ${immersive ? 'min-h-0 flex-1' : 'v2-split-stage'}`}
-            onPointerDown={event => { if (!revealed && !props.pending) { event.currentTarget.dataset.swipeX = String(event.clientX); event.currentTarget.dataset.swipeY = String(event.clientY); } }}
-            onPointerUp={event => { const stage = event.currentTarget; const x = stage.dataset.swipeX; const y = stage.dataset.swipeY; delete stage.dataset.swipeX; delete stage.dataset.swipeY; if (revealed || props.pending || x === undefined || y === undefined) return; const side = previewSwipeChoice(event.clientX - Number(x), event.clientY - Number(y)); if (side) { playSwipeSound(); onVote(poll.id, side); } }}
-            onPointerCancel={event => { delete event.currentTarget.dataset.swipeX; delete event.currentTarget.dataset.swipeY; }}>
+            >
             <SplitHalf poll={poll} side="A" lang={lang} choice={choice} revealed={revealed} onVote={() => onVote(poll.id, 'A')} />
             <SplitHalf poll={poll} side="B" lang={lang} choice={choice} revealed={revealed} onVote={() => onVote(poll.id, 'B')} />
             <span className="pointer-events-none absolute left-1/2 top-[38%] z-20 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-[3px] border-[var(--v2-surface)] bg-[var(--v2-dark)] text-[10px] font-extrabold text-[var(--v2-on-accent)]">VS</span>

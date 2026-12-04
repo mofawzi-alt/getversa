@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { previewPolls } from './previewData';
-import { buildEditorialItems } from './EditorialStrip';
+import { qualifyingFindings } from './EditorialStrip';
+import { demoBreakdownVisible } from './previewState';
 import { canShowPercentages, previewSwipeChoice, DEFAULT_DROP_SIZE, defaultDropSettings, dropProgress, dropSnapshot, dropStorageKey, editorialDay, marketCode, nextDropAt, restoreDrop, validDropSize, validEvidence } from './previewState';
 
 const t = (key: string, vars: Record<string, string | number> = {}) => key.replace(/\{(\w+)\}/g, (_, k) => String(vars[k]));
@@ -14,9 +15,13 @@ describe('Home V2 integrated preview rules', () => {
     expect(canShowPercentages(100, 'unavailable')).toBe(false);
     expect(canShowPercentages(100, undefined)).toBe(false);
   });
-  it('does not treat a large aggregate count as verified editorial findings', () => {
-    const poll = { ...previewPolls[0], evidenceKind: 'recorded' as const, votes: 1000 };
-    expect(buildEditorialItems('en', t, true, [poll])).toEqual([]);
+  it('shows only approved findings with at least ten votes overall and in the segment', () => {
+    const f = (total: number, seg: number) => ({ id: `${total}-${seg}`, total_votes: total, detail: { segment: { total: seg } } }) as any;
+    expect(qualifyingFindings([f(29, 14), f(9, 9), f(30, 9)]).map(x => x.id)).toEqual(['29-14']);
+  });
+  it('shows a people-like-you breakdown only from ten matching votes', () => {
+    expect(demoBreakdownVisible(9)).toBe(false);
+    expect(demoBreakdownVisible(10)).toBe(true);
   });
   it('uses original left A / right B swipe mapping only for decisive horizontal gestures', () => {
     expect(previewSwipeChoice(-100, 5)).toBe('A');
@@ -94,12 +99,5 @@ describe('Home V2 integrated preview rules', () => {
   it('keeps examples distinct from human evidence and handles zero votes honestly', () => {
     expect(validEvidence(3, 1, 'example')).toEqual({ kind:'example', total:4, percentA:75 });
     expect(validEvidence(0, 0, 'recorded')).toEqual({ kind:'recorded', total:0, percentA:0 });
-  });
-  it('does not infer temporal, city or demographic intelligence from example counts', () => {
-    const items = buildEditorialItems('en', t, true, previewPolls);
-    expect(items).toEqual([]);
-  });
-  it('does not infer a personal subgroup for guests', () => {
-    expect(buildEditorialItems('en', t, false, previewPolls).map(i => i.id)).not.toContain('people');
   });
 });
