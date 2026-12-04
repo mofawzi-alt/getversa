@@ -3,6 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAskCredits } from '@/hooks/useAskCredits';
+import { assignCardTemplates, type CardTemplate } from '@/lib/cardTemplates';
+const TEMPLATE_FORMAT: Record<CardTemplate, PreviewFormat> = { cinematic: 'cinematic', 'bold-type': 'bold', 'color-block': 'color', 'split-vs': 'split' };
 import { useLiveDebateFeed } from '@/hooks/useLiveDebateFeed';
 import { useFriendsOnPolls } from '@/hooks/useFriendsOnPolls';
 import { useT } from '@/hooks/useT';
@@ -86,19 +88,20 @@ export function useHomeV2Integration() {
     return Object.fromEntries((data || []).filter(v => v.choice === 'A' || v.choice === 'B').map(v => [v.poll_id, v.choice])) as Record<string, Choice>;
   }});
   const votes = votesQuery.data || {};
+  const templates = useMemo(() => assignCardTemplates(eligible), [eligible]);
   const polls: PreviewPoll[] = useMemo(() => eligible.map(p => {
     const counts = evidenceQuery.data?.find(r => r.poll_id === p.id);
     // Invented draft examples never become claims about real people.
     const evidence = validEvidence(counts?.real_votes_a, counts?.real_votes_b, p.tags?.includes('home-v2-example') ? 'example' : 'recorded');
     const requested = p.tags?.find(tag => tag.startsWith('home-v2-format:'))?.split(':')[1];
     const formats: PreviewFormat[] = ['split', 'cinematic', 'bold', 'color', 'split', 'insight'];
-    const format = requested && formats.includes(requested as PreviewFormat) ? requested as PreviewFormat : p.image_a_url !== p.image_b_url ? 'split' : 'cinematic';
+    const format = requested && formats.includes(requested as PreviewFormat) ? requested as PreviewFormat : TEMPLATE_FORMAT[templates.get(p.id) ?? 'cinematic'];
     return { id: p.id, format, sourceKind: 'poll', category: { en: categoryLabel(p.category, 'en'), ar: categoryLabel(p.category, 'ar') },
       question: { en: p.question, ar: p.question_ar || p.question }, optionA: { en: p.option_a, ar: p.option_a_ar || p.option_a }, optionB: { en: p.option_b, ar: p.option_b_ar || p.option_b },
       context: p.subtitle ? { en: p.subtitle, ar: p.subtitle_ar || p.subtitle } : undefined,
       heroImage: p.image_a_url || '', imageA: p.image_a_url || '', imageB: p.image_b_url || '', votes: evidence.total, percentA: evidence.percentA, evidenceKind: evidence.kind,
       tabs: ['for-you', 'trending', 'local'], insight: { en: t('More evidence is needed for a reliable finding.'), ar: 'لسه محتاجين أدلة أكتر عشان نعرض نتيجة موثوقة.' } };
-  }), [eligible, evidenceQuery.data, t]);
+  }), [eligible, templates, evidenceQuery.data, t]);
 
   const dropIds = useMemo(() => {
     if (!user || !day || !ids.length || votesQuery.isLoading) return [];
