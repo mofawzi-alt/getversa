@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAskCredits } from '@/hooks/useAskCredits';
-import { assignCardTemplates, type CardTemplate } from '@/lib/cardTemplates';
+import { assignHomeV2Templates, type CardTemplate } from '@/lib/cardTemplates';
 const TEMPLATE_FORMAT: Record<CardTemplate, PreviewFormat> = { cinematic: 'cinematic', 'bold-type': 'bold', 'color-block': 'color', 'split-vs': 'split' };
 import { useLiveDebateFeed } from '@/hooks/useLiveDebateFeed';
 import { useFriendsOnPolls } from '@/hooks/useFriendsOnPolls';
@@ -88,7 +88,7 @@ export function useHomeV2Integration() {
     return Object.fromEntries((data || []).filter(v => v.choice === 'A' || v.choice === 'B').map(v => [v.poll_id, v.choice])) as Record<string, Choice>;
   }});
   const votes = votesQuery.data || {};
-  const templates = useMemo(() => assignCardTemplates(eligible), [eligible]);
+  const templates = useMemo(() => assignHomeV2Templates(eligible), [eligible]);
   const polls: PreviewPoll[] = useMemo(() => eligible.map(p => {
     const counts = evidenceQuery.data?.find(r => r.poll_id === p.id);
     // Invented draft examples never become claims about real people.

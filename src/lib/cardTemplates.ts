@@ -116,3 +116,34 @@ export function assignCardTemplates<T extends TemplatePoll>(polls: T[]): Map<str
 
   return result;
 }
+
+function isPracticalQuestion(question: string): boolean {
+  return /\b(where|which|best|cheapest|budget|price|buy|order|book|delivery|mall|grocery|app|plan|weekend|near|value)\b/i.test(question || '');
+}
+
+/** Home V2 content-based layout, usable with or without pictures. */
+export function homeV2PreferredTemplate(poll: TemplatePoll): CardTemplate {
+  const hasBothImages = Boolean(poll.image_a_url && poll.image_b_url);
+  const bothAreNames = looksLikeName(poll.option_a) && looksLikeName(poll.option_b);
+  if (hasBothImages && bothAreNames && poll.image_a_url !== poll.image_b_url) return 'split-vs';
+  if (isOpinionQuestion(poll.question)) return 'bold-type';
+  if (isPracticalQuestion(poll.question)) return 'color-block';
+  return 'cinematic';
+}
+
+/** Home V2 assignment: content-based, with all four layouts and no consecutive repeats. */
+export function assignHomeV2Templates<T extends TemplatePoll>(polls: T[]): Map<string, CardTemplate> {
+  const result = new Map<string, CardTemplate>();
+  let previous: CardTemplate | null = null;
+  polls.forEach((poll) => {
+    let chosen = homeV2PreferredTemplate(poll);
+    if (chosen === previous) {
+      const canSplit = Boolean(poll.image_a_url && poll.image_b_url && poll.image_a_url !== poll.image_b_url);
+      const order: CardTemplate[] = ['cinematic', 'bold-type', 'color-block', 'split-vs'];
+      chosen = order.find((t) => t !== previous && (t !== 'split-vs' || canSplit)) ?? chosen;
+    }
+    result.set(poll.id, chosen);
+    previous = chosen;
+  });
+  return result;
+}

@@ -14,6 +14,6 @@
 
 - Home V2 refinement uses horizontal-only gesture intent on comparison imagery; vertical scrolling never submits votes, preserving natural discovery.
 - Home V2 opens Ask through a localized preview-evidence disclosure; the existing Ask page and AI service remain unchanged so example evidence cannot be mistaken for verified findings.
-- Home V2 honors explicit content-format tags and otherwise uses the production assignCardTemplates mapping (src/lib/cardTemplates.ts), so both homes share one template rule.
+- Home V2 honors explicit content-format tags and otherwise uses assignHomeV2Templates (src/lib/cardTemplates.ts): split VS for visual comparisons, bold for debates, color for practical decisions, cinematic otherwise, never repeating consecutively; production Home keeps assignCardTemplates.
 
 - Home V2 percentage displays share one evidence gate across standard and immersive cards; aggregate counts never authorize editorial, demographic or temporal findings.
