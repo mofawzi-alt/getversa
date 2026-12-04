@@ -1,5 +1,10 @@
 # Consumer Experience 2.0 Preview
 
+## Current priority — approved isolated Home V2
+- [ ] Implement the approved Round 4 design using existing components and business rules in a separate test draft; preserve live Home and all consumer/admin/B2B features.
+- [ ] Verify configurable five-question Today's Drop, persistent progress, market-correct timing, genuine-evidence/insufficient-data states and existing navigation in the isolated preview.
+- [ ] Deliver a working visual and functional preview for owner review; do not deploy, publish, activate Phase 2/multi-country migrations or implement Phases 3–5.
+
 ## Security-first remediation
 - [x] Contain unauthorized credit/streak changes and duplicate concurrent bonuses without resetting balances.
 - [x] Verify containment in an isolated database and audit balances read-only.
