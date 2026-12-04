@@ -1,5 +1,10 @@
 # Consumer Experience 2.0 Preview
 
+## Selected security fixes — December 4
+- [x] Restrict both notification-governance function overloads to trusted server callers; preserve their behavior. Verified live grants and isolated role tests; both selected findings marked fixed.
+- [x] Protect raw weekly leaderboard history while preserving existing leaderboard screens and admin access. Verified live owner/admin policy and isolated role tests; selected finding marked fixed.
+- [ ] Reaction privacy fix awaits owner approval: restricting raw rows requires updated reaction-total reads; older published clients would otherwise display only their own count.
+
 ## Current priority — approved isolated Home V2
 - [ ] Implement the approved Round 4 design using existing components and business rules in a separate test draft; preserve live Home and all consumer/admin/B2B features.
 - [ ] Verify configurable five-question Today's Drop, persistent progress, market-correct timing, genuine-evidence/insufficient-data states and existing navigation in the isolated preview.

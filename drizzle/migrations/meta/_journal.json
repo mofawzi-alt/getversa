@@ -22,6 +22,13 @@
       "when": 1796334814433,
       "tag": "0002_notification_outbox_for_db_triggers",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796374259587,
+      "tag": "0003_secure_selected_notification_functions_and_weekly_history",
+      "breakpoints": true
     }
   ]
 }
