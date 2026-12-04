@@ -8,7 +8,7 @@
 - User-triggered person-to-person pushes (duels, messages) go through `notify-social-event`, which verifies the event in the database and derives recipient and text server-side; clients never call send-push-notification.
 - Home V2 integration stays inside the protected preview route and its adapter; production Home and APIs remain unchanged so visual review cannot replace live behavior.
 - Home V2 Drop selection and configuration use preview-namespaced account/market/day storage, while completion reads existing vote rows; UI state must never control credits or publishing.
-- Home V2 counts read only the existing real-count view; examples remain explicitly labeled and unsupported editorial/demographic claims stay insufficient-data states.
+- Home V2 counts read only the existing real-count view; breakdowns reuse get_demographic_poll_result (own age/city, ≥10 matching votes) and useGenderSplitTeaser, and Versa Intelligence shows only approved breakdown_findings with ≥10 votes, hidden when none, because full cross-tabs are admin/brand-only.
 - The Button preview variant applies only caller classes to preserve approved Round 4 geometry without changing any other Button variant.
 - Home V2 example polls exclude every other example account from notification recipient predicates, with the matching account as creator, so inserting examples cannot queue outbound pushes.
 
