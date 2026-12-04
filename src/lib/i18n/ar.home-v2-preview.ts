@@ -139,6 +139,8 @@ const arHomeV2Preview: Record<string, string> = {
   '{a} vs {b} — almost an even split': '{a} ضد {b} — انقسام شبه متساوي',
   'of Cairo voters chose “{option}”': 'من المصوتين في القاهرة اختاروا «{option}»',
   'of {band} voters chose {option} (simulated: you are {band})': 'من فئة {band} اختاروا {option} (تجريبي: سنك {band})',
+  'Previous': 'السابق',
+  'Next': 'التالي',
 };
 
 export default arHomeV2Preview;

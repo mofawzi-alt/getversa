@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Button from './PreviewButton';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, X } from 'lucide-react';
@@ -46,21 +46,64 @@ export function PreviewSheet({ title, onClose, children, lang, accent, t }: Port
   );
 }
 
-export function StoryViewer({ story, onClose, lang, accent, t }: {
-  story: PreviewStory;
+const STORY_MS = 6000;
+
+export function StoryViewer({ stories, index, onIndexChange, onClose, lang, accent, t }: {
+  stories: PreviewStory[];
+  index: number;
+  onIndexChange: (index: number) => void;
   onClose: () => void;
   lang: PreviewLanguage;
   accent: 'blue' | 'red';
   t: PreviewT;
 }) {
+  const story = stories[index];
+  const [progress, setProgress] = useState(0);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const rtl = lang === 'ar';
+  const go = (dir: 1 | -1) => {
+    const next = index + dir;
+    if (next < 0) { setProgress(0); return; }
+    if (next >= stories.length) { onClose(); return; }
+    onIndexChange(next);
+  };
+  useEffect(() => {
+    setProgress(0);
+    const start = Date.now();
+    const id = window.setInterval(() => {
+      const p = (Date.now() - start) / STORY_MS;
+      if (p >= 1) { window.clearInterval(id); go(1); } else setProgress(p);
+    }, 50);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index]);
+  if (!story) return null;
   return (
     <PortalBase lang={lang} accent={accent}>
-      <div className="relative h-full overflow-hidden bg-[var(--v2-dark)]">
-        <img src={story.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-80" />
+      <div
+        className="relative h-full overflow-hidden bg-[var(--v2-dark)]"
+        onTouchStart={e => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }}
+        onTouchEnd={e => {
+          const s = touch.current; touch.current = null;
+          if (!s) return;
+          const dx = e.changedTouches[0].clientX - s.x; const dy = e.changedTouches[0].clientY - s.y;
+          if (dy > 80 && Math.abs(dy) > Math.abs(dx)) { onClose(); return; }
+          if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) go((dx < 0) !== rtl ? 1 : -1);
+        }}
+      >
+        <img key={story.id} src={story.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-80" />
         <div className="v2-story-shade absolute inset-0" />
-        <div className="absolute inset-x-4 top-[calc(0.75rem+env(safe-area-inset-top))] z-10 h-1 overflow-hidden rounded-full bg-[rgb(var(--v2-on-accent-rgb)/0.25)]"><div className="h-full w-2/3 rounded-full bg-[var(--v2-on-accent)]" /></div>
+        <div className="absolute inset-x-4 top-[calc(0.75rem+env(safe-area-inset-top))] z-10 flex gap-1">
+          {stories.map((s, i) => (
+            <div key={s.id} className="h-1 flex-1 overflow-hidden rounded-full bg-[rgb(var(--v2-on-accent-rgb)/0.25)]">
+              <div className="h-full rounded-full bg-[var(--v2-on-accent)]" style={{ width: `${i < index ? 100 : i === index ? progress * 100 : 0}%` }} />
+            </div>
+          ))}
+        </div>
+        <button type="button" aria-label={t('Previous')} onClick={() => go(rtl ? 1 : -1)} className="absolute inset-y-0 left-0 z-10 w-1/3" />
+        <button type="button" aria-label={t('Next')} onClick={() => go(rtl ? -1 : 1)} className="absolute inset-y-0 right-0 z-10 w-2/3" />
         <Button type="button" onClick={onClose} aria-label={t('Close')} className="absolute end-4 top-[calc(1.75rem+env(safe-area-inset-top))] z-20 grid h-11 w-11 place-items-center rounded-full bg-[rgb(var(--v2-dark-rgb)/0.4)] text-[var(--v2-on-accent)]"><X className="h-5 w-5" /></Button>
-        <div className="absolute inset-x-6 bottom-[calc(2rem+env(safe-area-inset-bottom))] text-[var(--v2-on-accent)]">
+        <div className="pointer-events-none absolute inset-x-6 bottom-[calc(2rem+env(safe-area-inset-bottom))] z-0 text-[var(--v2-on-accent)]">
           <span className="text-[10px] font-extrabold uppercase tracking-[.12em]">{text(story.label, lang)}</span>
           <h2 className="mb-2 mt-3 font-display text-4xl font-bold leading-[1.04] tracking-[-0.045em]">{text(story.title, lang)}</h2>
           <p className="max-w-md text-sm leading-relaxed opacity-80">{text(story.body, lang)}</p>

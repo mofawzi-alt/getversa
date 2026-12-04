@@ -12,6 +12,9 @@ import Button from '@/components/home-v2-preview/PreviewButton';
 import { useHomeV2Integration } from '@/components/home-v2-preview/useHomeV2Integration';
 import { dropProgress, nextDropAt } from '@/components/home-v2-preview/previewState';
 import { useEditorialStories } from '@/hooks/useEditorialStories';
+import { useConversations } from '@/hooks/useMessages';
+import { useQuery as useUnreadQuery } from '@tanstack/react-query';
+import { supabase as unreadClient } from '@/integrations/supabase/client';
 import EditorialStoryViewer from '@/components/pulse/EditorialStoryViewer';
 import PreviewCard from '@/components/home-v2-preview/PreviewCard';
 import EditorialStrip from '@/components/home-v2-preview/EditorialStrip';
@@ -69,7 +72,19 @@ export default function HomeV2Preview() {
       title: poll?.question || { en: t('Fresh decisions'), ar: 'قرارات جديدة' },
       body: { en: t('More evidence is needed for a reliable finding.'), ar: 'لسه محتاجين أدلة أكتر عشان نعرض نتيجة موثوقة.' } };
   });
-  const activeStory = stories.find(story => story.id === storyId);
+  const viewerStories = stories.filter(story => story.id !== 'friends' && !(story.id === 'live' && livePolls[0]));
+  const activeStoryIndex = viewerStories.findIndex(story => story.id === storyId);
+  const activeStory = activeStoryIndex >= 0 ? viewerStories[activeStoryIndex] : undefined;
+  const { totalUnread } = useConversations();
+  const { data: unreadNotifications = 0 } = useUnreadQuery({
+    queryKey: ['notifications', 'unread-count', user?.id],
+    enabled: !!user,
+    refetchInterval: 60000,
+    queryFn: async () => {
+      const { count } = await unreadClient.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', user!.id).eq('is_read', false);
+      return count ?? 0;
+    },
+  });
   const overlayOpen = Boolean(sheet || activeStory || immersive);
   useEffect(() => {
     if (integration.loading) return;
@@ -178,7 +193,7 @@ export default function HomeV2Preview() {
               <Button key={credits} type="button" onClick={() => setSheet('credits')} className="v2-credit-pulse flex h-9 items-center gap-1 rounded-full bg-[var(--v2-accent-soft)] px-2.5 text-[12px] font-extrabold text-[var(--v2-accent)]" aria-label={t('Ask credits')}><Coins className="h-4 w-4" />{credits}</Button>
               {creditBump > 0 && <span key={creditBump} role="status" className="v2-credit-chip pointer-events-none absolute end-full top-1/2 z-50 me-1.5 whitespace-nowrap rounded-full bg-[var(--v2-ink)] px-2 py-0.5 text-[10px] font-extrabold text-[var(--v2-on-accent)]">{t('+{count} credits', { count: creditBump })}</span>}
             </div>
-            <Button type="button" onClick={() => navigate('/notifications')} aria-label={t('Notifications')} className="relative grid h-9 w-9 flex-none place-items-center rounded-full text-[var(--v2-ink)]"><Bell className="h-5 w-5" /><span className="absolute end-2 top-1.5 h-2 w-2 rounded-full border-2 border-[var(--v2-surface)] bg-[var(--v2-live)]" /></Button>
+            <Button type="button" onClick={() => navigate('/notifications')} aria-label={t('Notifications')} className="relative grid h-9 w-9 flex-none place-items-center rounded-full text-[var(--v2-ink)]"><Bell className="h-5 w-5" />{unreadNotifications > 0 && <span className="absolute end-2 top-1.5 h-2 w-2 rounded-full border-2 border-[var(--v2-surface)] bg-[var(--v2-live)]" />}</Button>
           </header>
           <nav aria-label="Discovery" className="v2-no-scrollbar flex gap-1.5 overflow-x-auto pb-1.5 pe-14 ps-4">
             {tabs.map((tab) => (
@@ -272,11 +287,11 @@ export default function HomeV2Preview() {
         <Button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="flex min-h-[52px] flex-col items-center justify-center gap-1 text-[10px] font-extrabold text-[var(--v2-accent)]"><Home className="h-[22px] w-[22px]" strokeWidth={2.4} />{t('Home')}</Button>
         <Button type="button" onClick={openCategories} className="flex min-h-[52px] flex-col items-center justify-center gap-1 text-[10px] font-semibold text-[var(--v2-muted)]"><LayoutGrid className="h-5 w-5" />{t('Categories')}</Button>
         <Button type="button" onClick={() => scenario === 'guest' ? setSheet('join') : navigate('/live-ask/new')} className="flex min-h-[52px] flex-col items-center justify-end gap-1 text-[10px] font-semibold text-[var(--v2-muted)]"><span className="v2-accent-gradient v2-fab-shadow -mt-6 grid h-[54px] w-[54px] place-items-center rounded-full border-4 border-[var(--v2-surface)] text-[var(--v2-on-accent)]"><Camera className="h-6 w-6" /></span>{t('Live Ask')}</Button>
-        <Button type="button" onClick={() => scenario === 'guest' ? setSheet('join') : navigate('/messages')} className="relative flex min-h-[52px] flex-col items-center justify-center gap-1 text-[10px] font-semibold text-[var(--v2-muted)]"><MessageCircle className="h-5 w-5" /><span className="absolute right-[calc(50%-14px)] top-1 h-1.5 w-1.5 rounded-full bg-[var(--v2-live)]" />{t('Inbox')}</Button>
+        <Button type="button" onClick={() => scenario === 'guest' ? setSheet('join') : navigate('/messages')} className="relative flex min-h-[52px] flex-col items-center justify-center gap-1 text-[10px] font-semibold text-[var(--v2-muted)]"><MessageCircle className="h-5 w-5" />{scenario !== 'guest' && totalUnread > 0 && <span className="absolute right-[calc(50%-14px)] top-1 h-1.5 w-1.5 rounded-full bg-[var(--v2-live)]" />}{t('Inbox')}</Button>
         <Button type="button" onClick={() => scenario === 'guest' ? setSheet('join') : navigate('/profile')} className="flex min-h-[52px] flex-col items-center justify-center gap-1 text-[10px] font-semibold text-[var(--v2-muted)]"><User className="h-5 w-5" />{t('Profile')}</Button>
       </nav>
 
-      {activeStory && <StoryViewer story={activeStory} onClose={() => setStoryId(null)} lang={lang} accent={accent} t={t} />}
+      {activeStory && <StoryViewer stories={viewerStories} index={activeStoryIndex} onIndexChange={i => setStoryId(viewerStories[i].id)} onClose={() => setStoryId(null)} lang={lang} accent={accent} t={t} />}
       {immersive && <ImmersiveViewer polls={allPolls} initialPollId={immersive} pendingId={integration.pendingId} lang={lang} accent={accent} t={t} votes={votes} revealed={revealed} onVote={handleVote} onSkip={handleSkip} onReveal={handleReveal} onClose={() => setImmersive(null)} />}
       <EditorialStoryViewer open={Boolean(openEditorialId)} story={editorialStories?.find(s => s.id === openEditorialId) || null} onClose={() => setOpenEditorialId(null)} />
 
