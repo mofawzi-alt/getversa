@@ -19,6 +19,7 @@ const arHomeV2Preview: Record<string, string> = {
   'Drop size · this preview only': 'عدد أسئلة المجموعة · لهذه المعاينة فقط',
   'Market Drop active · this preview only': 'مجموعة السوق مفعّلة · للمعاينة فقط',
   'More evidence is needed for a reliable finding.': 'لسه محتاجين أدلة أكتر عشان نعرض نتيجة موثوقة.',
+  'Early results': 'نتايج أولية',
   'No recorded votes yet': 'لسه مفيش تصويتات مسجلة',
   'Recorded votes': 'تصويتات مسجلة',
   '{count} recorded votes': '{count} تصويتات مسجلة',

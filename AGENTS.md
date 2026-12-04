@@ -18,3 +18,5 @@
 
 - Home V2 percentage displays share one evidence gate across standard and immersive cards; aggregate counts never authorize editorial, demographic or temporal findings.
 - Home V2 opts into the existing feed's fresh-question supplement and refresh fallback, deduplicating across pages so weighted pagination cannot hide newly published questions; classic Home keeps its original feed behavior.
+- Consumer demographic results (get_demographic_poll_result) are enforced server-side: signed-in only, caller's own age group or own city one at a time, ≥10 matching genuine votes; admins and the poll's campaign clients keep full access, so UI gating is never the only privacy control.
+- Home V2 shows overall percentages from the first genuine vote and labels 1–9 votes "Early results" with the count; starter votes stay excluded.

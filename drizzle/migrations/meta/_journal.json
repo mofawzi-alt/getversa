@@ -29,6 +29,13 @@
       "when": 1796374259587,
       "tag": "0003_secure_selected_notification_functions_and_weekly_history",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796377065743,
+      "tag": "0004_restrict_consumer_demographic_results",
+      "breakpoints": true
     }
   ]
 }

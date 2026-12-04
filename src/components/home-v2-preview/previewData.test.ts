@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { previewPolls } from './previewData';
 import { qualifyingFindings } from './EditorialStrip';
-import { demoBreakdownVisible } from './previewState';
+import { demoBreakdownVisible, isEarlyResult } from './previewState';
 import { canShowPercentages, previewSwipeChoice, DEFAULT_DROP_SIZE, defaultDropSettings, dropProgress, dropSnapshot, dropStorageKey, editorialDay, marketCode, nextDropAt, restoreDrop, validDropSize, validEvidence } from './previewState';
 
 const t = (key: string, vars: Record<string, string | number> = {}) => key.replace(/\{(\w+)\}/g, (_, k) => String(vars[k]));
 
 describe('Home V2 integrated preview rules', () => {
-  it('hides percentages below ten genuine votes and reveals them at exactly ten', () => {
-    for (const total of [0, 1, 9]) expect(canShowPercentages(total, 'recorded')).toBe(false);
-    expect(canShowPercentages(10, 'recorded')).toBe(true);
+  it('shows percentages from the first genuine vote, labelled early below ten', () => {
+    expect(canShowPercentages(0, 'recorded')).toBe(false);
+    expect(canShowPercentages(1, 'recorded')).toBe(true);
+    expect(isEarlyResult(1, 'recorded')).toBe(true);
+    expect(isEarlyResult(9, 'recorded')).toBe(true);
+    expect(isEarlyResult(10, 'recorded')).toBe(false);
   });
   it('never displays percentages from unavailable evidence even above ten', () => {
     expect(canShowPercentages(100, 'unavailable')).toBe(false);

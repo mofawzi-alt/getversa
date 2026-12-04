@@ -67,8 +67,11 @@ export function previewSwipeChoice(dx: number, dy: number): 'A' | 'B' | null {
 
 /** Shared display gate; counts and personal choice remain visible below it. */
 export function canShowPercentages(total: number, kind: EvidenceKind | undefined): boolean {
-  return Number.isInteger(total) && total >= 10 && (kind === 'recorded' || kind === 'example');
+  return Number.isInteger(total) && total >= 1 && (kind === 'recorded' || kind === 'example');
 }
+
+/** Overall results under ten genuine votes are labelled as early. */
+export const isEarlyResult = (total: number, kind: EvidenceKind | undefined) => canShowPercentages(total, kind) && total < 10;
 
 /** Existing 'people like you' alignment (own age/city) needs the same ten-vote evidence as overall results. */
 export const demoBreakdownVisible = (demoTotal: number) => Number.isInteger(demoTotal) && demoTotal >= 10;

@@ -1,6 +1,6 @@
 import { useState, type PointerEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { canShowPercentages, demoBreakdownVisible, previewSwipeChoice } from './previewState';
+import { canShowPercentages, demoBreakdownVisible, isEarlyResult, previewSwipeChoice } from './previewState';
 import { useGenderSplitTeaser } from '@/hooks/useGenderSplitTeaser';
 import { playSwipeSound } from '@/lib/sounds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -327,7 +327,7 @@ export default function PreviewCard(props: PreviewCardProps) {
             <div className="mt-3 border-t border-[var(--v2-line)] bg-[var(--v2-dark)] p-3.5 text-[var(--v2-on-accent)]">
               {canShowPercentages(poll.votes, poll.evidenceKind) ? <>
                 <div className="flex items-end justify-between gap-3"><div><p className="m-0 font-display text-[34px] font-bold leading-none tabular-nums">{poll.percentA}%</p><p className="mb-0 mt-1 text-[10px] opacity-70">{text(poll.optionA, lang)}</p></div><div className="text-end"><p className="m-0 font-display text-[22px] font-bold leading-none tabular-nums opacity-70">{100 - poll.percentA}%</p><p className="mb-0 mt-1 text-[10px] opacity-60">{text(poll.optionB, lang)}</p></div></div>
-                <p className="mb-0 mt-3 text-[10px] opacity-70">{poll.evidenceKind === 'example' ? t('Example data · isolated preview') : t('Recorded votes')}</p>
+                <p className="mb-0 mt-3 text-[10px] opacity-70">{poll.evidenceKind === 'example' ? t('Example data · isolated preview') : isEarlyResult(poll.votes, poll.evidenceKind) ? `${t('Early results')} · ${t('{count} recorded votes', { count: formatVotes(poll.votes, lang) })}` : t('Recorded votes')}</p>
               </> : <p className="m-0 text-sm font-semibold">{poll.votes > 0 ? t('{count} recorded votes', { count: formatVotes(poll.votes, lang) }) : t('No recorded votes yet')}</p>}
               <p className="mb-0 mt-3 text-[11px] leading-relaxed">{t('More evidence is needed for a reliable finding.')}</p>
             </div>
@@ -346,7 +346,7 @@ export default function PreviewCard(props: PreviewCardProps) {
       <div className="bg-[var(--v2-surface)] px-3.5 pb-1.5 pt-2">
         <div className="flex items-center gap-1.5 text-[10px] text-[var(--v2-muted)]">
           <Users className="h-3.5 w-3.5" />
-          <span>{poll.format === 'insight' && poll.votes === 0 ? (poll.evidenceKind === 'example' ? t('Example data · isolated preview') : t('Early-stage evidence')) : <>{poll.evidenceKind === 'unavailable' ? t('More evidence is needed for a reliable finding.') : poll.votes === 0 ? t('No recorded votes yet') : t('{count} recorded votes', { count: formatVotes(poll.votes, lang) })}{poll.evidenceKind === 'example' ? ` · ${t('Example data')}` : ''}</>}</span>
+          <span>{poll.format === 'insight' && poll.votes === 0 ? (poll.evidenceKind === 'example' ? t('Example data · isolated preview') : t('Early-stage evidence')) : <>{poll.evidenceKind === 'unavailable' ? t('More evidence is needed for a reliable finding.') : poll.votes === 0 ? t('No recorded votes yet') : <>{isEarlyResult(poll.votes, poll.evidenceKind) ? `${t('Early results')} · ` : ''}{t('{count} recorded votes', { count: formatVotes(poll.votes, lang) })}</>}{poll.evidenceKind === 'example' ? ` · ${t('Example data')}` : ''}</>}</span>
           <span className="flex-1" />
           {!choice && revealed && <span>{t('Result revealed without voting')}</span>}
         </div>
