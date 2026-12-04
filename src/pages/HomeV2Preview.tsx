@@ -145,7 +145,7 @@ export default function HomeV2Preview() {
 
   return (
     <div className="home-v2-preview" data-accent={accent} dir={isRTL ? 'rtl' : 'ltr'} lang={lang}>
-      <div className="fixed top-[calc(46px+env(safe-area-inset-top))] end-3 z-50 flex flex-col-reverse items-end gap-2">
+      {isAdmin && <div className="fixed top-[calc(46px+env(safe-area-inset-top))] end-3 z-50 flex flex-col-reverse items-end gap-2">
         {controlsOpen && (
           <div role="dialog" aria-label={t('Interactive preview')} className="w-[236px] rounded-2xl bg-[var(--v2-ink)] p-3 text-[var(--v2-on-accent)] shadow-2xl">
             <div className="mb-2 flex rounded-full bg-[rgb(var(--v2-on-accent-rgb)/0.1)] p-0.5">
@@ -157,12 +157,12 @@ export default function HomeV2Preview() {
               <label className="mt-3 flex items-center gap-2 text-[11px]"><input type="checkbox" checked={settings.active} disabled={!settings.timeZone} onChange={e => integration.configureDrop({ active: e.target.checked })} />{t('Market Drop active · this preview only')}</label>
             </>}
             <p className="mb-0 mt-3 text-[10px] leading-relaxed">{t('Example data · isolated preview')}</p>
-            <Button onClick={() => navigate('/home')} className="mt-2 min-h-8 text-[11px] font-extrabold underline">{t('Back to production Home')}</Button>
+            <Button onClick={() => navigate('/home-classic')} className="mt-2 min-h-8 text-[11px] font-extrabold underline">{t('Back to production Home')}</Button>
           </div>
         )}
         <Button type="button" onClick={() => setControlsOpen((v) => !v)} aria-expanded={controlsOpen} aria-label={t('Interactive preview')}
           className="grid h-8 w-8 place-items-center rounded-full bg-[var(--v2-ink)] text-[var(--v2-on-accent)] shadow-md"><Settings2 className="h-4 w-4" /></Button>
-      </div>
+      </div>}
 
       <main className="mx-auto w-full max-w-[720px]">
         <div className="v2-glass sticky top-0 z-40 border-b border-[var(--v2-line)] pt-[env(safe-area-inset-top)]">
@@ -226,7 +226,7 @@ export default function HomeV2Preview() {
                 <h1 id="daily-drop-heading" className="m-0 flex items-center gap-2 font-display text-[17px] font-bold tracking-[-.03em]">{settings.active && <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--v2-live)]" />}{t('Today’s Drop')}</h1>
                 <span className="whitespace-nowrap rounded-full bg-[var(--v2-accent-soft)] px-2.5 py-1 text-[10px] font-extrabold text-[var(--v2-accent)]">{t('{done} of {total} completed', { done: completedDrops, total: settings.size })}</span>
               </div>
-              <p className="mb-1.5 mt-0 text-[10px] font-semibold text-[var(--v2-muted)]">{!settings.active ? t('The morning Drop is not active for this market.') : nextRelease ? t('Next Drop: {time}', { time: new Intl.DateTimeFormat(lang, { timeZone: settings.timeZone, hour: 'numeric', minute: '2-digit', weekday: 'short' }).format(nextRelease) }) : t('Keep discovering')} · {t('Example data')}</p>
+              <p className="mb-1.5 mt-0 text-[10px] font-semibold text-[var(--v2-muted)]">{!settings.active ? t('The morning Drop is not active for this market.') : nextRelease ? t('Next Drop: {time}', { time: new Intl.DateTimeFormat(lang, { timeZone: settings.timeZone, hour: 'numeric', minute: '2-digit', weekday: 'short' }).format(nextRelease) }) : t('Keep discovering')}</p>
               <div className="mb-2 grid grid-flow-col auto-cols-fr gap-1" aria-label={t('{done} of {total} completed', { done: completedDrops, total: settings.size })}>
                 {dailyDropPolls.map((poll, index) => <span key={poll.id} className={`h-1.5 rounded-full transition-colors ${votes[poll.id] ? 'v2-accent-gradient' : index === dropIndex ? 'bg-[var(--v2-accent-soft)] ring-1 ring-[var(--v2-accent)]' : 'bg-[var(--v2-line)]'}`} />)}
               </div>
@@ -250,7 +250,7 @@ export default function HomeV2Preview() {
           )}
 
           <section className={`mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 ${activeTab === 'for-you' ? '' : ''}`} aria-label={t('Curated for your world')}>
-            <div className="px-0.5"><h2 className="m-0 font-display text-xl font-bold tracking-[-.035em]">{categoryFilter ? polls.find(p => p.category.en === categoryFilter)?.category[lang] : t('Curated for your world')}</h2><p className="mb-0 mt-0.5 text-[10px] font-semibold text-[var(--v2-subtle)]">{t('Example data · isolated preview')}</p></div>
+            <div className="px-0.5"><h2 className="m-0 font-display text-xl font-bold tracking-[-.035em]">{categoryFilter ? polls.find(p => p.category.en === categoryFilter)?.category[lang] : t('Curated for your world')}</h2></div>
             {integration.error && <p role="alert" className="text-sm text-[var(--v2-muted)]">{t('Questions could not load. Please try again.')}<Button onClick={() => integration.reload()} className="ms-2 underline">{t('Retry')}</Button></p>}
             {activeTab === 'following' && feed.length === 0 && <Button onClick={() => navigate('/friends')} className="min-h-20 text-sm text-[var(--v2-muted)]">{t('Find your friends and their decisions')}</Button>}
             {feed.map((poll, index) => (
@@ -309,7 +309,7 @@ export default function HomeV2Preview() {
         <PreviewSheet title={t('Ask credits')} onClose={() => setSheet(null)} lang={lang} accent={accent} t={t}>
           <div className="rounded-[22px] bg-[var(--v2-accent-soft)] p-5 text-center"><Coins className="mx-auto h-7 w-7 text-[var(--v2-accent)]" /><p className="mb-0 mt-2 font-display text-4xl font-bold text-[var(--v2-accent)]">{credits}</p><p className="mb-0 mt-1 text-xs text-[var(--v2-muted)]">{t('This draft’s balance · not your live balance')}</p></div>
           <h3 className="mb-1 mt-5 text-sm font-extrabold">{t('Participation loop')}</h3>
-          <p className="m-0 text-xs leading-relaxed text-[var(--v2-muted)]">{t('Example data · isolated preview')}</p>
+
           <div className="mt-4 grid grid-cols-2 gap-2"><Button onClick={() => navigate('/rewards')} className="min-h-11 rounded-xl bg-[var(--v2-accent)] text-[var(--v2-on-accent)]">{t('Rewards')}</Button><Button onClick={() => navigate('/taste-profile')} className="min-h-11 rounded-xl bg-[var(--v2-accent-soft)] text-[var(--v2-accent)]">{t('Taste Profile')}</Button></div>
         </PreviewSheet>
       )}

@@ -172,7 +172,8 @@ function AppInner() {
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/onboarding" element={<ProtectedRoute requireOnboarding={false}><Onboarding /></ProtectedRoute>} />
             <Route path="/vote" element={<Navigate to="/home" replace />} />
-            <Route path="/home" element={<DemographicsGuard><Home /></DemographicsGuard>} />
+            <Route path="/home" element={<DemographicsGuard><HomeV2Preview /></DemographicsGuard>} />
+            <Route path="/home-classic" element={<DemographicsGuard><Home /></DemographicsGuard>} />
             <Route path="/home-v2-preview" element={<ProtectedRoute requireAdmin><HomeV2Preview /></ProtectedRoute>} />
             <Route path="/explore" element={<DemographicsGuard><Explore /></DemographicsGuard>} />
             <Route path="/browse" element={<Browse />} />
