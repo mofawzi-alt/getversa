@@ -36,6 +36,13 @@
       "when": 1796377065743,
       "tag": "0004_restrict_consumer_demographic_results",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796377793754,
+      "tag": "0005_scope_poll_reactions_reads",
+      "breakpoints": true
     }
   ]
 }

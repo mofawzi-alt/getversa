@@ -12,14 +12,15 @@ export function usePollReactions(pollId?: string | null) {
     queryKey: key,
     enabled: !!pollId,
     staleTime: 30_000,
+    refetchInterval: 30_000,
     queryFn: async () => {
       if (!pollId) return { count: 0, reacted: false };
       const [{ count }, mine] = await Promise.all([
-        supabase
-          .from('poll_reactions')
-          .select('id', { count: 'exact', head: true })
-          .eq('poll_id', pollId)
-          .eq('reaction', 'fire'),
+        user
+          ? supabase
+              .rpc('get_poll_reaction_count', { _poll_id: pollId, _reaction: 'fire' })
+              .then((r) => ({ count: (r.data as number | null) ?? 0 }))
+          : Promise.resolve({ count: 0 }),
         user
           ? supabase
               .from('poll_reactions')

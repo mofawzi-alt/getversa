@@ -4032,6 +4032,10 @@ export type Database = {
           total_predictions: number
         }[]
       }
+      get_poll_reaction_count: {
+        Args: { _poll_id: string; _reaction?: string }
+        Returns: number
+      }
       get_poll_results: {
         Args: { poll_ids: string[] }
         Returns: {
