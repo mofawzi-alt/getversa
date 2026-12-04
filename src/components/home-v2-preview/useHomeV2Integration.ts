@@ -58,6 +58,7 @@ export function useHomeV2Integration() {
   const raw = useMemo(() => (feedQuery.data?.pages.flatMap(p => p.polls) || []) as SourcePoll[], [feedQuery.data]);
   const eligible = useMemo(() => raw.filter(p => {
     if (!p.image_a_url || !p.image_b_url) return false;
+    if (p.tags?.includes('home-v2-example')) return false;
     const countries = p.target_countries?.length ? p.target_countries : p.target_country && p.target_country !== 'All' ? [p.target_country] : [];
     if (countries.length && !countries.some(c => marketCode(c) === market)) return false;
     if (p.target_gender && p.target_gender !== 'All' && !p.target_gender.split(',').some(v => v.trim().toLowerCase() === profile?.gender?.toLowerCase())) return false;

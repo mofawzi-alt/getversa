@@ -56,7 +56,7 @@ function TopRow({ poll, lang, t, onImmersive, dark = true, hideExpand = false }:
 }
 
 function ResultBreakdown({ poll, lang, t }: Pick<PreviewCardProps, 'poll' | 'lang' | 't'>) {
-  return <div className="mt-3 border-t border-[var(--v2-line)] pt-3"><p className="m-0 text-[11px] leading-relaxed text-[var(--v2-muted)]">{t('Demographic and historical insights are not available for this question yet.')}</p>{poll.evidenceKind === 'example' && <p className="mb-0 mt-2 text-[10px] text-[var(--v2-subtle)]">{t('Example data · isolated preview')}</p>}</div>;
+  return <p className="mb-0 mt-2 text-[10px] leading-snug text-[var(--v2-subtle)]">{t('Breakdowns appear once enough people vote.')}</p>;
 }
 
 const PickBadge = ({ lang, solid = true }: { lang: PreviewLanguage; solid?: boolean }) => (

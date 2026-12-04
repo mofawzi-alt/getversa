@@ -58,7 +58,9 @@ export default function HomeV2Preview() {
   const allPolls = useMemo(() => [...polls, ...livePolls], [polls, livePolls]);
   const dailyDropPolls = dropPolls;
   const currentDrop = dailyDropPolls[dropIndex];
-  const completedDrops = dropProgress(integration.dropIds, votes);
+  const dropTotal = dailyDropPolls.length;
+  const completedDrops = dropProgress(dailyDropPolls.map(p => p.id), votes);
+  const dropComplete = dropTotal > 0 && completedDrops === dropTotal;
   const creditBump = integration.award;
   const nextRelease = nextDropAt(integration.now, settings);
   const stories = previewStories.map((story, i) => {
@@ -203,7 +205,7 @@ export default function HomeV2Preview() {
         </section>
 
         <div className="px-3 pb-[calc(96px+env(safe-area-inset-bottom))] pt-1.5">
-          <Button type="button" onClick={() => setSheet('ask')} className="v2-accent-gradient flex w-full items-center gap-2 rounded-[12px] px-3 py-1.5 text-start text-[var(--v2-on-accent)]">
+          <Button type="button" onClick={() => navigate('/ask')} className="v2-accent-gradient flex w-full items-center gap-2 rounded-[12px] px-3 py-1.5 text-start text-[var(--v2-on-accent)]">
             <span className="grid h-8 w-8 flex-none place-items-center rounded-[11px] bg-[rgb(var(--v2-on-accent-rgb)/0.18)]"><Sparkles className="h-5 w-5" /></span>
             <span className="min-w-0 flex-1">
               <span className="block text-[10px] font-extrabold uppercase tracking-wider opacity-80">{t('Ask Versa')}</span>
@@ -224,14 +226,14 @@ export default function HomeV2Preview() {
             <section className="mt-2" aria-labelledby="daily-drop-heading">
               <div className="mb-1.5 flex items-center justify-between gap-3 px-0.5">
                 <h1 id="daily-drop-heading" className="m-0 flex items-center gap-2 font-display text-[17px] font-bold tracking-[-.03em]">{settings.active && <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--v2-live)]" />}{t('Today’s Drop')}</h1>
-                <span className="whitespace-nowrap rounded-full bg-[var(--v2-accent-soft)] px-2.5 py-1 text-[10px] font-extrabold text-[var(--v2-accent)]">{t('{done} of {total} completed', { done: completedDrops, total: settings.size })}</span>
+                <span className="whitespace-nowrap rounded-full bg-[var(--v2-accent-soft)] px-2.5 py-1 text-[10px] font-extrabold text-[var(--v2-accent)]">{t('{done} of {total} completed', { done: completedDrops, total: dropTotal })}</span>
               </div>
               <p className="mb-1.5 mt-0 text-[10px] font-semibold text-[var(--v2-muted)]">{!settings.active ? t('The morning Drop is not active for this market.') : nextRelease ? t('Next Drop: {time}', { time: new Intl.DateTimeFormat(lang, { timeZone: settings.timeZone, hour: 'numeric', minute: '2-digit', weekday: 'short' }).format(nextRelease) }) : t('Keep discovering')}</p>
-              <div className="mb-2 grid grid-flow-col auto-cols-fr gap-1" aria-label={t('{done} of {total} completed', { done: completedDrops, total: settings.size })}>
+              <div className="mb-2 grid grid-flow-col auto-cols-fr gap-1" aria-label={t('{done} of {total} completed', { done: completedDrops, total: dropTotal })}>
                 {dailyDropPolls.map((poll, index) => <span key={poll.id} className={`h-1.5 rounded-full transition-colors ${votes[poll.id] ? 'v2-accent-gradient' : index === dropIndex ? 'bg-[var(--v2-accent-soft)] ring-1 ring-[var(--v2-accent)]' : 'bg-[var(--v2-line)]'}`} />)}
               </div>
 
-              {currentDrop && completedDrops === settings.size && (
+              {false && (
                 <div className="mb-3 flex items-center gap-3 rounded-[20px] border border-[var(--v2-line)] bg-[var(--v2-accent-soft)] p-4">
                   <span className="grid h-11 w-11 flex-none place-items-center rounded-full bg-[var(--v2-accent)] text-[var(--v2-on-accent)]"><Check className="h-5 w-5" /></span>
                   <div className="flex-1"><h2 className="m-0 font-display text-base font-bold">{t('Daily Drop complete')}</h2><p className="mb-0 mt-1 text-[11px] text-[var(--v2-muted)]">{t('Keep discovering')}</p></div>
@@ -239,11 +241,11 @@ export default function HomeV2Preview() {
               )}
 
               {integration.loading ? <p role="status" className="py-8 text-center text-sm">{t('Loading your questions…')}</p> : currentDrop ? renderCard(currentDrop, true) : (
-                <div className="rounded-[24px] border border-[var(--v2-line)] bg-[var(--v2-surface)] p-6 text-center">
-                  <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-[var(--v2-accent-soft)] text-[var(--v2-accent)]"><Check className="h-6 w-6" /></span>
-                  <h2 className="mb-1 mt-3 font-display text-xl font-bold">{completedDrops === settings.size ? t('Daily Drop complete') : t('More questions are on the way')}</h2>
-                  <p className="text-xs text-[var(--v2-muted)]">{!settings.active ? t('The morning Drop is not active for this market.') : nextRelease ? t('Next Drop: {time}', { time: new Intl.DateTimeFormat(lang, { timeZone: settings.timeZone, hour: 'numeric', minute: '2-digit', weekday: 'short' }).format(nextRelease) }) : t('Keep discovering')}</p>
-                  <Button type="button" onClick={() => setDropIndex(0)} className="mt-3 min-h-11 rounded-xl bg-[var(--v2-accent)] px-4 text-xs font-extrabold text-[var(--v2-on-accent)]">{t('Review the drop')}</Button>
+                <div className="flex items-center gap-3 rounded-[18px] border border-[var(--v2-line)] bg-[var(--v2-surface)] p-3 text-start">
+                  <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-[var(--v2-accent-soft)] text-[var(--v2-accent)]"><Check className="h-4 w-4" /></span>
+                  <div className="min-w-0 flex-1"><h2 className="m-0 font-display text-sm font-bold">{dropComplete ? t('Daily Drop complete') : t('More questions are on the way')}</h2>
+                  <p className="mb-0 mt-0.5 text-[10px] text-[var(--v2-muted)]">{!settings.active ? t('The morning Drop is not active for this market.') : nextRelease ? t('Next Drop: {time}', { time: new Intl.DateTimeFormat(lang, { timeZone: settings.timeZone, hour: 'numeric', minute: '2-digit', weekday: 'short' }).format(nextRelease) }) : t('Keep discovering')}</p></div>
+                  {dropTotal > 0 && <Button type="button" onClick={() => setDropIndex(0)} className="min-h-9 flex-none rounded-xl bg-[var(--v2-accent)] px-3 text-[11px] font-extrabold text-[var(--v2-on-accent)]">{t('Review the drop')}</Button>}
                 </div>
               )}
             </section>
@@ -281,7 +283,7 @@ export default function HomeV2Preview() {
       {sheet === 'categories' && <PreviewSheet title={t('Categories')} onClose={() => setSheet(null)} lang={lang} accent={accent} t={t}><div className="grid grid-cols-2 gap-2">{[...new Set(polls.map(p => p.category.en))].map(category => <Button key={category} onClick={() => { setCategoryFilter(category); setActiveTab('for-you'); setSheet(null); window.scrollTo({ top: 0 }); }} className="min-h-12 rounded-xl border border-[var(--v2-line)] p-3 text-sm">{polls.find(p => p.category.en === category)?.category[lang]}</Button>)}</div></PreviewSheet>}
 
       {sheet === 'search' && (
-        <PreviewSheet title={t('Search this preview')} onClose={() => setSheet(null)} lang={lang} accent={accent} t={t}>
+        <PreviewSheet title={t('Search content')} onClose={() => setSheet(null)} lang={lang} accent={accent} t={t}>
           <label className="flex min-h-12 items-center gap-2 rounded-2xl border border-[var(--v2-line)] bg-[var(--v2-canvas)] px-3">
             <Search className="h-4 w-4 text-[var(--v2-muted)]" />
             <input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('Try “gold”, “Cairo”, or “phones”')} className="min-w-0 flex-1 border-0 bg-transparent text-sm text-[var(--v2-ink)] outline-none" />
@@ -294,20 +296,15 @@ export default function HomeV2Preview() {
                 <ChevronRight className="v2-rtl-flip h-4 w-4 text-[var(--v2-muted)]" />
               </Button>
             ))}
-            {searchResults.length === 0 && <p className="py-8 text-center text-xs text-[var(--v2-muted)]">{t('No preview questions match that search.')}</p>}
+            {searchResults.length === 0 && <p className="py-8 text-center text-xs text-[var(--v2-muted)]">{t('No questions match that search.')}</p>}
           </div>
         </PreviewSheet>
       )}
 
-      {sheet === 'ask' && <PreviewSheet title={t('Ask Versa')} onClose={() => setSheet(null)} lang={lang} accent={accent} t={t}>
-        <p className="m-0 text-sm leading-relaxed">{t('Home V2 uses example data and this draft’s credit balance. Ask Versa is an existing feature, separate from Live Ask.')}</p>
-        <p className="mt-3 text-xs leading-relaxed text-[var(--v2-muted)]">{t('Example votes are not reliable Ask evidence. Suggested splits may have no matching questions here. Real AI has not been verified in this draft.')}</p>
-        <Button onClick={() => navigate('/ask')} className="mt-3 min-h-11 w-full rounded-xl bg-[var(--v2-accent)] text-sm font-bold text-[var(--v2-on-accent)]">{t('Continue to Ask Versa')}</Button>
-      </PreviewSheet>}
 
       {sheet === 'credits' && (
         <PreviewSheet title={t('Ask credits')} onClose={() => setSheet(null)} lang={lang} accent={accent} t={t}>
-          <div className="rounded-[22px] bg-[var(--v2-accent-soft)] p-5 text-center"><Coins className="mx-auto h-7 w-7 text-[var(--v2-accent)]" /><p className="mb-0 mt-2 font-display text-4xl font-bold text-[var(--v2-accent)]">{credits}</p><p className="mb-0 mt-1 text-xs text-[var(--v2-muted)]">{t('This draft’s balance · not your live balance')}</p></div>
+          <div className="rounded-[22px] bg-[var(--v2-accent-soft)] p-5 text-center"><Coins className="mx-auto h-7 w-7 text-[var(--v2-accent)]" /><p className="mb-0 mt-2 font-display text-4xl font-bold text-[var(--v2-accent)]">{credits}</p></div>
           <h3 className="mb-1 mt-5 text-sm font-extrabold">{t('Participation loop')}</h3>
 
           <div className="mt-4 grid grid-cols-2 gap-2"><Button onClick={() => navigate('/rewards')} className="min-h-11 rounded-xl bg-[var(--v2-accent)] text-[var(--v2-on-accent)]">{t('Rewards')}</Button><Button onClick={() => navigate('/taste-profile')} className="min-h-11 rounded-xl bg-[var(--v2-accent-soft)] text-[var(--v2-accent)]">{t('Taste Profile')}</Button></div>
@@ -315,7 +312,7 @@ export default function HomeV2Preview() {
       )}
 
       {sheet === 'join' && (
-        <PreviewSheet title={t('Guest preview')} onClose={() => setSheet(null)} lang={lang} accent={accent} t={t}>
+        <PreviewSheet title={t('Join Versa')} onClose={() => setSheet(null)} lang={lang} accent={accent} t={t}>
           <p className="m-0 text-sm leading-relaxed text-[var(--v2-muted)]">{t('Create an account to save your taste, credits and place in the conversation.')}</p>
           <p className="text-xs leading-relaxed text-[var(--v2-muted)]">{t('Create an account to save your taste, credits and place in the conversation.')}</p>
           <Button type="button" onClick={() => navigate('/auth')} className="mt-4 min-h-12 w-full rounded-2xl bg-[var(--v2-accent)] text-sm font-extrabold text-[var(--v2-on-accent)]">{t('Go to sign up')}</Button>
