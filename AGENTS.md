@@ -6,3 +6,14 @@
 - Publishing/release and scheduled sender edge functions (release, pre-release check, release notify, and every cron-only notification/digest/pulse/editorial sender) must call `authorizePublishRequest` from `_shared/publish-auth.ts` first: only the managed scheduler secret, the service role or a signed-in admin may trigger them, and their schedules are managed HTTP schedules; the public anon key is not authorization.
 - Notification senders (send-push-notification, notify-campaign-launch) accept either `authorizePublishRequest` callers or a single `outbox_id` naming an unclaimed `notification_outbox` row for that function; database triggers queue via `public.queue_push(...)` instead of calling `net.http_post` with a key, so no credential lives in SQL.
 - User-triggered person-to-person pushes (duels, messages) go through `notify-social-event`, which verifies the event in the database and derives recipient and text server-side; clients never call send-push-notification.
+- Home V2 integration stays inside the protected preview route and its adapter; production Home and APIs remain unchanged so visual review cannot replace live behavior.
+- Home V2 Drop selection and configuration use preview-namespaced account/market/day storage, while completion reads existing vote rows; UI state must never control credits or publishing.
+- Home V2 counts read only the existing real-count view; examples remain explicitly labeled and unsupported editorial/demographic claims stay insufficient-data states.
+- The Button preview variant applies only caller classes to preserve approved Round 4 geometry without changing any other Button variant.
+- Home V2 example polls exclude every other example account from notification recipient predicates, with the matching account as creator, so inserting examples cannot queue outbound pushes.
+
+- Home V2 refinement uses horizontal-only gesture intent on comparison imagery; vertical scrolling never submits votes, preserving natural discovery.
+- Home V2 opens Ask through a localized preview-evidence disclosure; the existing Ask page and AI service remain unchanged so example evidence cannot be mistaken for verified findings.
+- Home V2 honors explicit content-format tags and otherwise selects split for distinct option imagery or cinematic for shared imagery, avoiding arbitrary template rotation.
+
+- Home V2 percentage displays share one evidence gate across standard and immersive cards; aggregate counts never authorize editorial, demographic or temporal findings.

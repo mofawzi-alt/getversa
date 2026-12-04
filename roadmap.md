@@ -5,6 +5,23 @@
 - [ ] Verify configurable five-question Today's Drop, persistent progress, market-correct timing, genuine-evidence/insufficient-data states and existing navigation in the isolated preview.
 - [ ] Deliver a working visual and functional preview for owner review; do not deploy, publish, activate Phase 2/multi-country migrations or implement Phases 3–5.
 
+## Final approved-direction corrections
+- [x] Share the ten-vote percentage gate across all preview formats and immersive cards.
+- [x] Hide unsupported editorial findings with one compact early-stage message; strengthen cinematic contrast only.
+- [x] Verify 23 focused tests and authenticated count/choice/immersive/breakdown rendering; confirm preview-only acceptance scope, no new migrations and separate publishing.
+
+## Focused owner refinement
+- [x] Compact existing hierarchy; strengthen immersive comparisons and human Live Ask identity without moving sections.
+- [x] Remove repeated intelligence actions, correct post-vote labels, add occasional existing-profile entry and explicit Ask preview boundary.
+- [x] Verify focused rules and authenticated mobile/desktop/Arabic rendering; keep all live changes on hold.
+
+## Current draft: approved Round 4 integration
+- [x] Connect only `/home-v2-preview` to existing isolated poll, vote, credit, Live Ask discovery/destination and navigation contracts without changing the approved layout.
+- [x] Persist account/market/editorial-day Drop selection and read progress from recorded votes; default five, independent preview configuration, Egypt DST-aware timing; other markets inactive until configured.
+- [x] Replace fabricated evidence with honest unavailable/example-data states and preserve existing images.
+- [x] Run 18 focused behavior tests and authenticated mobile/desktop/Arabic preview flows; document blockers and keep production, Phase 2 and multi-country cutovers on hold.
+- [ ] Live-cutover dependencies, not this preview: shared cross-device editorial selection/settings, approved genuine editorial evidence, real Live Ask function execution, physical iPhone and production release authorization.
+
 ## Security-first remediation
 - [x] Contain unauthorized credit/streak changes and duplicate concurrent bonuses without resetting balances.
 - [x] Verify containment in an isolated database and audit balances read-only.

@@ -1,0 +1,158 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
+import { useAskCredits } from '@/hooks/useAskCredits';
+import { useLiveDebateFeed } from '@/hooks/useLiveDebateFeed';
+import { useFriendsOnPolls } from '@/hooks/useFriendsOnPolls';
+import { useT } from '@/hooks/useT';
+import { useNavigate } from 'react-router-dom';
+import { categoryLabel } from '@/lib/pollText';
+import { defaultDropSettings, dropSnapshot, dropStorageKey, editorialDay, marketCode, restoreDrop, validDropSize, validEvidence, type DropSettings } from './previewState';
+import type { PreviewFormat, PreviewPoll } from './previewData';
+
+type Choice = 'A' | 'B';
+const SETTINGS_KEY = 'versa:home-v2:preview-settings:v1';
+interface SourcePoll {
+  id: string; question: string; question_ar?: string | null; subtitle?: string | null; subtitle_ar?: string | null;
+  option_a: string; option_b: string; option_a_ar?: string | null; option_b_ar?: string | null;
+  image_a_url?: string | null; image_b_url?: string | null; category?: string | null;
+  target_country?: string | null; target_countries?: string[] | null; target_gender?: string | null; target_age_range?: string | null;
+  tags?: string[] | null;
+}
+export function useHomeV2Integration() {
+  const { user, profile, isAdmin } = useAuth();
+  const { t } = useT();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const feedQuery = useLiveDebateFeed(Boolean(user && profile));
+  const creditsQuery = useAskCredits();
+  const [now, setNow] = useState(() => new Date());
+  const [settingsVersion, setSettingsVersion] = useState(0);
+  const [pendingId, setPendingId] = useState<string | null>(null);
+  const pendingRef = useRef(false);
+  const [award, setAward] = useState(0);
+  const market = marketCode(profile?.country);
+  const { data: publishing } = useQuery({ queryKey: ['home-v2-publishing-setting'], enabled: !!user, queryFn: async () => {
+    const { data, error } = await supabase.from('daily_poll_settings').select('release_hour_cairo').limit(1).maybeSingle();
+    if (error) throw error;
+    return data;
+  }});
+  const settings = useMemo(() => {
+    const defaults = defaultDropSettings(market, publishing?.release_hour_cairo ?? 7);
+    try {
+      const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')[market] as Partial<DropSettings> | undefined;
+      return { ...defaults, size: validDropSize(saved?.size), active: saved?.active ?? defaults.active };
+    } catch { return defaults; }
+  }, [market, publishing, settingsVersion]);
+  const configureDrop = (patch: Partial<Pick<DropSettings, 'size' | 'active'>>) => {
+    if (!isAdmin) return;
+    let all: Record<string, unknown> = {};
+    try { all = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'); } catch { /* recover invalid UI state */ }
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...all, [market]: { size: validDropSize(patch.size ?? settings.size), active: patch.active ?? settings.active } }));
+    setSettingsVersion(v => v + 1);
+  };
+  useEffect(() => { const timer = window.setInterval(() => setNow(new Date()), 30_000); return () => window.clearInterval(timer); }, []);
+  const day = editorialDay(now, settings);
+
+  const raw = useMemo(() => (feedQuery.data?.pages.flatMap(p => p.polls) || []) as SourcePoll[], [feedQuery.data]);
+  const eligible = useMemo(() => raw.filter(p => {
+    if (!p.image_a_url || !p.image_b_url) return false;
+    const countries = p.target_countries?.length ? p.target_countries : p.target_country && p.target_country !== 'All' ? [p.target_country] : [];
+    if (countries.length && !countries.some(c => marketCode(c) === market)) return false;
+    if (p.target_gender && p.target_gender !== 'All' && !p.target_gender.split(',').some(v => v.trim().toLowerCase() === profile?.gender?.toLowerCase())) return false;
+    if (p.target_age_range && p.target_age_range !== 'All' && !p.target_age_range.split(',').map(v => v.trim()).includes(profile?.age_range || '')) return false;
+    return true;
+  }), [raw, profile, market]);
+  const ids = useMemo(() => eligible.map(p => p.id), [eligible]);
+  const idsKey = ids.join(',');
+  const friendsQuery = useFriendsOnPolls(ids);
+  const savedDrop = useMemo(() => {
+    if (!user || !day) return null;
+    try { return localStorage.getItem(dropStorageKey(user.id, market, day)); } catch { return null; }
+  }, [user?.id, market, day, settings.size, idsKey]);
+  const voteIds = useMemo(() => [...new Set([...ids, ...restoreDrop(savedDrop, [], settings.size)])], [idsKey, savedDrop, settings.size]);
+  const evidenceQuery = useQuery({ queryKey: ['home-v2-source-counts', idsKey], enabled: ids.length > 0, queryFn: async () => {
+    const { data, error } = await supabase.from('poll_effective_counts').select('poll_id,real_votes_a,real_votes_b').in('poll_id', ids);
+    // A missing/unreadable genuine-only source suppresses evidence, not the voting experience.
+    if (error) return [];
+    return data || [];
+  }});
+  const votesQuery = useQuery({ queryKey: ['home-v2-votes', user?.id, voteIds.join(',')], enabled: !!user && voteIds.length > 0, queryFn: async () => {
+    if (!user) return {};
+    const { data, error } = await supabase.from('votes').select('poll_id,choice').eq('user_id', user.id).in('poll_id', voteIds);
+    if (error) throw error;
+    return Object.fromEntries((data || []).filter(v => v.choice === 'A' || v.choice === 'B').map(v => [v.poll_id, v.choice])) as Record<string, Choice>;
+  }});
+  const votes = votesQuery.data || {};
+  const polls: PreviewPoll[] = useMemo(() => eligible.map(p => {
+    const counts = evidenceQuery.data?.find(r => r.poll_id === p.id);
+    // Invented draft examples never become claims about real people.
+    const evidence = validEvidence(counts?.real_votes_a, counts?.real_votes_b, p.tags?.includes('home-v2-example') ? 'example' : 'recorded');
+    const requested = p.tags?.find(tag => tag.startsWith('home-v2-format:'))?.split(':')[1];
+    const formats: PreviewFormat[] = ['split', 'cinematic', 'bold', 'color', 'split', 'insight'];
+    const format = requested && formats.includes(requested as PreviewFormat) ? requested as PreviewFormat : p.image_a_url !== p.image_b_url ? 'split' : 'cinematic';
+    return { id: p.id, format, sourceKind: 'poll', category: { en: categoryLabel(p.category, 'en'), ar: categoryLabel(p.category, 'ar') },
+      question: { en: p.question, ar: p.question_ar || p.question }, optionA: { en: p.option_a, ar: p.option_a_ar || p.option_a }, optionB: { en: p.option_b, ar: p.option_b_ar || p.option_b },
+      context: p.subtitle ? { en: p.subtitle, ar: p.subtitle_ar || p.subtitle } : undefined,
+      heroImage: p.image_a_url || '', imageA: p.image_a_url || '', imageB: p.image_b_url || '', votes: evidence.total, percentA: evidence.percentA, evidenceKind: evidence.kind,
+      tabs: ['for-you', 'trending', 'local'], insight: { en: t('More evidence is needed for a reliable finding.'), ar: 'لسه محتاجين أدلة أكتر عشان نعرض نتيجة موثوقة.' } };
+  }), [eligible, evidenceQuery.data, t]);
+
+  const dropIds = useMemo(() => {
+    if (!user || !day || !ids.length || votesQuery.isLoading) return [];
+    const key = dropStorageKey(user.id, market, day);
+    let saved: string | null = null;
+    try { saved = localStorage.getItem(key); } catch { /* storage unavailable */ }
+    // Stable editorial selection persists independently of publishing capacity and vote progress.
+    const next = dropSnapshot(saved, ids, settings.size, votes);
+    try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* votes remain authoritative */ }
+    return next.slice(0, settings.size);
+  }, [user?.id, market, day, idsKey, settings.size, votesQuery.isLoading, votes]);
+  const dropPolls = dropIds.map(id => polls.find(p => p.id === id)).filter((p): p is PreviewPoll => !!p);
+
+  const liveQuery = useQuery({ queryKey: ['home-v2-live-asks', user?.id, market], enabled: !!user && !!profile, queryFn: async () => {
+    const { data, error } = await supabase.from('live_asks').select('*').eq('status', 'active').gt('reveal_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(30);
+    if (error) throw error;
+    return (data || []).filter(a => a.asker_id !== user?.id && (!a.target_gender || a.target_gender === profile?.gender)
+      && (!a.target_age_ranges?.length || a.target_age_ranges.includes(profile?.age_range || ''))
+      && (!a.target_cities?.length || [profile?.city, profile?.city_of_residence].some(c => typeof c === 'string' && a.target_cities?.includes(c)))
+      && (!a.target_countries?.length || a.target_countries.some(c => marketCode(c) === market)));
+  }});
+  const livePolls: PreviewPoll[] = (liveQuery.data || []).map(a => ({ id: a.id, sourceKind: 'live', format: 'live',
+    category: { en: 'Community Live Ask', ar: 'سؤال مباشر من المجتمع' }, question: { en: a.question, ar: a.question }, optionA: { en: a.option_a, ar: a.option_a }, optionB: { en: a.option_b, ar: a.option_b },
+    heroImage: a.photo_url, imageA: a.photo_url, imageB: a.photo_url, votes: 0, percentA: 0, evidenceKind: 'unavailable', tabs: ['for-you', 'local'], author: { en: t('A community member'), ar: 'حد من المجتمع' } }));
+
+  useEffect(() => {
+    if (!user) return;
+    const ch = supabase.channel(`home-v2-source-${user.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'polls' }, () => { qc.invalidateQueries({ queryKey: ['live-debate-feed-infinite'] }); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'live_asks' }, () => { qc.invalidateQueries({ queryKey: ['home-v2-live-asks'] }); })
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [user?.id, qc]);
+
+  const vote = useCallback(async (pollId: string, choice: Choice) => {
+    if (livePolls.some(p => p.id === pollId)) { navigate(`/live-ask/${pollId}`); return; }
+    if (!user) { navigate('/auth?mode=signup&reason=vote'); return; }
+    if (pendingRef.current || votes[pollId]) return;
+    const poll = eligible.find(p => p.id === pollId);
+    if (!poll || !profile) throw new Error(t('This question is not available for your account.'));
+    pendingRef.current = true;
+    setPendingId(pollId);
+    try {
+      const before = await creditsQuery.refetch();
+      // Same production vote API and vote-time demographic snapshot. Server triggers own all awards.
+      const { error } = await supabase.from('votes').insert({ poll_id: pollId, user_id: user.id, choice, category: poll.category || null,
+        voter_country: profile.country, voter_age_range: profile.age_range, voter_gender: profile.gender, voter_city: profile.city });
+      if (error && error.code !== '23505') throw error;
+      await Promise.all([votesQuery.refetch(), evidenceQuery.refetch()]);
+      const after = await creditsQuery.refetch();
+      setAward(!error ? Math.max(0, (after.data ?? 0) - (before.data ?? 0)) : 0);
+      for (const key of ['user-voted-ids', 'user-vote-choices', 'user-vote-count', 'daily-queue-voted']) qc.invalidateQueries({ queryKey: [key] });
+    } finally { pendingRef.current = false; setPendingId(null); }
+  }, [user, profile, eligible, votes, pendingId, livePolls, navigate, t, creditsQuery, votesQuery, evidenceQuery, qc]);
+  return { polls, livePolls, votes, dropPolls, dropIds, day, market, settings, configureDrop, now, credits: creditsQuery.data ?? 0, award, clearAward: () => setAward(0), vote, pendingId, friendsByPoll: friendsQuery.data || {}, interests: profile?.category_interests || [],
+    loading: feedQuery.isLoading || votesQuery.isLoading, error: feedQuery.error || votesQuery.error,
+    hasMore: feedQuery.hasNextPage, loadMore: feedQuery.fetchNextPage, loadingMore: feedQuery.isFetchingNextPage, reload: feedQuery.refetch };
+}

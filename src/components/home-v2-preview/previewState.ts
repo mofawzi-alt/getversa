@@ -1,0 +1,71 @@
+/** UI-only editorial selection, never credit eligibility or publishing schedules. */
+export const DEFAULT_DROP_SIZE = 5;
+export interface DropSettings { size: number; active: boolean; timeZone: string; hour: number }
+export const marketCode = (country?: string | null) => {
+  const value = (country || '').trim().toLowerCase();
+  if (['eg', 'egypt', 'مصر'].includes(value)) return 'EG';
+  if (['ae', 'uae', 'united arab emirates', 'الإمارات'].includes(value)) return 'AE';
+  if (['sa', 'saudi arabia', 'السعودية'].includes(value)) return 'SA';
+  if (['om', 'oman', 'عمان'].includes(value)) return 'OM';
+  return value.toUpperCase() || 'UNKNOWN';
+};
+export function defaultDropSettings(market: string, egyptHour = 7): DropSettings {
+  const zones: Record<string, string> = { EG: 'Africa/Cairo', AE: 'Asia/Dubai', SA: 'Asia/Riyadh', OM: 'Asia/Muscat' };
+  return { size: DEFAULT_DROP_SIZE, active: market === 'EG', timeZone: zones[market] || '', hour: market === 'EG' ? egyptHour : 7 };
+}
+export const validDropSize = (size: unknown) => typeof size === 'number' && Number.isInteger(size) && size >= 1 && size <= 20 ? size : DEFAULT_DROP_SIZE;
+function localParts(now: Date, timeZone: string) {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(now);
+  return Object.fromEntries(parts.map(p => [p.type, p.value]));
+}
+export function editorialDay(now: Date, settings: DropSettings): string | null {
+  if (!settings.active || !settings.timeZone) return null;
+  const p = localParts(now, settings.timeZone);
+  const day = new Date(`${p.year}-${p.month}-${p.day}T00:00:00Z`);
+  if (Number(p.hour) < settings.hour) day.setUTCDate(day.getUTCDate() - 1);
+  return day.toISOString().slice(0, 10);
+}
+export function nextDropAt(now: Date, settings: DropSettings): Date | null {
+  const day = editorialDay(now, settings);
+  if (!day) return null;
+  const target = new Date(`${day}T00:00:00Z`);
+  target.setUTCDate(target.getUTCDate() + 1);
+  target.setUTCHours(settings.hour);
+  let instant = target.getTime();
+  for (let i = 0; i < 4; i++) {
+    const p = localParts(new Date(instant), settings.timeZone);
+    const represented = Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour), Number(p.minute), Number(p.second));
+    instant += target.getTime() - represented;
+  }
+  return new Date(instant);
+}
+export const dropStorageKey = (userId: string, market: string, day: string) => `versa:home-v2:drop:v1:${userId}:${market}:${day}`;
+export function restoreDrop(raw: string | null, available: string[], size: number, votes: Record<string, 'A' | 'B'> = {}): string[] {
+  let previous: unknown;
+  try { previous = raw ? JSON.parse(raw) : null; } catch { previous = null; }
+  // Keep the day's selection even if a question later closes. Never refill a new day with already-voted questions.
+  const ids = Array.isArray(previous) ? previous.filter((id): id is string => typeof id === 'string') : [];
+  return [...new Set([...ids, ...available.filter(id => !votes[id])])].slice(0, validDropSize(size));
+}
+export function dropSnapshot(raw: string | null, available: string[], size: number, votes: Record<string, 'A' | 'B'> = {}) {
+  let previousSize = 0;
+  try { const previous: unknown = raw ? JSON.parse(raw) : []; previousSize = Array.isArray(previous) ? previous.length : 0; } catch { /* recover invalid UI storage */ }
+  return restoreDrop(raw, available, Math.max(validDropSize(size), Math.min(previousSize, 20)), votes);
+}
+export const dropProgress = (ids: string[], votes: Record<string, 'A' | 'B'>) => ids.filter(id => votes[id]).length;
+export type EvidenceKind = 'recorded' | 'example' | 'unavailable';
+export function validEvidence(a: unknown, b: unknown, kind: EvidenceKind) {
+  if (kind === 'unavailable' || typeof a !== 'number' || typeof b !== 'number' || !Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0) return { kind: 'unavailable' as EvidenceKind, total: 0, percentA: 0 };
+  const total = a + b;
+  return { kind, total, percentA: total ? Math.round(a / total * 100) : 0 };
+}
+/** Horizontal intent only: vertical discovery scrolling must never record a vote. */
+export function previewSwipeChoice(dx: number, dy: number): 'A' | 'B' | null {
+  if (Math.abs(dx) < 80 || Math.abs(dx) <= Math.abs(dy) * 1.5) return null;
+  return dx < 0 ? 'A' : 'B';
+}
+
+/** Shared display gate; counts and personal choice remain visible below it. */
+export function canShowPercentages(total: number, kind: EvidenceKind | undefined): boolean {
+  return Number.isInteger(total) && total >= 10 && (kind === 'recorded' || kind === 'example');
+}

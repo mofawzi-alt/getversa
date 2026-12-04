@@ -28,7 +28,7 @@
 .home-v2-preview {
   min-height: 100dvh;
   padding-bottom: calc(6rem + env(safe-area-inset-bottom));
-  background: var(--v2-canvas);
+  background: var(--v2-surface);
   color: var(--v2-ink);
   font-family: var(--font-body);
 }
@@ -53,7 +53,7 @@
 }
 .v2-no-scrollbar { scrollbar-width: none; }
 .v2-no-scrollbar::-webkit-scrollbar { display: none; }
-.v2-card-shadow { box-shadow: 0 12px 40px rgba(21, 23, 33, .08); }
+.v2-card-shadow { box-shadow: none; }
 .v2-image-shade { background: linear-gradient(to bottom, rgba(17,21,34,.62), rgba(17,21,34,.06) 42%, rgba(17,21,34,.92)); }
 .v2-option-shade { background: linear-gradient(to top, rgba(17,21,34,.92), rgba(17,21,34,.04) 78%); }
 .v2-story-shade { background: linear-gradient(to bottom, rgba(17,21,34,.65), rgba(17,21,34,.08) 40%, rgba(17,21,34,.9)); }
@@ -75,9 +75,9 @@
 .v2-accent-gradient { background: linear-gradient(135deg, var(--v2-accent), var(--v2-accent-glow)); }
 .v2-fab-shadow { box-shadow: 0 10px 24px -6px color-mix(in srgb, var(--v2-accent) 60%, transparent); }
 
-.v2-split-stage { height: 196px; }
+.v2-split-stage { height: 260px; }
 @media (max-height: 700px) {
-  .v2-split-stage { height: 150px; }
+  .v2-split-stage { height: 216px; }
   .v2-hide-short { display: none; }
 }
 
@@ -102,6 +102,24 @@
   background: var(--v2-canvas);
 }
 .v2-immersive .v2-card-shadow { box-shadow: none; }
+.v2-immersive .v2-card-shadow { height: calc(100dvh - 64px - env(safe-area-inset-top)); min-height: 0; overflow-y: auto; }
 .v2-immersive .v2-immersive-scroll, .v2-immersive .v2-immersive-slide { height: 100dvh; min-height: 100dvh; }
 .v2-portal.v2-immersive[data-accent="blue"] { --v2-accent: #6f8cff; --v2-accent-glow: #4c6cf5; }
 .v2-portal.v2-immersive[data-accent="red"] { --v2-accent: #ff5a4a; --v2-accent-glow: #e8392a; }
+
+/* Scoped editorial contrast; the surrounding approved homepage stays white. */
+.v2-intelligence {
+  --v2-surface: #111522;
+  --v2-ink: #f4f5f8;
+  --v2-muted: #b9becb;
+  --v2-subtle: #a3a8b6;
+  --v2-line: #323744;
+  --v2-accent-soft: #242e52;
+  --v2-accent-softer: #1b233d;
+  background: var(--v2-surface);
+  color: var(--v2-ink);
+}
+:where(.home-v2-preview, .v2-portal) { letter-spacing: 0; }
+:where(.home-v2-preview, .v2-portal) [class*="tracking-"] { letter-spacing: 0; }
+
+.v2-cinematic-shade { background: linear-gradient(to bottom, rgb(var(--v2-dark-rgb) / .76) 0%, rgb(var(--v2-dark-rgb) / .48) 32%, rgb(var(--v2-dark-rgb) / .08) 58%, rgb(var(--v2-dark-rgb) / .92) 100%); }

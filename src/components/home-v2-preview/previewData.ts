@@ -5,6 +5,9 @@ export type LocalizedText = { en: string; ar: string };
 
 export interface PreviewPoll {
   id: string;
+  /** Integrated preview uses recorded source counts, never the prototype's fixtures. */
+  evidenceKind?: 'recorded' | 'example' | 'unavailable';
+  sourceKind?: 'poll' | 'live';
   format: PreviewFormat;
   category: LocalizedText;
   question: LocalizedText;
