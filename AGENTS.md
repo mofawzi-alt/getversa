@@ -20,3 +20,4 @@
 - Home V2 opts into the existing feed's fresh-question supplement and refresh fallback, deduplicating across pages so weighted pagination cannot hide newly published questions; classic Home keeps its original feed behavior.
 - Consumer demographic results (get_demographic_poll_result) are enforced server-side: signed-in only, caller's own age group or own city one at a time, ≥10 matching genuine votes; admins and the poll's campaign clients keep full access, so UI gating is never the only privacy control.
 - Home V2 shows overall percentages from the first genuine vote and labels 1–9 votes "Early results" with the count; starter votes stay excluded.
+- Home V2 guests use the existing public feed and classic local guest-vote storage/migration; profile targeting stays enforced for members, and local guest choices never change genuine counts or credits.

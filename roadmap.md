@@ -1,5 +1,8 @@
 # Consumer Experience 2.0 Preview
 
+## Current fix — signed-out homepage
+- [ ] Verify and restore guest Home V2 questions and existing guest voting without changing signed-in behavior or publishing.
+
 ## Selected security fixes — December 4
 - [x] Restrict both notification-governance function overloads to trusted server callers; preserve their behavior. Verified live grants and isolated role tests; both selected findings marked fixed.
 - [x] Protect raw weekly leaderboard history while preserving existing leaderboard screens and admin access. Verified live owner/admin policy and isolated role tests; selected finding marked fixed.

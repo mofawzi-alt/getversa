@@ -9,6 +9,7 @@ import { useLiveDebateFeed } from '@/hooks/useLiveDebateFeed';
 import { useFriendsOnPolls } from '@/hooks/useFriendsOnPolls';
 import { useT } from '@/hooks/useT';
 import { useNavigate } from 'react-router-dom';
+import { migrateGuestVotesToUser, recordGuestVote, type GuestVoteRecord } from '@/lib/guestVoteMigration';
 import { categoryLabel } from '@/lib/pollText';
 import { defaultDropSettings, dropSnapshot, dropStorageKey, editorialDay, marketCode, restoreDrop, validDropSize, validEvidence, type DropSettings } from './previewState';
 import type { PreviewFormat, PreviewPoll } from './previewData';
@@ -23,11 +24,11 @@ interface SourcePoll {
   tags?: string[] | null;
 }
 export function useHomeV2Integration() {
-  const { user, profile, isAdmin } = useAuth();
+  const { user, profile, isAdmin, loading: authLoading } = useAuth();
   const { t } = useT();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const feedQuery = useLiveDebateFeed(Boolean(user && profile), true);
+  const feedQuery = useLiveDebateFeed(!authLoading && (!user || Boolean(profile)), true);
   const creditsQuery = useAskCredits();
   const [now, setNow] = useState(() => new Date());
   const [settingsVersion, setSettingsVersion] = useState(0);
@@ -69,11 +70,11 @@ export function useHomeV2Integration() {
     if (!p.image_a_url || !p.image_b_url) return false;
     if (p.tags?.includes('home-v2-example')) return false;
     const countries = p.target_countries?.length ? p.target_countries : p.target_country && p.target_country !== 'All' ? [p.target_country] : [];
-    if (countries.length && !countries.some(c => marketCode(c) === market)) return false;
+    if (user && countries.length && !countries.some(c => marketCode(c) === market)) return false;
     if (p.target_gender && p.target_gender !== 'All' && !p.target_gender.split(',').some(v => v.trim().toLowerCase() === profile?.gender?.toLowerCase())) return false;
     if (p.target_age_range && p.target_age_range !== 'All' && !p.target_age_range.split(',').map(v => v.trim()).includes(profile?.age_range || '')) return false;
     return true;
-  }), [raw, profile, market]);
+  }), [raw, user, profile, market]);
   const ids = useMemo(() => eligible.map(p => p.id), [eligible]);
   const idsKey = ids.join(',');
   const friendsQuery = useFriendsOnPolls(ids);
@@ -88,13 +89,29 @@ export function useHomeV2Integration() {
     if (error) return [];
     return data || [];
   }});
-  const votesQuery = useQuery({ queryKey: ['home-v2-votes', user?.id, voteIds.join(',')], enabled: !!user && voteIds.length > 0, queryFn: async () => {
-    if (!user) return {};
+  const votesQuery = useQuery({ queryKey: ['home-v2-votes', user?.id, voteIds.join(',')], enabled: !authLoading && (!user || voteIds.length > 0), queryFn: async () => {
+    if (!user) {
+      try {
+        const records: GuestVoteRecord[] = JSON.parse(localStorage.getItem('versa_guest_votes_data') || '[]');
+        return Object.fromEntries(records.filter(v => v.choice === 'A' || v.choice === 'B').map(v => [v.pollId, v.choice])) as Record<string, Choice>;
+      } catch { return {}; }
+    }
     const { data, error } = await supabase.from('votes').select('poll_id,choice').eq('user_id', user.id).in('poll_id', voteIds);
     if (error) throw error;
     return Object.fromEntries((data || []).filter(v => v.choice === 'A' || v.choice === 'B').map(v => [v.poll_id, v.choice])) as Record<string, Choice>;
   }});
   const votes = votesQuery.data || {};
+  useEffect(() => {
+    if (authLoading || !user || !profile) return;
+    let cancelled = false;
+    void migrateGuestVotesToUser(user.id, profile).then(inserted => {
+      if (cancelled || !inserted) return;
+      for (const key of ['home-v2-votes', 'home-v2-source-counts', 'ask-credits', 'user-voted-ids', 'user-vote-count', 'daily-queue-voted']) {
+        qc.invalidateQueries({ queryKey: [key] });
+      }
+    });
+    return () => { cancelled = true; };
+  }, [authLoading, user?.id, profile, qc]);
   const templates = useMemo(() => assignHomeV2Templates(eligible), [eligible]);
   const polls: PreviewPoll[] = useMemo(() => eligible.map(p => {
     const counts = evidenceQuery.data?.find(r => r.poll_id === p.id);
@@ -145,10 +162,29 @@ export function useHomeV2Integration() {
 
   const vote = useCallback(async (pollId: string, choice: Choice) => {
     if (livePolls.some(p => p.id === pollId)) { navigate(`/live-ask/${pollId}`); return; }
-    if (!user) { navigate('/auth?mode=signup&reason=vote'); return; }
     if (pendingRef.current || votes[pollId]) return;
     const poll = eligible.find(p => p.id === pollId);
-    if (!poll || !profile) throw new Error(t('This question is not available for your account.'));
+    if (!poll) throw new Error(t('This question is not available for your account.'));
+    if (!user) {
+      // Match classic Home: five local guest votes, no database write or credit award.
+      let count = 0;
+      try { count = Number(localStorage.getItem('versa_guest_votes') || '0') || 0; } catch { /* storage unavailable */ }
+      if (count >= 5) {
+        try { sessionStorage.setItem('versa_vote_intent', pollId); } catch { /* storage unavailable */ }
+        navigate('/auth?mode=signup&reason=vote');
+        return;
+      }
+      recordGuestVote({ pollId, choice, category: poll.category || null });
+      try {
+        const ids: string[] = JSON.parse(localStorage.getItem('versa_guest_voted_polls') || '[]');
+        localStorage.setItem('versa_guest_voted_polls', JSON.stringify([...new Set([...ids, pollId])]));
+        localStorage.setItem('versa_guest_votes', String(count + 1));
+      } catch { /* local choice can still render when storage is unavailable */ }
+      qc.setQueryData(['home-v2-votes', user?.id, voteIds.join(',')], { ...votes, [pollId]: choice });
+      qc.invalidateQueries({ queryKey: ['user-vote-count'] });
+      return;
+    }
+    if (!profile) throw new Error(t('This question is not available for your account.'));
     pendingRef.current = true;
     setPendingId(pollId);
     try {
@@ -162,8 +198,8 @@ export function useHomeV2Integration() {
       setAward(!error ? Math.max(0, (after.data ?? 0) - (before.data ?? 0)) : 0);
       for (const key of ['user-voted-ids', 'user-vote-choices', 'user-vote-count', 'daily-queue-voted']) qc.invalidateQueries({ queryKey: [key] });
     } finally { pendingRef.current = false; setPendingId(null); }
-  }, [user, profile, eligible, votes, pendingId, livePolls, navigate, t, creditsQuery, votesQuery, evidenceQuery, qc]);
+  }, [user, profile, eligible, votes, voteIds, pendingId, livePolls, navigate, t, creditsQuery, votesQuery, evidenceQuery, qc]);
   return { polls, livePolls, votes, dropPolls, dropIds, day, market, settings, configureDrop, now, credits: creditsQuery.data ?? 0, award, clearAward: () => setAward(0), vote, pendingId, friendsByPoll: friendsQuery.data || {}, interests: profile?.category_interests || [],
-    loading: feedQuery.isLoading || votesQuery.isLoading, error: feedQuery.error || votesQuery.error,
+    loading: authLoading || feedQuery.isLoading || votesQuery.isLoading, error: feedQuery.error || votesQuery.error,
     hasMore: feedQuery.hasNextPage, loadMore: feedQuery.fetchNextPage, loadingMore: feedQuery.isFetchingNextPage, reload: feedQuery.refetch };
 }
