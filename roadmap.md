@@ -1,5 +1,9 @@
 # Consumer Experience 2.0 Preview
 
+## Current request — immersive Home V2 layout
+- [ ] Refine the existing four templates, edge-to-edge imagery, compact stories/header and floating five-destination navigation; frontend only.
+- [ ] Verify iPhone English/Arabic rendering, scroll direction, existing voting/stories/navigation and focused regressions; do not publish.
+
 ## Current fix — signed-out homepage
 - [x] Restore guest Home V2 questions and existing five-vote local flow; verified real signed-out browsing, choice persistence, sign-up gate, no database vote writes, and 27 focused tests. Not published.
 

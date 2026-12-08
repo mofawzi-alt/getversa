@@ -45,6 +45,7 @@ export default function HomeV2Preview() {
   const { polls, livePolls, votes, credits, dropPolls, settings } = integration;
   const [accent, setAccent] = useState<Accent>('blue');
   const scenario = user ? 'member' : 'guest';
+  const [headerHidden, setHeaderHidden] = useState(false);
   const [activeTab, setActiveTab] = useState<PreviewTab>('for-you');
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
   const [revealed, setRevealed] = useState<Set<string>>(new Set());
@@ -106,6 +107,25 @@ export default function HomeV2Preview() {
     const timer = window.setTimeout(integration.clearAward, 1800);
     return () => window.clearTimeout(timer);
   }, [creditBump]);
+  useEffect(() => {
+    let lastY = window.scrollY;
+    let accumulated = 0;
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        const y = Math.max(0, window.scrollY);
+        const delta = y - lastY;
+        accumulated = Math.sign(delta) === Math.sign(accumulated) ? accumulated + delta : delta;
+        if (y < 40) setHeaderHidden(false);
+        else if (Math.abs(accumulated) > 12) setHeaderHidden(accumulated > 0);
+        lastY = y;
+        frame = 0;
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => { window.removeEventListener('scroll', onScroll); cancelAnimationFrame(frame); };
+  }, []);
   const handleVote = async (pollId: string, choice: Choice) => {
     try { await integration.vote(pollId, choice); }
     catch { toast.error(t('Vote failed. Please try again.')); }
@@ -182,11 +202,11 @@ export default function HomeV2Preview() {
       </div>}
 
       <main className="mx-auto w-full max-w-[720px]">
-        <div className="v2-glass sticky top-0 z-40 border-b border-[var(--v2-line)] pt-[env(safe-area-inset-top)]">
-          <header className="flex h-[44px] items-center gap-2 px-4">
+        <div className="v2-glass v2-feed-header sticky top-0 z-40 pt-[env(safe-area-inset-top)]" data-hidden={headerHidden && !overlayOpen}>
+          <header className="flex h-[42px] items-center gap-1.5 px-3">
             <div className="font-display text-[22px] font-extrabold leading-none tracking-[-.06em] text-[var(--v2-accent)]">VERSA</div>
             <Button type="button" onClick={() => setSheet('search')} aria-label={t('Search content')}
-              className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-full bg-[var(--v2-canvas)] px-3 text-[12px] text-[var(--v2-subtle)] ring-1 ring-[var(--v2-line)]">
+              className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-full bg-[var(--v2-canvas)] px-3 text-[12px] text-[var(--v2-subtle)]">
               <Search className="h-4 w-4 flex-none" /><span className="truncate">{t('Search content')}</span>
             </Button>
             <div className="relative flex-none">
@@ -195,20 +215,20 @@ export default function HomeV2Preview() {
             </div>
             <Button type="button" onClick={() => navigate('/notifications')} aria-label={t('Notifications')} className="relative grid h-9 w-9 flex-none place-items-center rounded-full text-[var(--v2-ink)]"><Bell className="h-5 w-5" />{unreadNotifications > 0 && <span className="absolute end-2 top-1.5 h-2 w-2 rounded-full border-2 border-[var(--v2-surface)] bg-[var(--v2-live)]" />}</Button>
           </header>
-          <nav aria-label="Discovery" className="v2-no-scrollbar flex gap-1.5 overflow-x-auto pb-1.5 pe-14 ps-4">
+          <nav aria-label="Discovery" className="v2-discovery v2-no-scrollbar flex gap-4 overflow-x-auto px-3">
             {tabs.map((tab) => (
               <Button key={tab.id} type="button" onClick={() => { setCategoryFilter(null); setActiveTab(tab.id); }} data-active={activeTab === tab.id}
-                className={`h-7 flex-none rounded-full px-3.5 text-[12px] font-bold transition-colors ${activeTab === tab.id ? 'bg-[var(--v2-ink)] text-[var(--v2-on-accent)]' : 'bg-[var(--v2-canvas)] text-[var(--v2-muted)] ring-1 ring-[var(--v2-line)]'}`}>
+                className={`h-8 flex-none border-b-2 px-0.5 text-[12px] font-bold transition-colors ${activeTab === tab.id ? 'border-[var(--v2-accent)] text-[var(--v2-ink)]' : 'border-transparent text-[var(--v2-muted)]'}`}>
                 {t(tab.label)}
               </Button>
             ))}
           </nav>
         </div>
 
-        <section aria-label={t('Daily Pulse')} className="v2-no-scrollbar flex gap-2.5 overflow-x-auto bg-[var(--v2-surface)] px-4 pb-1 pt-1">
+        <section aria-label={t('Daily Pulse')} className="v2-no-scrollbar flex gap-2 overflow-x-auto bg-[var(--v2-surface)] px-3 pb-1 pt-2">
           {stories.map((story, index) => (
-            <Button key={story.id} type="button" onClick={() => story.id === 'friends' ? navigate('/friends') : story.id === 'live' && livePolls[0] ? navigate(`/live-ask/${livePolls[0].id}`) : setStoryId(story.id)} className="w-[60px] flex-none text-center">
-              <span className={`relative mx-auto mb-1 block h-[48px] w-[48px] rounded-full p-[2.5px] ${index > 2 ? 'v2-ring-seen' : 'v2-ring'}`}>
+            <Button key={story.id} type="button" onClick={() => story.id === 'friends' ? navigate('/friends') : story.id === 'live' && livePolls[0] ? navigate(`/live-ask/${livePolls[0].id}`) : setStoryId(story.id)} className="w-[74px] flex-none text-center">
+              <span className={`relative mx-auto mb-1 block h-[68px] w-[68px] rounded-full p-[2.5px] ${index > 2 ? 'v2-ring-seen' : 'v2-ring'}`}>
                 <span className="block h-full w-full overflow-hidden rounded-full border-[2.5px] border-[var(--v2-surface)] bg-[var(--v2-line)]">
                   <img src={story.image} alt="" className="h-full w-full object-cover" />
                 </span>
@@ -219,8 +239,8 @@ export default function HomeV2Preview() {
           ))}
         </section>
 
-        <div className="px-3 pb-[calc(96px+env(safe-area-inset-bottom))] pt-1.5">
-          <Button type="button" onClick={() => navigate('/ask')} className="v2-accent-gradient flex w-full items-center gap-2 rounded-[12px] px-3 py-1.5 text-start text-[var(--v2-on-accent)]">
+        <div className="v2-feed-body pb-[calc(80px+env(safe-area-inset-bottom))] pt-1.5">
+          <Button type="button" onClick={() => navigate('/ask')} className="v2-ask-entry v2-accent-gradient mx-3 flex w-[calc(100%-1.5rem)] items-center gap-2 rounded-lg px-3 py-1.5 text-start text-[var(--v2-on-accent)]">
             <span className="grid h-8 w-8 flex-none place-items-center rounded-[11px] bg-[rgb(var(--v2-on-accent-rgb)/0.18)]"><Sparkles className="h-5 w-5" /></span>
             <span className="min-w-0 flex-1">
               <span className="block text-[10px] font-extrabold uppercase tracking-wider opacity-80">{t('Ask Versa')}</span>
@@ -230,7 +250,7 @@ export default function HomeV2Preview() {
           </Button>
 
           {scenario === 'guest' && (
-            <div className="mt-2.5 flex items-center gap-2.5 rounded-2xl border border-[var(--v2-line)] bg-[var(--v2-surface)] p-3">
+            <div className="mx-3 mt-2 flex items-center gap-2.5 bg-[var(--v2-surface)] py-1.5">
               <span className="grid h-9 w-9 flex-none place-items-center rounded-xl bg-[var(--v2-accent-soft)] text-[var(--v2-accent)]"><Users className="h-4 w-4" /></span>
               <div className="min-w-0 flex-1"><p className="m-0 text-xs font-extrabold">{t('Join Versa to keep your taste and credits')}</p><p className="mb-0 mt-1 text-[10px] leading-relaxed text-[var(--v2-muted)]">{t('Create an account to save your taste, credits and place in the conversation.')}</p></div>
               <Button type="button" onClick={() => setSheet('join')} className="min-h-10 rounded-xl bg-[var(--v2-accent)] px-3 text-[11px] font-extrabold text-[var(--v2-on-accent)]">{t('Join')}</Button>
@@ -239,12 +259,12 @@ export default function HomeV2Preview() {
 
           {activeTab === 'for-you' && !categoryFilter && (
             <section className="mt-2" aria-labelledby="daily-drop-heading">
-              <div className="mb-1.5 flex items-center justify-between gap-3 px-0.5">
+              <div className="mb-1 flex items-center justify-between gap-3 px-3">
                 <h1 id="daily-drop-heading" className="m-0 flex items-center gap-2 font-display text-[17px] font-bold tracking-[-.03em]">{settings.active && <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--v2-live)]" />}{t('Today’s Drop')}</h1>
                 <span className="whitespace-nowrap rounded-full bg-[var(--v2-accent-soft)] px-2.5 py-1 text-[10px] font-extrabold text-[var(--v2-accent)]">{t('{done} of {total} completed', { done: completedDrops, total: dropTotal })}</span>
               </div>
-              <p className="mb-1.5 mt-0 text-[10px] font-semibold text-[var(--v2-muted)]">{!settings.active ? t('The morning Drop is not active for this market.') : nextRelease ? t('Next Drop: {time}', { time: new Intl.DateTimeFormat(lang, { timeZone: settings.timeZone, hour: 'numeric', minute: '2-digit', weekday: 'short' }).format(nextRelease) }) : t('Keep discovering')}</p>
-              <div className="mb-2 grid grid-flow-col auto-cols-fr gap-1" aria-label={t('{done} of {total} completed', { done: completedDrops, total: dropTotal })}>
+              <p className="mx-3 mb-1 mt-0 text-[10px] font-semibold text-[var(--v2-muted)]">{!settings.active ? t('The morning Drop is not active for this market.') : nextRelease ? t('Next Drop: {time}', { time: new Intl.DateTimeFormat(lang, { timeZone: settings.timeZone, hour: 'numeric', minute: '2-digit', weekday: 'short' }).format(nextRelease) }) : t('Keep discovering')}</p>
+              <div className="mx-3 mb-2 grid grid-flow-col auto-cols-fr gap-1" aria-label={t('{done} of {total} completed', { done: completedDrops, total: dropTotal })}>
                 {dailyDropPolls.map((poll, index) => <span key={poll.id} className={`h-1.5 rounded-full transition-colors ${votes[poll.id] ? 'v2-accent-gradient' : index === dropIndex ? 'bg-[var(--v2-accent-soft)] ring-1 ring-[var(--v2-accent)]' : 'bg-[var(--v2-line)]'}`} />)}
               </div>
 
@@ -256,7 +276,7 @@ export default function HomeV2Preview() {
               )}
 
               {integration.loading ? <p role="status" className="py-8 text-center text-sm">{t('Loading your questions…')}</p> : currentDrop ? renderCard(currentDrop, true) : (
-                <div className="flex items-center gap-3 rounded-[18px] border border-[var(--v2-line)] bg-[var(--v2-surface)] p-3 text-start">
+                <div className="flex items-center gap-3 bg-[var(--v2-surface)] px-3 py-2 text-start">
                   <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-[var(--v2-accent-soft)] text-[var(--v2-accent)]"><Check className="h-4 w-4" /></span>
                   <div className="min-w-0 flex-1"><h2 className="m-0 font-display text-sm font-bold">{dropComplete ? t('Daily Drop complete') : t('More questions are on the way')}</h2>
                   <p className="mb-0 mt-0.5 text-[10px] text-[var(--v2-muted)]">{!settings.active ? t('The morning Drop is not active for this market.') : nextRelease ? t('Next Drop: {time}', { time: new Intl.DateTimeFormat(lang, { timeZone: settings.timeZone, hour: 'numeric', minute: '2-digit', weekday: 'short' }).format(nextRelease) }) : t('Keep discovering')}</p></div>
@@ -266,8 +286,8 @@ export default function HomeV2Preview() {
             </section>
           )}
 
-          <section className={`mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 ${activeTab === 'for-you' ? '' : ''}`} aria-label={t('Curated for your world')}>
-            <div className="px-0.5"><h2 className="m-0 font-display text-xl font-bold tracking-[-.035em]">{categoryFilter ? polls.find(p => p.category.en === categoryFilter)?.category[lang] : t('Curated for your world')}</h2></div>
+          <section className={`v2-feed-list mt-3 grid grid-cols-[minmax(0,1fr)] gap-2 ${activeTab === 'for-you' ? '' : ''}`} aria-label={t('Curated for your world')}>
+            <div className="px-3"><h2 className="m-0 font-display text-[17px] font-bold tracking-[-.035em]">{categoryFilter ? polls.find(p => p.category.en === categoryFilter)?.category[lang] : t('Curated for your world')}</h2></div>
             {integration.error && <p role="alert" className="text-sm text-[var(--v2-muted)]">{t('Questions could not load. Please try again.')}<Button onClick={() => integration.reload()} className="ms-2 underline">{t('Retry')}</Button></p>}
             {activeTab === 'following' && feed.length === 0 && <Button onClick={() => navigate('/friends')} className="min-h-20 text-sm text-[var(--v2-muted)]">{t('Find your friends and their decisions')}</Button>}
             {feed.map((poll, index) => (
@@ -283,12 +303,12 @@ export default function HomeV2Preview() {
         </div>
       </main>
 
-      <nav aria-label="Main" className="v2-glass fixed bottom-0 left-1/2 z-40 grid w-full max-w-[720px] -translate-x-1/2 grid-cols-5 items-end border-t border-[var(--v2-line)] px-2 pb-[calc(.25rem+env(safe-area-inset-bottom))] pt-1">
-        <Button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="flex min-h-[52px] flex-col items-center justify-center gap-1 text-[10px] font-extrabold text-[var(--v2-accent)]"><Home className="h-[22px] w-[22px]" strokeWidth={2.4} />{t('Home')}</Button>
-        <Button type="button" onClick={openCategories} className="flex min-h-[52px] flex-col items-center justify-center gap-1 text-[10px] font-semibold text-[var(--v2-muted)]"><LayoutGrid className="h-5 w-5" />{t('Categories')}</Button>
-        <Button type="button" onClick={() => scenario === 'guest' ? setSheet('join') : navigate('/live-ask/new')} className="flex min-h-[52px] flex-col items-center justify-end gap-1 text-[10px] font-semibold text-[var(--v2-muted)]"><span className="v2-accent-gradient v2-fab-shadow -mt-6 grid h-[54px] w-[54px] place-items-center rounded-full border-4 border-[var(--v2-surface)] text-[var(--v2-on-accent)]"><Camera className="h-6 w-6" /></span>{t('Live Ask')}</Button>
-        <Button type="button" onClick={() => scenario === 'guest' ? setSheet('join') : navigate('/messages')} className="relative flex min-h-[52px] flex-col items-center justify-center gap-1 text-[10px] font-semibold text-[var(--v2-muted)]"><MessageCircle className="h-5 w-5" />{scenario !== 'guest' && totalUnread > 0 && <span className="absolute right-[calc(50%-14px)] top-1 h-1.5 w-1.5 rounded-full bg-[var(--v2-live)]" />}{t('Inbox')}</Button>
-        <Button type="button" onClick={() => scenario === 'guest' ? setSheet('join') : navigate('/profile')} className="flex min-h-[52px] flex-col items-center justify-center gap-1 text-[10px] font-semibold text-[var(--v2-muted)]"><User className="h-5 w-5" />{t('Profile')}</Button>
+      <nav aria-label="Main" className="v2-floating-nav v2-glass fixed left-1/2 z-40 grid -translate-x-1/2 grid-cols-5 items-center">
+        <Button type="button" aria-label={t('Home')} title={t('Home')} aria-current="page" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="v2-nav-item text-[var(--v2-accent)]"><Home className="h-[23px] w-[23px]" strokeWidth={2.4} /></Button>
+        <Button type="button" aria-label={t('Categories')} title={t('Categories')} onClick={openCategories} className="v2-nav-item text-[var(--v2-ink)]"><LayoutGrid className="h-[22px] w-[22px]" /></Button>
+        <Button type="button" aria-label={t('Live Ask')} title={t('Live Ask')} onClick={() => scenario === 'guest' ? setSheet('join') : navigate('/live-ask/new')} className="v2-nav-item"><span className="v2-accent-gradient grid h-11 w-11 place-items-center rounded-full text-[var(--v2-on-accent)]"><Camera className="h-[22px] w-[22px]" /></span></Button>
+        <Button type="button" aria-label={t('Inbox')} title={t('Inbox')} onClick={() => scenario === 'guest' ? setSheet('join') : navigate('/messages')} className="v2-nav-item relative text-[var(--v2-ink)]"><MessageCircle className="h-[22px] w-[22px]" />{scenario !== 'guest' && totalUnread > 0 && <span className="absolute end-[calc(50%-14px)] top-2 h-1.5 w-1.5 rounded-full bg-[var(--v2-live)]" />}</Button>
+        <Button type="button" aria-label={t('Profile')} title={t('Profile')} onClick={() => scenario === 'guest' ? setSheet('join') : navigate('/profile')} className="v2-nav-item text-[var(--v2-ink)]"><User className="h-[22px] w-[22px]" /></Button>
       </nav>
 
       {activeStory && <StoryViewer stories={viewerStories} index={activeStoryIndex} onIndexChange={i => setStoryId(viewerStories[i].id)} onClose={() => setStoryId(null)} lang={lang} accent={accent} t={t} />}
