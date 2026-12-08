@@ -180,7 +180,7 @@ export function useHomeV2Integration() {
         localStorage.setItem('versa_guest_voted_polls', JSON.stringify([...new Set([...ids, pollId])]));
         localStorage.setItem('versa_guest_votes', String(count + 1));
       } catch { /* local choice can still render when storage is unavailable */ }
-      qc.setQueryData(['home-v2-votes', user?.id, voteIds.join(',')], { ...votes, [pollId]: choice });
+      await votesQuery.refetch();
       qc.invalidateQueries({ queryKey: ['user-vote-count'] });
       return;
     }

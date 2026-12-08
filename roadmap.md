@@ -1,7 +1,7 @@
 # Consumer Experience 2.0 Preview
 
 ## Current fix — signed-out homepage
-- [ ] Verify and restore guest Home V2 questions and existing guest voting without changing signed-in behavior or publishing.
+- [x] Restore guest Home V2 questions and existing five-vote local flow; verified real signed-out browsing, choice persistence, sign-up gate, no database vote writes, and 27 focused tests. Not published.
 
 ## Selected security fixes — December 4
 - [x] Restrict both notification-governance function overloads to trusted server callers; preserve their behavior. Verified live grants and isolated role tests; both selected findings marked fixed.
