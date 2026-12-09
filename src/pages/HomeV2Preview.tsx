@@ -43,13 +43,13 @@ export default function HomeV2Preview() {
   const { user, isAdmin } = useAuth();
   const { t, lang, isRTL } = useT();
   const { setLanguage } = useLanguage();
-  const integration = useHomeV2Integration();
+  const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
+  const integration = useHomeV2Integration(categoryFilter);
   const { polls, livePolls, votes, credits, dropPolls, settings } = integration;
   const [accent, setAccent] = useState<Accent>('blue');
   const scenario = user ? 'member' : 'guest';
   const [headerHidden, setHeaderHidden] = useState(false);
   const [activeTab, setActiveTab] = useState<PreviewTab>('for-you');
-  const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
   const [revealed, setRevealed] = useState<Set<string>>(new Set());
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
   const [dropIndex, setDropIndex] = useState(0);
@@ -142,12 +142,11 @@ export default function HomeV2Preview() {
     toast(t('Results opened — no vote or credit recorded'));
   };
   const nextDrop = () => setDropIndex(index => Math.min(index + 1, dailyDropPolls.length));
-  // A category's questions may sit beyond the current weighted page. Use the
-  // existing pagination rather than treating the first page as the whole catalog.
+  // Page the selected category itself, not the unrelated global Home feed.
   useEffect(() => {
-    if (!categoryFilter || integration.loading || integration.loadingMore || !integration.hasMore) return;
-    void integration.loadMore();
-  }, [categoryFilter, integration.loading, integration.loadingMore, integration.hasMore, polls.length]);
+    if (!categoryFilter || integration.categoryLoading || !integration.categoryHasMore) return;
+    void integration.categoryLoadMore();
+  }, [categoryFilter, integration.categoryLoading, integration.categoryHasMore, polls.length]);
   const feed = useMemo(() => {
     const ranked = allPolls.filter(poll => {
     if (skipped.has(poll.id)) return false;
@@ -299,7 +298,7 @@ export default function HomeV2Preview() {
 
           <section className={`v2-feed-list mt-1.5 grid grid-cols-[minmax(0,1fr)] gap-1 ${activeTab === 'for-you' ? '' : ''}`} aria-label={t('Curated for your world')}>
 
-            {integration.error && <p role="alert" className="text-sm text-[var(--v2-muted)]">{t('Questions could not load. Please try again.')}<Button onClick={() => integration.reload()} className="ms-2 underline">{t('Retry')}</Button></p>}
+            {(integration.error || integration.categoryError) && <p role="alert" className="text-sm text-[var(--v2-muted)]">{t('Questions could not load. Please try again.')}<Button onClick={() => integration.reload()} className="ms-2 underline">{t('Retry')}</Button></p>}
             {activeTab === 'following' && feed.length === 0 && <Button onClick={() => navigate('/friends')} className="min-h-20 text-sm text-[var(--v2-muted)]">{t('Find your friends and their decisions')}</Button>}
             {feed.map((poll, index) => (
               <div key={poll.id} className="contents">
@@ -308,8 +307,9 @@ export default function HomeV2Preview() {
               </div>
             ))}
             {feed.length < 2 && <EditorialStrip lang={lang} t={t} includePersonal={Boolean(user)} polls={allPolls} onOpen={openSearchResult} />}
-            {categoryFilter && feed.length === 0 && <p className="m-0 px-3 py-2 text-xs text-[var(--v2-muted)]">{t('More questions are on the way')}</p>}
-            {integration.hasMore && <Button disabled={integration.loadingMore} onClick={() => integration.loadMore()} className="min-h-11 text-sm text-[var(--v2-accent)]">{t('Keep discovering')}</Button>}
+            {categoryFilter && integration.categoryLoading && <p role="status" className="m-0 px-3 py-2 text-xs text-[var(--v2-muted)]">{t('Loading your questions…')}</p>}
+            {categoryFilter && !integration.categoryLoading && !integration.categoryHasMore && !integration.categoryError && feed.length === 0 && <p className="m-0 px-3 py-2 text-xs text-[var(--v2-muted)]">{t('No published questions in this category yet.')}</p>}
+            {!categoryFilter && integration.hasMore && <Button disabled={integration.loadingMore} onClick={() => integration.loadMore()} className="min-h-11 text-sm text-[var(--v2-accent)]">{t('Keep discovering')}</Button>}
           </section>
 
         </div>

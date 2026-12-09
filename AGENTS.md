@@ -25,3 +25,5 @@
 - Home V2 content-first layout is scoped to its stylesheet and card/page classes; scroll-direction header visibility is presentation-only and must not change feed or voting state.
 
 - Home and Explore category choices use the existing VERSA_CATEGORIES catalog, never loaded-poll presence; presentation-only For You interleaving retains eligibility, ranked order within categories, and all items.
+
+- Home V2 category browsing uses a separately keyed category-filtered instance of the existing paginated feed; merge its questions for voting/evidence but never add them to Daily Drop candidates.

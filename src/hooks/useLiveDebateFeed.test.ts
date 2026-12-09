@@ -13,7 +13,7 @@ describe('Home V2 newly published questions', () => {
       const request: any = { orders: [], filters: [] };
       mocks.requests.push(request);
       const chain: any = {};
-      for (const method of ['select', 'eq', 'or', 'gte', 'order', 'range', 'limit']) {
+      for (const method of ['select', 'eq', 'ilike', 'or', 'gte', 'order', 'range', 'limit']) {
         chain[method] = (...args: any[]) => {
           request.filters.push([method, ...args]);
           if (method === 'order') request.orders.push(args[0]);
@@ -37,6 +37,44 @@ describe('Home V2 newly published questions', () => {
     expect(fresh.filters).toContainEqual(['eq', 'is_active', true]);
     expect(fresh.filters.some((f: any[]) => f[0] === 'or' && f[1].startsWith('starts_at.is.null'))).toBe(true);
     expect(mocks.query.refetchInterval).toBe(30_000);
+  });
+
+  it('retrieves the selected category directly on every page, independently of Home', async () => {
+    useLiveDebateFeed(true, false, 'Education');
+    expect(mocks.query.queryKey).toEqual(['live-debate-feed-infinite', 'home-v2-category', 'Education']);
+    const first = await mocks.query.queryFn({ pageParam: 0 });
+    expect(first.nextPage).toBe(1);
+    await mocks.query.queryFn({ pageParam: 1 });
+    expect(mocks.requests).toHaveLength(2);
+    expect(mocks.requests[0].filters).toContainEqual(['ilike', 'category', 'Education']);
+    expect(mocks.requests[1].filters).toContainEqual(['ilike', 'category', 'Education']);
+    expect(mocks.requests[1].filters).toContainEqual(['range', 40, 79]);
+  });
+
+  it('continues category pagination through a page containing only excluded videos', async () => {
+    mocks.from.mockImplementation(() => {
+      const chain: any = {};
+      for (const method of ['select', 'eq', 'ilike', 'or', 'order', 'range']) chain[method] = () => chain;
+      chain.then = (resolve: any) => Promise.resolve({ data: Array.from({ length: 40 }, (_, i) => ({ id: String(i), image_a_url: '/video.mp4' })), error: null }).then(resolve);
+      return chain;
+    });
+    useLiveDebateFeed(true, false, 'Money');
+    const page = await mocks.query.queryFn({ pageParam: 0 });
+    expect(page.polls).toEqual([]);
+    expect(page.nextPage).toBe(1);
+  });
+
+  it('finishes an empty published category without inventing questions', async () => {
+    mocks.from.mockImplementation(() => {
+      const chain: any = {};
+      for (const method of ['select', 'eq', 'ilike', 'or', 'order', 'range']) chain[method] = () => chain;
+      chain.then = (resolve: any) => Promise.resolve({ data: [], error: null }).then(resolve);
+      return chain;
+    });
+    useLiveDebateFeed(true, false, 'Education');
+    const page = await mocks.query.queryFn({ pageParam: 0 });
+    expect(page.polls).toEqual([]);
+    expect(page.nextPage).toBeUndefined();
   });
 
   it('preserves the classic feed and pagination behavior', async () => {

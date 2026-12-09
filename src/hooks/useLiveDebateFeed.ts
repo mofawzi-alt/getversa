@@ -15,9 +15,9 @@ const isVideoUrl = (url?: string | null) =>
  * Used as the secondary "deep" source for the Live Debates section on Home
  * so the feed never repeats — it just loads the next 40 polls.
  */
-export function useLiveDebateFeed(enabled: boolean = true, includeFreshPolls: boolean = false) {
+export function useLiveDebateFeed(enabled: boolean = true, includeFreshPolls: boolean = false, category?: string) {
   return useInfiniteQuery({
-    queryKey: includeFreshPolls ? ['live-debate-feed-infinite', 'home-v2'] : ['live-debate-feed-infinite'],
+    queryKey: category ? ['live-debate-feed-infinite', 'home-v2-category', category] : includeFreshPolls ? ['live-debate-feed-infinite', 'home-v2'] : ['live-debate-feed-infinite'],
     initialPageParam: 0,
     enabled,
     staleTime: 1000 * 60,
@@ -29,7 +29,7 @@ export function useLiveDebateFeed(enabled: boolean = true, includeFreshPolls: bo
       const from = (pageParam as number) * PAGE_SIZE;
       const to = from + PAGE_SIZE - 1;
 
-      const weightedRequest = supabase
+      let weightedRequest = supabase
         .from('polls')
         .select(POLL_SELECT)
         .eq('is_active', true)
@@ -38,9 +38,13 @@ export function useLiveDebateFeed(enabled: boolean = true, includeFreshPolls: bo
         .order('created_at', { ascending: false })
         .range(from, to);
 
+      if (category) {
+        weightedRequest = weightedRequest.ilike('category', category).or(`ends_at.is.null,ends_at.gt.${now}`);
+      }
+
       // Match classic Home's fresh-content supplement: new questions must not
       // disappear behind the first 40 older, higher-weight questions.
-      const freshRequest = includeFreshPolls && pageParam === 0
+      const freshRequest = includeFreshPolls && !category && pageParam === 0
         ? supabase.from('polls').select(POLL_SELECT)
           .eq('is_active', true)
           .gte('created_at', new Date(nowMs - 48 * 60 * 60 * 1000).toISOString())
@@ -62,7 +66,7 @@ export function useLiveDebateFeed(enabled: boolean = true, includeFreshPolls: bo
       });
 
       if (polls.length === 0) {
-        return { polls: [] as PollCard[], nextPage: undefined as number | undefined };
+        return { polls: [] as PollCard[], nextPage: category && (rawPolls || []).length === PAGE_SIZE ? (pageParam as number) + 1 : undefined as number | undefined };
       }
 
       const ids = polls.map((p) => p.id);

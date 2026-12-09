@@ -23,12 +23,13 @@ interface SourcePoll {
   target_country?: string | null; target_countries?: string[] | null; target_gender?: string | null; target_age_range?: string | null;
   tags?: string[] | null;
 }
-export function useHomeV2Integration() {
+export function useHomeV2Integration(categoryFilter: string | null = null) {
   const { user, profile, isAdmin, loading: authLoading } = useAuth();
   const { t } = useT();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const feedQuery = useLiveDebateFeed(!authLoading && (!user || Boolean(profile)), true);
+  const categoryQuery = useLiveDebateFeed(!!categoryFilter && !authLoading && (!user || Boolean(profile)), false, categoryFilter || undefined);
   const creditsQuery = useAskCredits();
   const [now, setNow] = useState(() => new Date());
   const [settingsVersion, setSettingsVersion] = useState(0);
@@ -60,12 +61,12 @@ export function useHomeV2Integration() {
 
   const raw = useMemo(() => {
     const seen = new Set<string>();
-    return (feedQuery.data?.pages.flatMap(p => p.polls) || []).filter(p => {
+    return [...(feedQuery.data?.pages.flatMap(p => p.polls) || []), ...(categoryFilter ? categoryQuery.data?.pages.flatMap(p => p.polls) || [] : [])].filter(p => {
       if (seen.has(p.id)) return false;
       seen.add(p.id);
       return true;
     }) as SourcePoll[];
-  }, [feedQuery.data]);
+  }, [feedQuery.data, categoryQuery.data, categoryFilter]);
   const eligible = useMemo(() => raw.filter(p => {
     if (!p.image_a_url || !p.image_b_url) return false;
     if (p.tags?.includes('home-v2-example')) return false;
@@ -76,6 +77,8 @@ export function useHomeV2Integration() {
     return true;
   }), [raw, user, profile, market]);
   const ids = useMemo(() => eligible.map(p => p.id), [eligible]);
+  const baseIds = useMemo(() => new Set(feedQuery.data?.pages.flatMap(page => page.polls.map(p => p.id)) || []), [feedQuery.data]);
+  const dropCandidates = useMemo(() => ids.filter(id => baseIds.has(id)), [ids, baseIds]);
   const idsKey = ids.join(',');
   const friendsQuery = useFriendsOnPolls(ids);
   const savedDrop = useMemo(() => {
@@ -133,10 +136,10 @@ export function useHomeV2Integration() {
     let saved: string | null = null;
     try { saved = localStorage.getItem(key); } catch { /* storage unavailable */ }
     // Stable editorial selection persists independently of publishing capacity and vote progress.
-    const next = dropSnapshot(saved, ids, settings.size, votes);
+    const next = dropSnapshot(saved, dropCandidates, settings.size, votes);
     try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* votes remain authoritative */ }
     return next.slice(0, settings.size);
-  }, [user?.id, market, day, idsKey, settings.size, votesQuery.isLoading, votes]);
+  }, [user?.id, market, day, idsKey, settings.size, votesQuery.isLoading, votes, dropCandidates]);
   const dropPolls = dropIds.map(id => polls.find(p => p.id === id)).filter((p): p is PreviewPoll => !!p);
 
   const liveQuery = useQuery({ queryKey: ['home-v2-live-asks', user?.id, market], enabled: !!user && !!profile, queryFn: async () => {
@@ -201,5 +204,5 @@ export function useHomeV2Integration() {
   }, [user, profile, eligible, votes, voteIds, pendingId, livePolls, navigate, t, creditsQuery, votesQuery, evidenceQuery, qc]);
   return { polls, livePolls, votes, dropPolls, dropIds, day, market, settings, configureDrop, now, credits: creditsQuery.data ?? 0, award, clearAward: () => setAward(0), vote, pendingId, friendsByPoll: friendsQuery.data || {}, interests: profile?.category_interests || [],
     loading: authLoading || feedQuery.isLoading || votesQuery.isLoading, error: feedQuery.error || votesQuery.error,
-    hasMore: feedQuery.hasNextPage, loadMore: feedQuery.fetchNextPage, loadingMore: feedQuery.isFetchingNextPage, reload: feedQuery.refetch };
+    hasMore: feedQuery.hasNextPage, loadMore: feedQuery.fetchNextPage, loadingMore: feedQuery.isFetchingNextPage, categoryLoading: !!categoryFilter && (categoryQuery.isLoading || categoryQuery.isFetchingNextPage), categoryHasMore: !!categoryFilter && categoryQuery.hasNextPage, categoryLoadMore: categoryQuery.fetchNextPage, categoryError: categoryFilter ? categoryQuery.error : null, reload: categoryFilter ? categoryQuery.refetch : feedQuery.refetch };
 }

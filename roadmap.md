@@ -79,3 +79,7 @@
 - [x] Compact results, overlays, spacing, safe areas, Ask entry and floating navigation.
 - [x] Restore eight configured categories on Home and Explore without record changes; vary For You category order; reuse existing pagination to reach later category questions.
 - [x] Verify iPhone English/Arabic rendering, all eight category selections with real questions, guest tap/swipe/reload, story controls, signed-in breakdown and Ask, and 27 focused tests; not published. Native status-bar appearance still requires a physical iPhone.
+
+## Category retrieval follow-up
+- [x] Query selected categories directly through existing paginated feed, independently of loaded Home questions; preserve Drop selection.
+- [x] Verify all eight real category selections, direct full-dataset published-category paging, English/Arabic empty states, iPhone templates/header/navigation, tap/swipe/reload, stories and 32 focused tests together; no publication. Physical native status-bar verification remains device-only.
