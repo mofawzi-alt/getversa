@@ -43,6 +43,13 @@
       "when": 1796377793754,
       "tag": "0005_scope_poll_reactions_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796813953595,
+      "tag": "0006_restrict_poll_boost_reads",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,10 @@
 # Consumer Experience 2.0 Preview
 
+## Selected security findings — December 9
+- [x] Restrict poll boost records to admins and trusted services; four isolated role tests passed, live policy confirmed, selected finding marked fixed.
+- [x] Selected follows, theme catalog and daily configuration findings reviewed as intentionally shared data and ignored with feature-specific explanations; no feature changes.
+- [ ] User profile exposure remains active: awaiting owner approval for coordinated profile reads and server restrictions; broad table SELECT currently overrides earlier column grants. No changes to users or other findings.
+
 ## Current request — immersive Home V2 layout
 - [x] Refine the existing four templates, edge-to-edge imagery, compact stories/header and floating five-destination navigation; frontend only.
 - [x] Verify iPhone English/Arabic rendering (375/390/430px), scroll-direction header, existing guest tap/swipe/reload, signed-in stories/search/Ask/navigation and 25 focused tests. Bold verified with browser-only fixture; no records changed. Not published.
