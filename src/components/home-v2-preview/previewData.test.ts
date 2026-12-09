@@ -1,12 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { previewPolls } from './previewData';
 import { qualifyingFindings } from './EditorialStrip';
-import { demoBreakdownVisible, isEarlyResult } from './previewState';
+import { demoBreakdownVisible, isEarlyResult, variedCategoryOrder } from './previewState';
+import { VERSA_CATEGORIES } from '@/lib/categoryMeta';
 import { canShowPercentages, previewSwipeChoice, DEFAULT_DROP_SIZE, defaultDropSettings, dropProgress, dropSnapshot, dropStorageKey, editorialDay, marketCode, nextDropAt, restoreDrop, validDropSize, validEvidence } from './previewState';
 
 const t = (key: string, vars: Record<string, string | number> = {}) => key.replace(/\{(\w+)\}/g, (_, k) => String(vars[k]));
 
 describe('Home V2 integrated preview rules', () => {
+  it('keeps all eight original category choices independent of loaded questions', () => {
+    expect([...VERSA_CATEGORIES]).toEqual(['Relationships', 'Money', 'Education', 'Digital Life', 'Food', 'Entertainment', 'Lifestyle', 'Egypt']);
+  });
+  it('varies categories when other eligible content exists without losing ranked items', () => {
+    const items = [{ id: 1, cat: 'Money' }, { id: 2, cat: 'Money' }, { id: 3, cat: 'Food' }, { id: 4, cat: 'Food' }, { id: 5, cat: 'Education' }];
+    expect(variedCategoryOrder(items, p => p.cat).map(p => p.id)).toEqual([1, 3, 2, 4, 5]);
+    expect(items.map(p => p.id)).toEqual([1, 2, 3, 4, 5]);
+  });
   it('shows percentages from the first genuine vote, labelled early below ten', () => {
     expect(canShowPercentages(0, 'recorded')).toBe(false);
     expect(canShowPercentages(1, 'recorded')).toBe(true);

@@ -126,7 +126,7 @@
 
 /* Content-first feed: scoped to Home V2, leaving shared screens unchanged. */
 .home-v2-preview {
-  --v2-nav-shadow: 0 4px 24px rgb(var(--v2-dark-rgb) / .12);
+  --v2-nav-shadow: 0 2px 12px rgb(var(--v2-dark-rgb) / .08);
   --v2-nav-glass: rgb(var(--v2-surface-rgb) / .96);
 }
 .v2-feed-header { transition: transform .22s ease; will-change: transform; }
@@ -135,7 +135,7 @@
   bottom: calc(8px + env(safe-area-inset-bottom));
   width: calc(100% - 32px);
   max-width: 420px;
-  height: 58px;
+  height: 52px;
   padding: 3px 6px;
   border-radius: 32px;
   background: var(--v2-nav-glass);
@@ -143,7 +143,7 @@
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
-.v2-nav-item { display: grid; place-items: center; min-width: 0; height: 52px; border-radius: 50%; }
+.v2-nav-item { display: grid; place-items: center; min-width: 0; height: 46px; border-radius: 50%; }
 .v2-feed-card { border: 0; border-radius: 0; scroll-margin-top: 90px; }
 .v2-feed-list > .v2-feed-card { border-top: 1px solid var(--v2-line); }
 .v2-bold-layout { position: relative; padding: 0 0 8px; }
@@ -164,3 +164,13 @@
 @media (min-width: 721px) {
   .home-v2-preview main { border-inline: 1px solid var(--v2-line); }
 }
+
+/* One safe-area owner; the status region stays white even over scrolling photos. */
+.v2-safe-header { padding-top: env(safe-area-inset-top, 0px); }
+.home-v2-preview::before { content: ''; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--v2-surface); z-index: 60; pointer-events: none; }
+.v2-ask-entry { background: var(--v2-canvas); }
+.v2-overlay-option { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.v2-card-footer > .flex:first-child { column-gap: 4px; }
+.v2-card-footer > .flex:first-child > span:first-of-type { flex: 1 1 120px; }
+.v2-card-footer > .flex:first-child > span.flex-1 { display: none; }
+.v2-feed-card { scroll-margin-bottom: calc(76px + env(safe-area-inset-bottom)); }

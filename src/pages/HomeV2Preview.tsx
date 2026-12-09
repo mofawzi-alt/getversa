@@ -10,7 +10,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import Button from '@/components/home-v2-preview/PreviewButton';
 import { useHomeV2Integration } from '@/components/home-v2-preview/useHomeV2Integration';
-import { dropProgress, nextDropAt } from '@/components/home-v2-preview/previewState';
+import { dropProgress, nextDropAt, variedCategoryOrder } from '@/components/home-v2-preview/previewState';
 import { useEditorialStories } from '@/hooks/useEditorialStories';
 import { useConversations } from '@/hooks/useMessages';
 import { useQuery as useUnreadQuery } from '@tanstack/react-query';
@@ -24,6 +24,8 @@ import {
   type PreviewPoll, type PreviewTab,
 } from '@/components/home-v2-preview/previewData';
 import '@/components/home-v2-preview/home-v2-preview.css';
+import { VERSA_CATEGORIES, mapToVersaCategory } from '@/lib/categoryMeta';
+import { categoryLabel } from '@/lib/pollText';
 
 type Accent = 'blue' | 'red';
 type Sheet = 'search' | 'credits' | 'join' | 'categories' | 'ask' | null;
@@ -140,13 +142,22 @@ export default function HomeV2Preview() {
     toast(t('Results opened — no vote or credit recorded'));
   };
   const nextDrop = () => setDropIndex(index => Math.min(index + 1, dailyDropPolls.length));
-  const feed = useMemo(() => allPolls.filter(poll => {
+  // A category's questions may sit beyond the current weighted page. Use the
+  // existing pagination rather than treating the first page as the whole catalog.
+  useEffect(() => {
+    if (!categoryFilter || integration.loading || integration.loadingMore || !integration.hasMore) return;
+    void integration.loadMore();
+  }, [categoryFilter, integration.loading, integration.loadingMore, integration.hasMore, polls.length]);
+  const feed = useMemo(() => {
+    const ranked = allPolls.filter(poll => {
     if (skipped.has(poll.id)) return false;
-    if (categoryFilter && poll.category.en !== categoryFilter) return false;
+    if (categoryFilter && mapToVersaCategory(poll.category.en) !== categoryFilter) return false;
     if (activeTab === 'following') return Boolean(integration.friendsByPoll[poll.id]?.length);
     if (activeTab === 'for-you') return Boolean(categoryFilter) || !integration.dropIds.includes(poll.id);
     return poll.tabs.includes(activeTab);
-  }).sort((a, b) => activeTab === 'for-you' ? Number(integration.interests.includes(b.category.en)) - Number(integration.interests.includes(a.category.en)) : 0), [allPolls, activeTab, skipped, integration.dropIds, integration.friendsByPoll, integration.interests, categoryFilter]);
+  }).sort((a, b) => activeTab === 'for-you' ? Number(integration.interests.includes(b.category.en)) - Number(integration.interests.includes(a.category.en)) : 0);
+    return activeTab === 'for-you' && !categoryFilter ? variedCategoryOrder(ranked, p => mapToVersaCategory(p.category.en)) : ranked;
+  }, [allPolls, activeTab, skipped, integration.dropIds, integration.friendsByPoll, integration.interests, categoryFilter]);
   const searchResults = useMemo(() => {
     const normalized = query.trim().toLowerCase();
     return allPolls.filter(poll => !normalized || [poll.question, poll.category, poll.optionA, poll.optionB].some(value => `${value.en} ${value.ar}`.toLowerCase().includes(normalized)));
@@ -202,7 +213,7 @@ export default function HomeV2Preview() {
       </div>}
 
       <main className="mx-auto w-full max-w-[720px]">
-        <div className="v2-glass v2-feed-header sticky top-0 z-40 pt-[env(safe-area-inset-top)]" data-hidden={headerHidden && !overlayOpen}>
+        <div className="v2-glass v2-feed-header sticky top-0 z-40 v2-safe-header" data-hidden={headerHidden && !overlayOpen}>
           <header className="flex h-[42px] items-center gap-1.5 px-3">
             <div className="font-display text-[22px] font-extrabold leading-none tracking-[-.06em] text-[var(--v2-accent)]">VERSA</div>
             <Button type="button" onClick={() => setSheet('search')} aria-label={t('Search content')}
@@ -240,10 +251,10 @@ export default function HomeV2Preview() {
         </section>
 
         <div className="v2-feed-body pb-[calc(80px+env(safe-area-inset-bottom))] pt-1.5">
-          <Button type="button" onClick={() => navigate('/ask')} className="v2-ask-entry v2-accent-gradient mx-3 flex w-[calc(100%-1.5rem)] items-center gap-2 rounded-lg px-3 py-1.5 text-start text-[var(--v2-on-accent)]">
-            <span className="grid h-8 w-8 flex-none place-items-center rounded-[11px] bg-[rgb(var(--v2-on-accent-rgb)/0.18)]"><Sparkles className="h-5 w-5" /></span>
+          <Button type="button" onClick={() => navigate('/ask')} className="v2-ask-entry mx-3 flex w-[calc(100%-1.5rem)] items-center gap-2 rounded-lg px-2 py-1.5 text-start text-[var(--v2-ink)]">
+            <span className="grid h-8 w-8 flex-none place-items-center rounded-lg bg-[var(--v2-accent-soft)] text-[var(--v2-accent)]"><Sparkles className="h-5 w-5" /></span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[10px] font-extrabold uppercase tracking-wider opacity-80">{t('Ask Versa')}</span>
+              <span className="block text-[10px] font-extrabold uppercase tracking-wider text-[var(--v2-accent)]">{t('Ask Versa')}</span>
               <span className="block font-display text-[15px] font-bold leading-tight">{t('What do you want to know today?')}</span>
             </span>
             <span className="grid h-8 w-8 flex-none place-items-center rounded-full bg-[var(--v2-surface)] text-[var(--v2-accent)]"><ChevronRight className="v2-rtl-flip h-4 w-4" /></span>
@@ -286,8 +297,8 @@ export default function HomeV2Preview() {
             </section>
           )}
 
-          <section className={`v2-feed-list mt-3 grid grid-cols-[minmax(0,1fr)] gap-2 ${activeTab === 'for-you' ? '' : ''}`} aria-label={t('Curated for your world')}>
-            <div className="px-3"><h2 className="m-0 font-display text-[17px] font-bold tracking-[-.035em]">{categoryFilter ? polls.find(p => p.category.en === categoryFilter)?.category[lang] : t('Curated for your world')}</h2></div>
+          <section className={`v2-feed-list mt-1.5 grid grid-cols-[minmax(0,1fr)] gap-1 ${activeTab === 'for-you' ? '' : ''}`} aria-label={t('Curated for your world')}>
+
             {integration.error && <p role="alert" className="text-sm text-[var(--v2-muted)]">{t('Questions could not load. Please try again.')}<Button onClick={() => integration.reload()} className="ms-2 underline">{t('Retry')}</Button></p>}
             {activeTab === 'following' && feed.length === 0 && <Button onClick={() => navigate('/friends')} className="min-h-20 text-sm text-[var(--v2-muted)]">{t('Find your friends and their decisions')}</Button>}
             {feed.map((poll, index) => (
@@ -297,6 +308,7 @@ export default function HomeV2Preview() {
               </div>
             ))}
             {feed.length < 2 && <EditorialStrip lang={lang} t={t} includePersonal={Boolean(user)} polls={allPolls} onOpen={openSearchResult} />}
+            {categoryFilter && feed.length === 0 && <p className="m-0 px-3 py-2 text-xs text-[var(--v2-muted)]">{t('More questions are on the way')}</p>}
             {integration.hasMore && <Button disabled={integration.loadingMore} onClick={() => integration.loadMore()} className="min-h-11 text-sm text-[var(--v2-accent)]">{t('Keep discovering')}</Button>}
           </section>
 
@@ -315,7 +327,7 @@ export default function HomeV2Preview() {
       {immersive && <ImmersiveViewer polls={allPolls} initialPollId={immersive} pendingId={integration.pendingId} lang={lang} accent={accent} t={t} votes={votes} revealed={revealed} onVote={handleVote} onSkip={handleSkip} onReveal={handleReveal} onClose={() => setImmersive(null)} />}
       <EditorialStoryViewer open={Boolean(openEditorialId)} story={editorialStories?.find(s => s.id === openEditorialId) || null} onClose={() => setOpenEditorialId(null)} />
 
-      {sheet === 'categories' && <PreviewSheet title={t('Categories')} onClose={() => setSheet(null)} lang={lang} accent={accent} t={t}><div className="grid grid-cols-2 gap-2">{[...new Set(polls.map(p => p.category.en))].map(category => <Button key={category} onClick={() => { setCategoryFilter(category); setActiveTab('for-you'); setSheet(null); window.scrollTo({ top: 0 }); }} className="min-h-12 rounded-xl border border-[var(--v2-line)] p-3 text-sm">{polls.find(p => p.category.en === category)?.category[lang]}</Button>)}</div></PreviewSheet>}
+      {sheet === 'categories' && <PreviewSheet title={t('Categories')} onClose={() => setSheet(null)} lang={lang} accent={accent} t={t}><div className="grid grid-cols-2 gap-2">{VERSA_CATEGORIES.map(category => <Button key={category} onClick={() => { setCategoryFilter(category); setActiveTab('for-you'); setSheet(null); window.scrollTo({ top: 0 }); }} className="min-h-12 rounded-xl border border-[var(--v2-line)] p-3 text-sm">{categoryLabel(category, lang)}</Button>)}</div></PreviewSheet>}
 
       {sheet === 'search' && (
         <PreviewSheet title={t('Search content')} onClose={() => setSheet(null)} lang={lang} accent={accent} t={t}>

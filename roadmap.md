@@ -74,3 +74,8 @@
 - **E. Entity-specific Ask Versa answers:** Prevent broad-category fallbacks from being presented as answers to entity-specific questions.
 - **F. Demographic evidence quality:** Define sample-size, confidence, and suppression policies; do not treat 15 subgroup votes as inherently reliable.
 - **G. Cairo scheduling:** Use the `Africa/Cairo` timezone and its actual daylight-saving rules rather than assuming a permanent UTC+2 offset.
+
+## Current request — final Home V2 refinement
+- [x] Compact results, overlays, spacing, safe areas, Ask entry and floating navigation.
+- [x] Restore eight configured categories on Home and Explore without record changes; vary For You category order; reuse existing pagination to reach later category questions.
+- [x] Verify iPhone English/Arabic rendering, all eight category selections with real questions, guest tap/swipe/reload, story controls, signed-in breakdown and Ask, and 27 focused tests; not published. Native status-bar appearance still requires a physical iPhone.

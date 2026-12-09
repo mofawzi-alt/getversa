@@ -23,3 +23,5 @@
 - Home V2 guests use the existing public feed and classic local guest-vote storage/migration; profile targeting stays enforced for members, and local guest choices never change genuine counts or credits.
 
 - Home V2 content-first layout is scoped to its stylesheet and card/page classes; scroll-direction header visibility is presentation-only and must not change feed or voting state.
+
+- Home and Explore category choices use the existing VERSA_CATEGORIES catalog, never loaded-poll presence; presentation-only For You interleaving retains eligibility, ranked order within categories, and all items.

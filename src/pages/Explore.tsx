@@ -18,8 +18,9 @@ import PollOptionImage from '@/components/poll/PollOptionImage';
 import HomeResultsModal from '@/components/home/HomeResultsModal';
 import { useCelebrityPresence } from '@/hooks/useCelebrityVotes';
 import VerifiedBadge from '@/components/VerifiedBadge';
-import { getCategoryIcon, mapToVersaCategory } from '@/lib/categoryMeta';
+import { getCategoryIcon, mapToVersaCategory, VERSA_CATEGORIES } from '@/lib/categoryMeta';
 import { useT } from '@/hooks/useT';
+import { categoryLabel } from '@/lib/pollText';
 
 function getFallbackImage(seed: string, index: number): string {
   return getStablePollFallbackImage(seed, index);
@@ -116,7 +117,7 @@ function formatVoteCount(n: number): string {
 
 export default function Explore() {
   const { user } = useAuth();
-  const { t } = useT();
+  const { t, lang } = useT();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [search, setSearch] = useState('');
@@ -207,7 +208,7 @@ export default function Explore() {
   const categoryPollsBase = useMemo(() => {
     if (!selectedCategory) return [];
     const allPolls = pollsData?.polls || [];
-    const filtered = allPolls.filter(p => (p.category || 'Uncategorized') === selectedCategory);
+    const filtered = allPolls.filter(p => mapToVersaCategory(p.category) === mapToVersaCategory(selectedCategory));
 
     const sorted = [...filtered].sort((a, b) => {
       if (categorySort === 'most_recent') {
@@ -265,8 +266,9 @@ export default function Explore() {
 
   const categories: CategoryData[] = useMemo(() => {
     const catMap = new Map<string, { name: string; activePolls: number; votedPolls: number; hasLive: boolean; votes24h: number; totalVotes: number }>();
+    VERSA_CATEGORIES.forEach(name => catMap.set(name, { name, activePolls: 0, votedPolls: 0, hasLive: false, votes24h: 0, totalVotes: 0 }));
     polls.forEach(p => {
-      const cat = p.category || 'Uncategorized';
+      const cat = mapToVersaCategory(p.category);
       const existing = catMap.get(cat) || { name: cat, activePolls: 0, votedPolls: 0, hasLive: false, votes24h: 0, totalVotes: 0 };
       existing.activePolls++;
       if (votedPollIds?.has(p.id)) existing.votedPolls++;
@@ -341,7 +343,7 @@ export default function Explore() {
                 {style.icon}
               </div>
               <div className="flex-1">
-                <h1 className="text-xl font-display font-bold text-foreground">{selectedCategory}</h1>
+                <h1 className="text-xl font-display font-bold text-foreground">{categoryLabel(selectedCategory, lang)}</h1>
                 <p className="text-[11px] text-muted-foreground">{t('{n} active polls', { n: categoryPollsBase.length })}</p>
               </div>
             </div>
@@ -492,7 +494,7 @@ export default function Explore() {
                       </div>
                     </div>
                     <div className="p-2.5">
-                      <p className="text-base font-bold text-foreground truncate">{cat.name}</p>
+                      <p className="text-base font-bold text-foreground truncate">{categoryLabel(cat.name, lang)}</p>
                       <p className="text-sm text-muted-foreground mt-0.5">
                         {cat.votes24h > 0 ? t('{n} votes today', { n: cat.votes24h }) : t('{n} polls', { n: cat.activePolls })}
                       </p>
@@ -529,7 +531,7 @@ export default function Explore() {
                         {style.icon}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-base font-bold text-foreground truncate">{cat.name}</p>
+                        <p className="text-base font-bold text-foreground truncate">{categoryLabel(cat.name, lang)}</p>
                         <p className="text-sm text-muted-foreground">{t('{n} polls', { n: cat.activePolls })}</p>
                       </div>
                     </div>

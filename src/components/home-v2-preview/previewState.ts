@@ -75,3 +75,18 @@ export const isEarlyResult = (total: number, kind: EvidenceKind | undefined) => 
 
 /** Existing 'people like you' alignment (own age/city) needs the same ten-vote evidence as overall results. */
 export const demoBreakdownVisible = (demoTotal: number) => Number.isInteger(demoTotal) && demoTotal >= 10;
+
+/** Presentation-only diversity: retain ranked order within each category and every eligible item. */
+export function variedCategoryOrder<T>(items: T[], category: (item: T) => string): T[] {
+  const remaining = [...items];
+  const ordered: T[] = [];
+  let last: string | undefined;
+  while (remaining.length) {
+    const different = remaining.findIndex(item => category(item) !== last);
+    const index = different < 0 ? 0 : different;
+    const [next] = remaining.splice(index, 1);
+    ordered.push(next);
+    last = category(next);
+  }
+  return ordered;
+}

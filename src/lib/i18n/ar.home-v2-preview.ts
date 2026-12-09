@@ -22,6 +22,7 @@ const arHomeV2Preview: Record<string, string> = {
   'Early results': 'نتايج أولية',
   'No recorded votes yet': 'لسه مفيش تصويتات مسجلة',
   'Recorded votes': 'تصويتات مسجلة',
+  '{count} recorded vote': '{count} تصويت مسجل',
   '{count} recorded votes': '{count} تصويتات مسجلة',
   'Collective Perspective': 'رأي المجتمع',
   'A community member': 'حد من المجتمع',
