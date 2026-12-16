@@ -252,7 +252,7 @@ export default function PreviewCard(props: PreviewCardProps) {
             </div>
           </div>
           {/* Matches production Live Ask: one uploaded photo plus two text options. */}
-          <div className={`relative mt-3 overflow-hidden rounded-[10px] bg-[var(--v2-dark)] ${immersive ? 'flex-1' : ''}`} style={immersive ? { minHeight: 0 } : { aspectRatio: '1 / 1', maxHeight: '62dvh' }}>
+          <div className={`relative mt-3 overflow-hidden rounded-[10px] bg-[var(--v2-dark)] ${immersive ? 'flex-1' : ''}`} style={immersive ? { minHeight: 0 } : { width: '100%', aspectRatio: '1 / 1', maxHeight: '62dvh' }}>
             <img src={poll.heroImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
           </div>
           <h2 className="mb-0 mt-3 font-display text-[22px] font-bold leading-[1.12] tracking-[-0.03em]">“{question}”</h2>

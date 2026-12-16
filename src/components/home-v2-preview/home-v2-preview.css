@@ -75,7 +75,7 @@
 .v2-accent-gradient { background: linear-gradient(135deg, var(--v2-accent), var(--v2-accent-glow)); }
 .v2-fab-shadow { box-shadow: 0 10px 24px -6px color-mix(in srgb, var(--v2-accent) 60%, transparent); }
 
-.v2-split-stage { aspect-ratio: 4 / 5; max-height: 68dvh; }
+.v2-split-stage { width: 100%; aspect-ratio: 4 / 5; max-height: 86dvh; }
 @media (max-height: 700px) {
   .v2-hide-short { display: none; }
 }
@@ -176,9 +176,9 @@
 .v2-story { width: min(23.5vw, 170px); }
 .v2-story-ring { width: min(22.5vw, 162px); height: min(22.5vw, 162px); }
 @media (min-width: 721px) { .v2-stories { gap: 18px; } }
-.v2-cinematic-stage { aspect-ratio: 3 / 4; max-height: 70dvh; }
-.v2-bold-stage { aspect-ratio: 4 / 5; max-height: 58dvh; }
-.v2-color-image { aspect-ratio: 1 / 1; max-height: 46dvh; }
+.v2-cinematic-stage { width: 100%; aspect-ratio: 3 / 4; max-height: 86dvh; }
+.v2-bold-stage { width: 100%; aspect-ratio: 4 / 5; max-height: 76dvh; }
+.v2-color-image { width: 100%; aspect-ratio: 1 / 1; max-height: 60dvh; }
 .v2-split-head { background: linear-gradient(to bottom, rgb(var(--v2-dark-rgb) / .82), rgb(var(--v2-dark-rgb) / .5) 62%, transparent); }
 .v2-split-head h2, .v2-cinematic-stage h2, .v2-bold-stage h2 { text-shadow: 0 1px 12px rgb(var(--v2-dark-rgb) / .45); }
 /* Options sit inside the colour panel, keeping the colour-block identity. */
@@ -190,3 +190,5 @@
 /* Existing share menus and the friend sheet must sit above the immersive viewer. */
 body:has(.v2-portal.v2-immersive) [data-radix-popper-content-wrapper] { z-index: 130 !important; }
 body:has(.v2-portal.v2-immersive) > [role="dialog"].fixed, body:has(.v2-portal.v2-immersive) > .fixed.inset-0.z-50 { z-index: 130; }
+/* Width always comes first: an explicit full width stops a height cap from narrowing the post. */
+.v2-feed-card, .v2-feed-card > div { width: 100%; max-width: none; }
