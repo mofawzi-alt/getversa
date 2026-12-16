@@ -75,9 +75,8 @@
 .v2-accent-gradient { background: linear-gradient(135deg, var(--v2-accent), var(--v2-accent-glow)); }
 .v2-fab-shadow { box-shadow: 0 10px 24px -6px color-mix(in srgb, var(--v2-accent) 60%, transparent); }
 
-.v2-split-stage { height: 260px; }
+.v2-split-stage { aspect-ratio: 4 / 5; max-height: 68dvh; }
 @media (max-height: 700px) {
-  .v2-split-stage { height: 216px; }
   .v2-hide-short { display: none; }
 }
 
@@ -126,22 +125,23 @@
 
 /* Content-first feed: scoped to Home V2, leaving shared screens unchanged. */
 .home-v2-preview {
-  --v2-nav-shadow: 0 2px 12px rgb(var(--v2-dark-rgb) / .08);
-  --v2-nav-glass: rgb(var(--v2-surface-rgb) / .96);
+  --v2-nav-shadow: 0 8px 28px rgb(var(--v2-dark-rgb) / .16), 0 1px 2px rgb(var(--v2-dark-rgb) / .08);
+  --v2-nav-glass: rgb(var(--v2-surface-rgb) / .68);
 }
 .v2-feed-header { transition: transform .22s ease; will-change: transform; }
 .v2-feed-header[data-hidden="true"] { transform: translateY(-100%); pointer-events: none; }
 .v2-floating-nav {
   bottom: calc(8px + env(safe-area-inset-bottom));
-  width: calc(100% - 32px);
-  max-width: 420px;
+  width: 78%;
+  max-width: 340px;
   height: 52px;
   padding: 3px 6px;
   border-radius: 32px;
+  border: 1px solid rgb(var(--v2-surface-rgb) / .6);
   background: var(--v2-nav-glass);
   box-shadow: var(--v2-nav-shadow);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
 }
 .v2-nav-item { display: grid; place-items: center; min-width: 0; height: 46px; border-radius: 50%; }
 .v2-feed-card { border: 0; border-radius: 0; scroll-margin-top: 90px; }
@@ -149,18 +149,14 @@
 .v2-bold-layout { position: relative; padding: 0 0 8px; }
 .v2-bold-layout > .flex { position: absolute; inset-inline: 12px; top: 12px; z-index: 2; }
 .v2-bold-layout > .flex button { color: var(--v2-on-accent); background: rgb(var(--v2-dark-rgb) / .5); }
-.v2-bold-layout > h2 { margin: 10px 12px 0; }
-.v2-bold-layout > p { margin: 4px 12px 0; line-height: 1.4; }
 .v2-bold-layout > .grid { margin: 8px 12px 0; }
 .v2-text-option[data-chosen="true"], .v2-overlay-option[data-chosen="true"] { padding-top: 26px; }
 .v2-text-option, .v2-overlay-option { overflow-wrap: anywhere; }
 .v2-feed-card h2 { overflow-wrap: anywhere; text-wrap: pretty; }
 .v2-card-footer > .flex:first-child { flex-wrap: wrap; row-gap: 2px; }
 .v2-card-footer > .flex:first-child > span:first-of-type { min-width: 0; }
-.v2-color-stage h2 { margin-top: 6px; }
-.v2-color-stage p { margin-top: 6px; line-height: 1.4; }
 .home-v2-preview[dir="rtl"] .v2-feed-card h2 { line-height: 1.35; }
-.home-v2-preview[dir="rtl"] .v2-color-stage h2 { font-size: 20px; }
+.home-v2-preview[dir="rtl"] .v2-color-stage h2 { font-size: 24px; }
 @media (min-width: 721px) {
   .home-v2-preview main { border-inline: 1px solid var(--v2-line); }
 }
@@ -174,3 +170,19 @@
 .v2-card-footer > .flex:first-child > span:first-of-type { flex: 1 1 120px; }
 .v2-card-footer > .flex:first-child > span.flex-1 { display: none; }
 .v2-feed-card { scroll-margin-bottom: calc(76px + env(safe-area-inset-bottom)); }
+
+/* Immersive scale: stories ~22.5% of the width, one dominant portrait post per screen. */
+.v2-stories { gap: 2.5vw; }
+.v2-story { width: min(23.5vw, 170px); }
+.v2-story-ring { width: min(22.5vw, 162px); height: min(22.5vw, 162px); }
+@media (min-width: 721px) { .v2-stories { gap: 18px; } }
+.v2-cinematic-stage { aspect-ratio: 3 / 4; max-height: 70dvh; }
+.v2-bold-stage { aspect-ratio: 4 / 5; max-height: 58dvh; }
+.v2-color-image { aspect-ratio: 1 / 1; max-height: 46dvh; }
+.v2-split-head { background: linear-gradient(to bottom, rgb(var(--v2-dark-rgb) / .82), rgb(var(--v2-dark-rgb) / .5) 62%, transparent); }
+.v2-split-head h2, .v2-cinematic-stage h2, .v2-bold-stage h2 { text-shadow: 0 1px 12px rgb(var(--v2-dark-rgb) / .45); }
+/* Options sit inside the colour panel, keeping the colour-block identity. */
+.v2-color-panel { --v2-line: rgb(var(--v2-on-accent-rgb) / .34); --v2-accent-softer: rgb(var(--v2-on-accent-rgb) / .14); --v2-ink: var(--v2-on-accent); --v2-accent-soft: var(--v2-on-accent); }
+.v2-color-panel .v2-text-option:not([data-chosen="true"]) .v2-option-percent { color: inherit; }
+.v2-color-panel .v2-text-option[data-chosen="true"] { border-color: var(--v2-on-accent); }
+.home-v2-preview[dir="rtl"] .v2-bold-stage h2 { font-size: 28px; }

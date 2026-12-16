@@ -83,3 +83,7 @@
 ## Category retrieval follow-up
 - [x] Query selected categories directly through existing paginated feed, independently of loaded Home questions; preserve Drop selection.
 - [x] Verify all eight real category selections, direct full-dataset published-category paging, English/Arabic empty states, iPhone templates/header/navigation, tap/swipe/reload, stories and 32 focused tests together; no publication. Physical native status-bar verification remains device-only.
+
+## Home V2 scale and immersion pass
+- [x] Stories ~22.5% of width (~3.8 visible), portrait 4:5/3:4 posts with question and options on imagery across all four templates, compact Ask and guest prompt, inactive/empty Today's Drop hidden (its questions stay in the feed), 78% glass floating bar.
+- [x] Verified at 390x844 English/Arabic and 393x559: tap and swipe votes, stories, header hide/reveal, 32 focused tests; not published. An active Today's Drop was not on screen during this check; Instagram reference screenshots were not attached.

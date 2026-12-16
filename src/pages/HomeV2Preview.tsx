@@ -67,6 +67,8 @@ export default function HomeV2Preview() {
   const dropTotal = dailyDropPolls.length;
   const completedDrops = dropProgress(dailyDropPolls.map(p => p.id), votes);
   const dropComplete = dropTotal > 0 && completedDrops === dropTotal;
+  // Presentation only: an inactive or empty Drop is hidden and its questions stay in the feed.
+  const showDrop = settings.active && dropTotal > 0;
   const creditBump = integration.award;
   const nextRelease = nextDropAt(integration.now, settings);
   const stories = previewStories.map((story, i) => {
@@ -152,11 +154,11 @@ export default function HomeV2Preview() {
     if (skipped.has(poll.id)) return false;
     if (categoryFilter && mapToVersaCategory(poll.category.en) !== categoryFilter) return false;
     if (activeTab === 'following') return Boolean(integration.friendsByPoll[poll.id]?.length);
-    if (activeTab === 'for-you') return Boolean(categoryFilter) || !integration.dropIds.includes(poll.id);
+    if (activeTab === 'for-you') return Boolean(categoryFilter) || !showDrop || !integration.dropIds.includes(poll.id);
     return poll.tabs.includes(activeTab);
   }).sort((a, b) => activeTab === 'for-you' ? Number(integration.interests.includes(b.category.en)) - Number(integration.interests.includes(a.category.en)) : 0);
     return activeTab === 'for-you' && !categoryFilter ? variedCategoryOrder(ranked, p => mapToVersaCategory(p.category.en)) : ranked;
-  }, [allPolls, activeTab, skipped, integration.dropIds, integration.friendsByPoll, integration.interests, categoryFilter]);
+  }, [allPolls, activeTab, skipped, integration.dropIds, integration.friendsByPoll, integration.interests, categoryFilter, showDrop]);
   const searchResults = useMemo(() => {
     const normalized = query.trim().toLowerCase();
     return allPolls.filter(poll => !normalized || [poll.question, poll.category, poll.optionA, poll.optionB].some(value => `${value.en} ${value.ar}`.toLowerCase().includes(normalized)));
@@ -235,39 +237,37 @@ export default function HomeV2Preview() {
           </nav>
         </div>
 
-        <section aria-label={t('Daily Pulse')} className="v2-no-scrollbar flex gap-2 overflow-x-auto bg-[var(--v2-surface)] px-3 pb-1 pt-2">
+        <section aria-label={t('Daily Pulse')} className="v2-stories v2-no-scrollbar flex overflow-x-auto bg-[var(--v2-surface)] px-3 pb-1 pt-2">
           {stories.map((story, index) => (
-            <Button key={story.id} type="button" onClick={() => story.id === 'friends' ? navigate('/friends') : story.id === 'live' && livePolls[0] ? navigate(`/live-ask/${livePolls[0].id}`) : setStoryId(story.id)} className="w-[74px] flex-none text-center">
-              <span className={`relative mx-auto mb-1 block h-[68px] w-[68px] rounded-full p-[2.5px] ${index > 2 ? 'v2-ring-seen' : 'v2-ring'}`}>
-                <span className="block h-full w-full overflow-hidden rounded-full border-[2.5px] border-[var(--v2-surface)] bg-[var(--v2-line)]">
+            <Button key={story.id} type="button" onClick={() => story.id === 'friends' ? navigate('/friends') : story.id === 'live' && livePolls[0] ? navigate(`/live-ask/${livePolls[0].id}`) : setStoryId(story.id)} className="v2-story flex-none text-center">
+              <span className={`v2-story-ring relative mx-auto mb-1 block rounded-full p-[3px] ${index > 2 ? 'v2-ring-seen' : 'v2-ring'}`}>
+                <span className="block h-full w-full overflow-hidden rounded-full border-[3px] border-[var(--v2-surface)] bg-[var(--v2-line)]">
                   <img src={story.image} alt="" className="h-full w-full object-cover" />
                 </span>
                 {story.id.includes('live') && livePolls.length > 0 && <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full border-2 border-[var(--v2-surface)] bg-[var(--v2-live)] px-1.5 text-[8px] font-extrabold leading-[14px] text-[var(--v2-on-accent)]">{t('LIVE')}</span>}
               </span>
-              <span className="block text-[10px] font-semibold leading-[1.15] text-[var(--v2-ink)]">{lang === 'ar' ? story.label.ar : story.label.en}</span>
+              <span className="block truncate text-[11px] font-semibold leading-[1.2] text-[var(--v2-ink)]">{lang === 'ar' ? story.label.ar : story.label.en}</span>
             </Button>
           ))}
         </section>
 
         <div className="v2-feed-body pb-[calc(80px+env(safe-area-inset-bottom))] pt-1.5">
-          <Button type="button" onClick={() => navigate('/ask')} className="v2-ask-entry mx-3 flex w-[calc(100%-1.5rem)] items-center gap-2 rounded-lg px-2 py-1.5 text-start text-[var(--v2-ink)]">
-            <span className="grid h-8 w-8 flex-none place-items-center rounded-lg bg-[var(--v2-accent-soft)] text-[var(--v2-accent)]"><Sparkles className="h-5 w-5" /></span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[10px] font-extrabold uppercase tracking-wider text-[var(--v2-accent)]">{t('Ask Versa')}</span>
-              <span className="block font-display text-[15px] font-bold leading-tight">{t('What do you want to know today?')}</span>
-            </span>
-            <span className="grid h-8 w-8 flex-none place-items-center rounded-full bg-[var(--v2-surface)] text-[var(--v2-accent)]"><ChevronRight className="v2-rtl-flip h-4 w-4" /></span>
+          <Button type="button" onClick={() => navigate('/ask')} className="v2-ask-entry mx-3 flex h-10 w-[calc(100%-1.5rem)] items-center gap-2 rounded-full px-3 text-start text-[var(--v2-ink)]">
+            <Sparkles className="h-4 w-4 flex-none text-[var(--v2-accent)]" />
+            <span className="flex-none text-[11px] font-extrabold uppercase text-[var(--v2-accent)]">{t('Ask Versa')}</span>
+            <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[var(--v2-muted)]">{t('What do you want to know today?')}</span>
+            <ChevronRight className="v2-rtl-flip h-4 w-4 flex-none text-[var(--v2-accent)]" />
           </Button>
 
           {scenario === 'guest' && (
-            <div className="mx-3 mt-2 flex items-center gap-2.5 bg-[var(--v2-surface)] py-1.5">
-              <span className="grid h-9 w-9 flex-none place-items-center rounded-xl bg-[var(--v2-accent-soft)] text-[var(--v2-accent)]"><Users className="h-4 w-4" /></span>
-              <div className="min-w-0 flex-1"><p className="m-0 text-xs font-extrabold">{t('Join Versa to keep your taste and credits')}</p><p className="mb-0 mt-1 text-[10px] leading-relaxed text-[var(--v2-muted)]">{t('Create an account to save your taste, credits and place in the conversation.')}</p></div>
-              <Button type="button" onClick={() => setSheet('join')} className="min-h-10 rounded-xl bg-[var(--v2-accent)] px-3 text-[11px] font-extrabold text-[var(--v2-on-accent)]">{t('Join')}</Button>
+            <div className="mx-3 mt-1.5 flex h-9 items-center gap-2 bg-[var(--v2-surface)] ps-3">
+              <Users className="h-4 w-4 flex-none text-[var(--v2-accent)]" />
+              <p className="m-0 min-w-0 flex-1 truncate text-[12px] font-bold">{t('Join Versa to keep your taste and credits')}</p>
+              <Button type="button" onClick={() => setSheet('join')} className="h-8 flex-none rounded-full bg-[var(--v2-accent)] px-4 text-[12px] font-extrabold text-[var(--v2-on-accent)]">{t('Join')}</Button>
             </div>
           )}
 
-          {activeTab === 'for-you' && !categoryFilter && (
+          {activeTab === 'for-you' && !categoryFilter && showDrop && (
             <section className="mt-2" aria-labelledby="daily-drop-heading">
               <div className="mb-1 flex items-center justify-between gap-3 px-3">
                 <h1 id="daily-drop-heading" className="m-0 flex items-center gap-2 font-display text-[17px] font-bold tracking-[-.03em]">{settings.active && <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--v2-live)]" />}{t('Today’s Drop')}</h1>
@@ -296,8 +296,9 @@ export default function HomeV2Preview() {
             </section>
           )}
 
-          <section className={`v2-feed-list mt-1.5 grid grid-cols-[minmax(0,1fr)] gap-1 ${activeTab === 'for-you' ? '' : ''}`} aria-label={t('Curated for your world')}>
+          <section className={`v2-feed-list mt-2 grid grid-cols-[minmax(0,1fr)] gap-2 ${activeTab === 'for-you' ? '' : ''}`} aria-label={t('Curated for your world')}>
 
+            {integration.loading && !showDrop && <p role="status" className="m-0 py-8 text-center text-sm">{t('Loading your questions…')}</p>}
             {(integration.error || integration.categoryError) && <p role="alert" className="text-sm text-[var(--v2-muted)]">{t('Questions could not load. Please try again.')}<Button onClick={() => integration.reload()} className="ms-2 underline">{t('Retry')}</Button></p>}
             {activeTab === 'following' && feed.length === 0 && <Button onClick={() => navigate('/friends')} className="min-h-20 text-sm text-[var(--v2-muted)]">{t('Find your friends and their decisions')}</Button>}
             {feed.map((poll, index) => (
@@ -318,7 +319,7 @@ export default function HomeV2Preview() {
       <nav aria-label="Main" className="v2-floating-nav v2-glass fixed left-1/2 z-40 grid -translate-x-1/2 grid-cols-5 items-center">
         <Button type="button" aria-label={t('Home')} title={t('Home')} aria-current="page" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="v2-nav-item text-[var(--v2-accent)]"><Home className="h-[23px] w-[23px]" strokeWidth={2.4} /></Button>
         <Button type="button" aria-label={t('Categories')} title={t('Categories')} onClick={openCategories} className="v2-nav-item text-[var(--v2-ink)]"><LayoutGrid className="h-[22px] w-[22px]" /></Button>
-        <Button type="button" aria-label={t('Live Ask')} title={t('Live Ask')} onClick={() => scenario === 'guest' ? setSheet('join') : navigate('/live-ask/new')} className="v2-nav-item"><span className="v2-accent-gradient grid h-11 w-11 place-items-center rounded-full text-[var(--v2-on-accent)]"><Camera className="h-[22px] w-[22px]" /></span></Button>
+        <Button type="button" aria-label={t('Live Ask')} title={t('Live Ask')} onClick={() => scenario === 'guest' ? setSheet('join') : navigate('/live-ask/new')} className="v2-nav-item"><span className="v2-accent-gradient grid h-10 w-10 place-items-center rounded-full text-[var(--v2-on-accent)]"><Camera className="h-[22px] w-[22px]" /></span></Button>
         <Button type="button" aria-label={t('Inbox')} title={t('Inbox')} onClick={() => scenario === 'guest' ? setSheet('join') : navigate('/messages')} className="v2-nav-item relative text-[var(--v2-ink)]"><MessageCircle className="h-[22px] w-[22px]" />{scenario !== 'guest' && totalUnread > 0 && <span className="absolute end-[calc(50%-14px)] top-2 h-1.5 w-1.5 rounded-full bg-[var(--v2-live)]" />}</Button>
         <Button type="button" aria-label={t('Profile')} title={t('Profile')} onClick={() => scenario === 'guest' ? setSheet('join') : navigate('/profile')} className="v2-nav-item text-[var(--v2-ink)]"><User className="h-[22px] w-[22px]" /></Button>
       </nav>
