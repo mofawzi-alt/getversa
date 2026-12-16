@@ -16,6 +16,8 @@ import { useConversations } from '@/hooks/useMessages';
 import { useQuery as useUnreadQuery } from '@tanstack/react-query';
 import { supabase as unreadClient } from '@/integrations/supabase/client';
 import EditorialStoryViewer from '@/components/pulse/EditorialStoryViewer';
+import { useUserStories } from '@/hooks/useUserStories';
+import UserStoryViewer from '@/components/stories/UserStoryViewer';
 import PreviewCard from '@/components/home-v2-preview/PreviewCard';
 import EditorialStrip from '@/components/home-v2-preview/EditorialStrip';
 import { ImmersiveViewer, PreviewSheet, StoryViewer } from '@/components/home-v2-preview/PreviewOverlays';
@@ -60,6 +62,10 @@ export default function HomeV2Preview() {
   const [controlsOpen, setControlsOpen] = useState(false);
   const [openEditorialId, setOpenEditorialId] = useState<string | null>(null);
   const { data: editorialStories } = useEditorialStories();
+  // Members' own 24h stories (existing hook and viewer), shown first in the stories row as on classic Home.
+  const { storyGroups, markViewed, deleteStory } = useUserStories();
+  const [openUserStoryId, setOpenUserStoryId] = useState<string | null>(null);
+  const openUserGroup = storyGroups.find(group => group.user_id === openUserStoryId) ?? null;
   const savedScroll = useRef(0);
   const allPolls = useMemo(() => [...polls, ...livePolls], [polls, livePolls]);
   const dailyDropPolls = dropPolls;
@@ -90,7 +96,7 @@ export default function HomeV2Preview() {
       return count ?? 0;
     },
   });
-  const overlayOpen = Boolean(sheet || activeStory || immersive);
+  const overlayOpen = Boolean(sheet || activeStory || immersive || openUserGroup);
   useEffect(() => {
     if (integration.loading) return;
     const next = dropPolls.findIndex(p => !votes[p.id]);
@@ -238,6 +244,21 @@ export default function HomeV2Preview() {
         </div>
 
         <section aria-label={t('Daily Pulse')} className="v2-stories v2-no-scrollbar flex overflow-x-auto bg-[var(--v2-surface)] px-3 pb-1 pt-2">
+          {storyGroups.map(group => {
+            const own = group.user_id === user?.id;
+            const cover = group.avatar_url || group.stories[0]?.image_url || group.stories[0]?.content?.image_url;
+            const name = own ? t('Your Story') : (group.username || t('Friends'));
+            return (
+              <Button key={`user-${group.user_id}`} type="button" onClick={() => setOpenUserStoryId(group.user_id)} aria-label={name} className="v2-story flex-none text-center">
+                <span className={`v2-story-ring relative mx-auto mb-1 block rounded-full p-[3px] ${group.hasUnviewed ? 'v2-ring' : 'v2-ring-seen'}`}>
+                  <span className="grid h-full w-full place-items-center overflow-hidden rounded-full border-[3px] border-[var(--v2-surface)] bg-[var(--v2-accent-soft)] font-display text-2xl font-bold text-[var(--v2-accent)]">
+                    {cover ? <img src={cover} alt="" className="h-full w-full object-cover" /> : (group.username || '?').charAt(0).toUpperCase()}
+                  </span>
+                </span>
+                <span className="block truncate text-[11px] font-semibold leading-[1.2] text-[var(--v2-ink)]">{name}</span>
+              </Button>
+            );
+          })}
           {stories.map((story, index) => (
             <Button key={story.id} type="button" onClick={() => story.id === 'friends' ? navigate('/friends') : story.id === 'live' && livePolls[0] ? navigate(`/live-ask/${livePolls[0].id}`) : setStoryId(story.id)} className="v2-story flex-none text-center">
               <span className={`v2-story-ring relative mx-auto mb-1 block rounded-full p-[3px] ${index > 2 ? 'v2-ring-seen' : 'v2-ring'}`}>
@@ -326,6 +347,9 @@ export default function HomeV2Preview() {
 
       {activeStory && <StoryViewer stories={viewerStories} index={activeStoryIndex} onIndexChange={i => setStoryId(viewerStories[i].id)} onClose={() => setStoryId(null)} lang={lang} accent={accent} t={t} />}
       {immersive && <ImmersiveViewer polls={allPolls} initialPollId={immersive} pendingId={integration.pendingId} lang={lang} accent={accent} t={t} votes={votes} revealed={revealed} onVote={handleVote} onSkip={handleSkip} onReveal={handleReveal} onClose={() => setImmersive(null)} />}
+      <UserStoryViewer open={Boolean(openUserGroup)} group={openUserGroup} onClose={() => setOpenUserStoryId(null)} onViewed={markViewed} onDelete={id => { deleteStory(id); }}
+        onNext={() => { const next = storyGroups[storyGroups.findIndex(g => g.user_id === openUserStoryId) + 1]; if (next) { setOpenUserStoryId(next.user_id); return true; } return false; }}
+        onPrevious={() => { const index = storyGroups.findIndex(g => g.user_id === openUserStoryId); const previous = index > 0 ? storyGroups[index - 1] : undefined; if (previous) { setOpenUserStoryId(previous.user_id); return true; } return false; }} />
       <EditorialStoryViewer open={Boolean(openEditorialId)} story={editorialStories?.find(s => s.id === openEditorialId) || null} onClose={() => setOpenEditorialId(null)} />
 
       {sheet === 'categories' && <PreviewSheet title={t('Categories')} onClose={() => setSheet(null)} lang={lang} accent={accent} t={t}><div className="grid grid-cols-2 gap-2">{VERSA_CATEGORIES.map(category => <Button key={category} onClick={() => { setCategoryFilter(category); setActiveTab('for-you'); setSheet(null); window.scrollTo({ top: 0 }); }} className="min-h-12 rounded-xl border border-[var(--v2-line)] p-3 text-sm">{categoryLabel(category, lang)}</Button>)}</div></PreviewSheet>}

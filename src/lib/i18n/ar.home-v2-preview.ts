@@ -151,6 +151,7 @@ const arHomeV2Preview: Record<string, string> = {
   'Previous': 'السابق',
   'Next': 'التالي',
   'Chat & Story': 'شات وستوري',
+  'Your Story': 'ستوريك',
   'WhatsApp': 'واتساب',
   'Share via...': 'شارك عبر...',
   'Copy Link': 'انسخ الرابط',
