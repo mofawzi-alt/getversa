@@ -67,7 +67,7 @@ export default function Profile() {
 
       const [votesResult, streakResult, comparisonsResult, battlesResult, followersResult, followingResult] = await Promise.all([
         supabase.from('votes').select('*', { count: 'exact', head: true }).eq('user_id', targetUserId),
-        supabase.from('users').select('points, current_streak, longest_streak, prediction_accuracy, prediction_total').eq('id', targetUserId).single(),
+        supabase.rpc('get_public_profile_cards', { user_ids: [targetUserId] }),
         // Comparisons = friendships (each accepted friend = a possible compatibility comparison)
         supabase.from('friendships').select('*', { count: 'exact', head: true })
           .eq('status', 'accepted')
@@ -81,11 +81,11 @@ export default function Profile() {
 
       return {
         votes: votesResult.count || 0,
-        points: streakResult.data?.points || 0,
-        currentStreak: streakResult.data?.current_streak || 0,
-        longestStreak: streakResult.data?.longest_streak || 0,
-        predictionAccuracy: (streakResult.data as any)?.prediction_accuracy || 0,
-        predictionTotal: (streakResult.data as any)?.prediction_total || 0,
+        points: streakResult.data?.[0]?.points || 0,
+        currentStreak: streakResult.data?.[0]?.current_streak || 0,
+        longestStreak: streakResult.data?.[0]?.longest_streak || 0,
+        predictionAccuracy: streakResult.data?.[0]?.prediction_accuracy || 0,
+        predictionTotal: streakResult.data?.[0]?.prediction_total || 0,
         comparisons: comparisonsResult.count || 0,
         battles: battlesResult.count || 0,
         followers: followersResult.count || 0,

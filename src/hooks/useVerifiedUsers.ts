@@ -12,12 +12,9 @@ export function useVerifiedUsers(userIds: string[]) {
     queryFn: async () => {
       if (userIds.length === 0) return {};
       const { data } = await supabase
-        .from('users')
-        .select('id, verified_public_figure, verified_category')
-        .in('id', userIds)
-        .eq('verified_public_figure', true);
+        .rpc('get_public_profile_cards', { user_ids: userIds });
       const map: Record<string, VerifiedUser> = {};
-      data?.forEach((u: any) => {
+      data?.filter(u => u.verified_public_figure).forEach((u) => {
         map[u.id] = { id: u.id, verified_category: u.verified_category };
       });
       return map;
@@ -38,11 +35,8 @@ export function useVerifiedUser(userId: string | undefined) {
     queryFn: async () => {
       if (!userId) return null;
       const { data } = await supabase
-        .from('users')
-        .select('verified_public_figure, verified_category')
-        .eq('id', userId)
-        .maybeSingle();
-      return data;
+        .rpc('get_public_profile_cards', { user_ids: [userId] });
+      return data?.[0] ?? null;
     },
     enabled: !!userId,
     staleTime: 60000,

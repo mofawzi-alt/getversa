@@ -49,9 +49,7 @@ export function useFriendsOnPolls(pollIds: string[] | undefined) {
       // 3) profiles
       const userIds = Array.from(new Set(votes.map((v: any) => v.user_id)));
       const { data: profiles } = await supabase
-        .from('users')
-        .select('id, username, avatar_url')
-        .in('id', userIds);
+        .rpc('get_public_profiles', { user_ids: userIds });
       const profileMap = new Map(
         (profiles || []).map((p: any) => [p.id, { name: p.username || 'Friend', avatar_url: p.avatar_url }])
       );

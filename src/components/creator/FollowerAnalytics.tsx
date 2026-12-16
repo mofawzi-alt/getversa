@@ -35,29 +35,20 @@ export default function FollowerAnalytics() {
         };
       }
 
-      const { data: users } = await supabase
-        .from('users')
-        .select('id, username, gender, age_range, country')
-        .in('id', followerIds);
+      const [{ data: users }, { data: demographicData }] = await Promise.all([
+        supabase.rpc('get_public_profile_cards', { user_ids: followerIds }),
+        supabase.rpc('get_follower_demographics', { user_ids: followerIds }),
+      ]);
 
-      // Aggregate demographics
-      const demographics = {
-        gender: {} as Record<string, number>,
-        age: {} as Record<string, number>,
-        country: {} as Record<string, number>,
+      const demographics = (demographicData || {
+        gender: {},
+        age: {},
+        country: {},
+      }) as unknown as {
+        gender: Record<string, number>;
+        age: Record<string, number>;
+        country: Record<string, number>;
       };
-
-      users?.forEach(u => {
-        if (u.gender) {
-          demographics.gender[u.gender] = (demographics.gender[u.gender] || 0) + 1;
-        }
-        if (u.age_range) {
-          demographics.age[u.age_range] = (demographics.age[u.age_range] || 0) + 1;
-        }
-        if (u.country) {
-          demographics.country[u.country] = (demographics.country[u.country] || 0) + 1;
-        }
-      });
 
       // Calculate growth over time (last 30 days)
       const thirtyDaysAgo = new Date();

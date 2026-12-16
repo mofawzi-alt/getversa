@@ -42,12 +42,10 @@ export default function MorningPulseTrigger() {
         supabase.from('users').select('current_streak, points').eq('id', user.id).maybeSingle(),
       ]);
       // Rough percentile: % of users with fewer points
-      const myPoints = (profile as any)?.points || 0;
-      const { count: lessThan } = await supabase.from('users')
-        .select('id', { count: 'exact', head: true })
-        .lt('points', myPoints);
-      const { count: total } = await supabase.from('users').select('id', { count: 'exact', head: true });
-      const percentile = total && total > 0 ? Math.max(1, Math.round(100 - ((lessThan || 0) / total) * 100)) : 50;
+      const { data: community } = await supabase.rpc('get_community_profile_stats');
+      const lessThan = Number(community?.[0]?.users_with_fewer_points || 0);
+      const total = Number(community?.[0]?.total_users || 0);
+      const percentile = total > 0 ? Math.max(1, Math.round(100 - (lessThan / total) * 100)) : 50;
       setYourStanding({
         votedYesterday: votedYesterday || 0,
         streak: (profile as any)?.current_streak || 0,

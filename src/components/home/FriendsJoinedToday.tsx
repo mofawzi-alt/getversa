@@ -15,13 +15,11 @@ export default function FriendsJoinedToday() {
       const todayStart = new Date();
       todayStart.setHours(0, 0, 0, 0);
 
-      const { count, error } = await supabase
-        .from('users')
-        .select('id', { count: 'exact', head: true })
-        .gte('created_at', todayStart.toISOString());
+      const { data, error } = await supabase
+        .rpc('get_community_profile_stats', { joined_since: todayStart.toISOString() });
 
       if (error) return 0;
-      return count || 0;
+      return Number(data?.[0]?.joined_since_count || 0);
     },
     staleTime: 1000 * 60 * 5,
   });

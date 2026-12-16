@@ -28,13 +28,11 @@ export function useCelebrityVotes(pollId: string | undefined, pollCategory: stri
 
       const userIds = publicVotes.map(v => v.user_id);
 
-      const { data: users } = await supabase
-        .from('users')
-        .select('id, username, verified_public_figure, verified_category')
-        .in('id', userIds)
-        .eq('verified_public_figure', true);
+      const { data: profiles } = await supabase
+        .rpc('get_public_profile_cards', { user_ids: userIds });
+      const users = (profiles || []).filter(u => u.verified_public_figure);
 
-      if (!users || users.length === 0) return [];
+      if (users.length === 0) return [];
 
       // Map user data to votes
       const userMap = new Map(users.map(u => [u.id, u]));
@@ -82,13 +80,11 @@ export function useCelebrityPresence(pollIds: string[]) {
       if (!publicVotes || publicVotes.length === 0) return {};
 
       const userIds = [...new Set(publicVotes.map(v => v.user_id))];
-      const { data: users } = await supabase
-        .from('users')
-        .select('id, username, verified_public_figure')
-        .in('id', userIds)
-        .eq('verified_public_figure', true);
+      const { data: profiles } = await supabase
+        .rpc('get_public_profile_cards', { user_ids: userIds });
+      const users = (profiles || []).filter(u => u.verified_public_figure);
 
-      if (!users || users.length === 0) return {};
+      if (users.length === 0) return {};
 
       const userMap = new Map(users.map(u => [u.id, u.username || 'Verified User']));
       const result: Record<string, { username: string }[]> = {};

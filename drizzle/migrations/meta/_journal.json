@@ -50,6 +50,13 @@
       "when": 1796813953595,
       "tag": "0006_restrict_poll_boost_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797457070269,
+      "tag": "0007_restrict_private_profile_reads",
+      "breakpoints": true
     }
   ]
 }

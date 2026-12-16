@@ -3844,6 +3844,14 @@ export type Database = {
           voter_gender: string
         }[]
       }
+      get_community_profile_stats: {
+        Args: { joined_since?: string }
+        Returns: {
+          joined_since_count: number
+          total_users: number
+          users_with_fewer_points: number
+        }[]
+      }
       get_compatibility_score: {
         Args: { user_a: string; user_b: string }
         Returns: number
@@ -3890,6 +3898,7 @@ export type Database = {
           total_panelists: number
         }[]
       }
+      get_follower_demographics: { Args: { user_ids: string[] }; Returns: Json }
       get_friend_votes: {
         Args: { p_poll_id: string; p_user_id: string }
         Returns: {
@@ -4047,6 +4056,23 @@ export type Database = {
           total_votes: number
           votes_a: number
           votes_b: number
+        }[]
+      }
+      get_public_profile_cards: {
+        Args: { user_ids?: string[] }
+        Returns: {
+          avatar_url: string
+          created_at: string
+          current_streak: number
+          id: string
+          is_private: boolean
+          longest_streak: number
+          points: number
+          prediction_accuracy: number
+          prediction_total: number
+          username: string
+          verified_category: string
+          verified_public_figure: boolean
         }[]
       }
       get_public_profiles: {

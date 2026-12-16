@@ -39,9 +39,7 @@ export default function FollowList() {
       if (ids.length === 0) return [];
 
       const { data: users } = await supabase
-        .from('users')
-        .select('id, username, avatar_url, verified_public_figure')
-        .in('id', ids);
+        .rpc('get_public_profile_cards', { user_ids: ids });
       return users || [];
     },
     enabled: !!targetId,

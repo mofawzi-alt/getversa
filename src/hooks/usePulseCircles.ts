@@ -107,7 +107,7 @@ export function useFriendsActivity() {
       const userIds = Array.from(new Set(votes.map((v: any) => v.user_id)));
       const pollIds = Array.from(new Set(votes.map((v: any) => v.poll_id)));
       const [{ data: profiles }, { data: polls }] = await Promise.all([
-        supabase.from('users').select('id, username, avatar_url').in('id', userIds),
+        supabase.rpc('get_public_profiles', { user_ids: userIds }),
         supabase
           .from('polls')
           .select('id, question, option_a, option_b, image_a_url, image_b_url, category')
