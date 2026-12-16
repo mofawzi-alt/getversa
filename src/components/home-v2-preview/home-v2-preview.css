@@ -186,3 +186,7 @@
 .v2-color-panel .v2-text-option:not([data-chosen="true"]) .v2-option-percent { color: inherit; }
 .v2-color-panel .v2-text-option[data-chosen="true"] { border-color: var(--v2-on-accent); }
 .home-v2-preview[dir="rtl"] .v2-bold-stage h2 { font-size: 28px; }
+
+/* Existing share menus and the friend sheet must sit above the immersive viewer. */
+body:has(.v2-portal.v2-immersive) [data-radix-popper-content-wrapper] { z-index: 130 !important; }
+body:has(.v2-portal.v2-immersive) > [role="dialog"].fixed, body:has(.v2-portal.v2-immersive) > .fixed.inset-0.z-50 { z-index: 130; }

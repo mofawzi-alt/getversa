@@ -150,6 +150,14 @@ const arHomeV2Preview: Record<string, string> = {
   'of {band} voters chose {option} (simulated: you are {band})': 'من فئة {band} اختاروا {option} (تجريبي: سنك {band})',
   'Previous': 'السابق',
   'Next': 'التالي',
+  'Chat & Story': 'شات وستوري',
+  'WhatsApp': 'واتساب',
+  'Share via...': 'شارك عبر...',
+  'Copy Link': 'انسخ الرابط',
+  'Copied!': 'اتنسخ!',
+  'Share Result': 'شارك النتيجة',
+  'Link copied!': 'الرابط اتنسخ!',
+  'Link copied to clipboard!': 'الرابط اتنسخ!',
 };
 
 export default arHomeV2Preview;

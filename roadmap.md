@@ -87,3 +87,7 @@
 ## Home V2 scale and immersion pass
 - [x] Stories ~22.5% of width (~3.8 visible), portrait 4:5/3:4 posts with question and options on imagery across all four templates, compact Ask and guest prompt, inactive/empty Today's Drop hidden (its questions stay in the feed), 78% glass floating bar.
 - [x] Verified at 390x844 English/Arabic and 393x559: tap and swipe votes, stories, header hide/reveal, 32 focused tests; not published. An active Today's Drop was not on screen during this check; Instagram reference screenshots were not attached.
+
+## Home V2 sharing restoration
+- [x] Share icon on every non-Live-Ask question (before and after voting) opening the existing ShareButton, WhatsApp link, SharePollToFriendSheet (chat + Add to Story) and branded ShareImageCard; results passed only when already visible to the viewer.
+- [x] Verified in preview as guest and member with the phone share menu stubbed: link, WhatsApp text, copy, friend sheet, branded image file, full-screen view. No real message or story was sent; real iPhone apps untested. Live Ask cards have no share icon.

@@ -9,6 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import ShareButton from '@/components/poll/ShareButton';
 import Button from './PreviewButton';
+import PreviewShare from './PreviewShare';
 import { motion } from 'framer-motion';
 import { BarChart3, Bookmark, Check, ChevronRight, Eye, HandHeart, Maximize2, Radio, Share2, Sparkles, Users } from 'lucide-react';
 import { AGE_BANDS, AGE_SHARES, type LocalizedText, type PreviewLanguage, type PreviewPoll } from './previewData';
@@ -192,6 +193,7 @@ function TextOption({ poll, side, lang, choice, revealed, onVote }: {
 export default function PreviewCard(props: PreviewCardProps) {
   const { poll, lang, t, choice, revealed, isDrop, immersive, onVote, onSkip, onReveal, onNext, onImmersive } = props;
   const [showBreakdown, setShowBreakdown] = useState(false);
+  const [showShare, setShowShare] = useState(false);
   const navigate = useNavigate();
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -361,6 +363,7 @@ export default function PreviewCard(props: PreviewCardProps) {
           <span className="flex-1" />
           {revealed && poll.format !== 'insight' && <Button type="button" onClick={() => setShowBreakdown(value => !value)} className="flex min-h-11 items-center gap-1 text-[10px] font-bold text-[var(--v2-accent)]"><BarChart3 className="h-3.5 w-3.5" />{showBreakdown ? t('Hide breakdown') : t('Explore the breakdown')}</Button>}
           {!choice && revealed && <span>{t('Result revealed without voting')}</span>}
+          {!isLive && <Button type="button" onClick={() => setShowShare(value => !value)} aria-expanded={showShare} aria-label={t('Share')} title={t('Share')} className={`v2-share-toggle grid h-9 w-9 flex-none place-items-center rounded-full ${showShare ? 'bg-[var(--v2-accent-soft)] text-[var(--v2-accent)]' : 'text-[var(--v2-ink)]'}`}><Share2 className="h-[19px] w-[19px]" /></Button>}
         </div>
         {(!revealed || (isDrop && onNext)) && <div className="flex min-h-9 items-center gap-1">
           {!revealed ? (
@@ -376,6 +379,7 @@ export default function PreviewCard(props: PreviewCardProps) {
         </div>}
         {choice && user && ['bold', 'insight'].includes(poll.format) && <Button onClick={() => navigate('/taste-profile')} className="mt-1 flex min-h-11 w-full items-center gap-2 border-t border-[var(--v2-line)] text-start text-[11px] font-semibold text-[var(--v2-accent)]"><Sparkles className="h-4 w-4" />{t('Explore your Taste Profile & Decision Identity')}<ChevronRight className="v2-rtl-flip ms-auto h-4 w-4" /></Button>}
         {revealed && showBreakdown && poll.format !== 'insight' && <ResultBreakdown poll={poll} lang={lang} t={t} />}
+        {showShare && !isLive && <PreviewShare poll={poll} lang={lang} t={t} choice={choice} resultsVisible={revealed && canShowPercentages(poll.votes, poll.evidenceKind)} />}
       </div>
     </article>
   );
