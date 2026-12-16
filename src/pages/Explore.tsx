@@ -21,6 +21,7 @@ import VerifiedBadge from '@/components/VerifiedBadge';
 import { getCategoryIcon, mapToVersaCategory, VERSA_CATEGORIES } from '@/lib/categoryMeta';
 import { useT } from '@/hooks/useT';
 import { categoryLabel } from '@/lib/pollText';
+import CategoryTile from '@/components/category/CategoryTile';
 
 function getFallbackImage(seed: string, index: number): string {
   return getStablePollFallbackImage(seed, index);
@@ -509,54 +510,45 @@ export default function Explore() {
         {/* All Categories — icon grid */}
         {!search && (
           <section className="px-4">
-            <div className="flex items-center gap-1.5 mb-3">
-              <LayoutGrid className="h-4 w-4 text-muted-foreground" />
-              <span className="text-xs font-display font-bold text-foreground">{t('All Categories')}</span>
+            <div className="mb-3">
+              <div className="flex items-center gap-1.5">
+                <LayoutGrid className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm font-display font-bold text-foreground">{t('Explore your world')}</span>
+              </div>
+              <p className="mt-0.5 text-[11.5px] text-muted-foreground">{t('Pick a topic and see what people are choosing.')}</p>
             </div>
             <div className="grid grid-cols-2 gap-2.5">
-              {filteredCategories.map((cat, i) => {
-                const style = getCategoryStyle(cat.name);
-                return (
-                  <motion.div
-                    key={cat.name}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: i * 0.03 }}
-                    whileTap={{ scale: 0.97 }}
-                    onClick={() => setSelectedCategory(cat.name)}
-                    className="rounded-2xl bg-card border border-border/50 p-3.5 cursor-pointer hover:border-primary/30 hover:shadow-sm transition-all"
-                  >
-                    <div className="flex items-center gap-2.5 mb-2">
-                      <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${style.gradient} flex items-center justify-center text-white shadow-sm`}>
-                        {style.icon}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-base font-bold text-foreground truncate">{categoryLabel(cat.name, lang)}</p>
-                        <p className="text-sm text-muted-foreground">{t('{n} polls', { n: cat.activePolls })}</p>
-                      </div>
-                    </div>
-                    
-                    {/* Status badges */}
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      {cat.hasLive && (
-                        <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-destructive/10 text-destructive text-xs font-bold">
-                         <span className="w-1.5 h-1.5 rounded-full bg-destructive animate-pulse" /> {t('Live')}
-                        </span>
-                      )}
-                      {cat.momentum === 'rising' && (
-                        <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-green-500/10 text-green-600 text-xs font-bold">
-                          <TrendingUp className="h-3.5 w-3.5" /> {t('Trending')}
-                        </span>
-                      )}
-                      {cat.votes24h > 0 && (
-                        <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-bold">
-                          <Zap className="h-3.5 w-3.5" /> {t('{n} today', { n: cat.votes24h })}
-                        </span>
-                      )}
-                    </div>
-                  </motion.div>
-                );
-              })}
+              {filteredCategories.map((cat, i) => (
+                <motion.div
+                  key={cat.name}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.03 }}
+                  className="flex"
+                >
+                  <CategoryTile category={cat.name} lang={lang} t={t} onSelect={() => setSelectedCategory(cat.name)} meta={t('{n} polls', { n: cat.activePolls })}>
+                    {(cat.hasLive || cat.momentum === 'rising' || cat.votes24h > 0) && (
+                      <span className="flex items-center gap-1.5 flex-wrap">
+                        {cat.hasLive && (
+                          <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-destructive/10 text-destructive text-[11px] font-bold">
+                            <span className="w-1.5 h-1.5 rounded-full bg-destructive animate-pulse" /> {t('Live')}
+                          </span>
+                        )}
+                        {cat.momentum === 'rising' && (
+                          <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-green-500/10 text-green-600 text-[11px] font-bold">
+                            <TrendingUp className="h-3 w-3" /> {t('Trending')}
+                          </span>
+                        )}
+                        {cat.votes24h > 0 && (
+                          <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-bold">
+                            <Zap className="h-3 w-3" /> {t('{n} today', { n: cat.votes24h })}
+                          </span>
+                        )}
+                      </span>
+                    )}
+                  </CategoryTile>
+                </motion.div>
+              ))}
             </div>
 
             {filteredCategories.length === 0 && (

@@ -31,12 +31,16 @@ function PortalBase({ children, lang, accent, className = '' }: PortalBaseProps)
   );
 }
 
-export function PreviewSheet({ title, onClose, children, lang, accent, t }: PortalBaseProps & { title: string; onClose: () => void; t: PreviewT }) {
+export function PreviewSheet({ title, subtitle, discovery = false, onClose, children, lang, accent, t }: PortalBaseProps & { title: string; subtitle?: string; discovery?: boolean; onClose: () => void; t: PreviewT }) {
   return createPortal(
-    <div className="v2-portal flex items-end justify-center bg-[rgb(var(--v2-dark-rgb)/0.45)] p-4 backdrop-blur-sm" data-accent={accent} dir={lang === 'ar' ? 'rtl' : 'ltr'} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section role="dialog" aria-modal="true" aria-label={title} className="max-h-[82dvh] w-full max-w-[560px] overflow-y-auto rounded-[26px] bg-[var(--v2-surface)] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-[var(--v2-ink)] shadow-2xl">
-        <div className="mb-4 flex items-center gap-3">
-          <h2 className="m-0 flex-1 font-display text-xl font-bold">{title}</h2>
+    <div className={`v2-portal flex items-end justify-center ${discovery ? 'v2-sheet-dim backdrop-blur-sm' : 'bg-[rgb(var(--v2-dark-rgb)/0.45)] p-4 backdrop-blur-sm'}`} data-accent={accent} dir={lang === 'ar' ? 'rtl' : 'ltr'} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <section role="dialog" aria-modal="true" aria-label={title} className={discovery ? 'v2-discovery-sheet max-h-[86dvh] w-full max-w-[560px] overflow-y-auto bg-[var(--v2-surface)] text-[var(--v2-ink)]' : 'max-h-[82dvh] w-full max-w-[560px] overflow-y-auto rounded-[26px] bg-[var(--v2-surface)] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-[var(--v2-ink)] shadow-2xl'}>
+        {discovery && <div className="v2-discovery-grab" aria-hidden="true" />}
+        <div className={`${discovery ? 'mb-3' : 'mb-4'} flex items-center gap-3`}>
+          <div className="min-w-0 flex-1">
+            <h2 className="m-0 font-display text-xl font-bold">{title}</h2>
+            {subtitle && <p className="m-0 mt-0.5 text-[12.5px] leading-snug text-[var(--v2-muted)]">{subtitle}</p>}
+          </div>
           <Button autoFocus type="button" onClick={onClose} aria-label={t('Close')} className="grid h-11 w-11 place-items-center rounded-full border border-[var(--v2-line)] bg-[var(--v2-surface)] text-[var(--v2-ink)]"><X className="h-5 w-5" /></Button>
         </div>
         {children}

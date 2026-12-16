@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
   Bell, Camera, Check, ChevronRight, Coins, Home, LayoutGrid, MessageCircle,
-  RotateCcw, Search, Settings2, ShieldCheck, Sparkles, User, Users,
+  RotateCcw, Search, Settings2, ShieldCheck, Sparkles, User, Users, X,
 } from 'lucide-react';
 import { useT } from '@/hooks/useT';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -28,6 +28,7 @@ import {
 import '@/components/home-v2-preview/home-v2-preview.css';
 import { VERSA_CATEGORIES, mapToVersaCategory } from '@/lib/categoryMeta';
 import { categoryLabel } from '@/lib/pollText';
+import CategoryTile from '@/components/category/CategoryTile';
 
 type Accent = 'blue' | 'red';
 type Sheet = 'search' | 'credits' | 'join' | 'categories' | 'ask' | null;
@@ -352,7 +353,22 @@ export default function HomeV2Preview() {
         onPrevious={() => { const index = storyGroups.findIndex(g => g.user_id === openUserStoryId); const previous = index > 0 ? storyGroups[index - 1] : undefined; if (previous) { setOpenUserStoryId(previous.user_id); return true; } return false; }} />
       <EditorialStoryViewer open={Boolean(openEditorialId)} story={editorialStories?.find(s => s.id === openEditorialId) || null} onClose={() => setOpenEditorialId(null)} />
 
-      {sheet === 'categories' && <PreviewSheet title={t('Categories')} onClose={() => setSheet(null)} lang={lang} accent={accent} t={t}><div className="grid grid-cols-2 gap-2">{VERSA_CATEGORIES.map(category => <Button key={category} onClick={() => { setCategoryFilter(category); setActiveTab('for-you'); setSheet(null); window.scrollTo({ top: 0 }); }} className="min-h-12 rounded-xl border border-[var(--v2-line)] p-3 text-sm">{categoryLabel(category, lang)}</Button>)}</div></PreviewSheet>}
+      {sheet === 'categories' && (
+        <PreviewSheet title={t('Explore your world')} subtitle={t('Pick a topic and see what people are choosing.')} discovery onClose={() => setSheet(null)} lang={lang} accent={accent} t={t}>
+          {categoryFilter && (
+            <div className="cat-clear">
+              <span>{t('Showing')} <strong>{categoryLabel(categoryFilter, lang)}</strong></span>
+              <button type="button" className="cat-clear-btn" onClick={() => { setCategoryFilter(null); setSheet(null); window.scrollTo({ top: 0 }); }}><X className="h-3.5 w-3.5" />{t('Clear filter')}</button>
+            </div>
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            {VERSA_CATEGORIES.map(category => (
+              <CategoryTile key={category} category={category} lang={lang} t={t} selected={categoryFilter === category}
+                onSelect={() => { setCategoryFilter(category); setActiveTab('for-you'); setSheet(null); window.scrollTo({ top: 0 }); }} />
+            ))}
+          </div>
+        </PreviewSheet>
+      )}
 
       {sheet === 'search' && (
         <PreviewSheet title={t('Search content')} onClose={() => setSheet(null)} lang={lang} accent={accent} t={t}>
