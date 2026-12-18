@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { deepLinkPath } from './nativeDeepLinks';
 
@@ -16,5 +17,13 @@ describe('links opened in the iPhone app', () => {
     expect(deepLinkPath('https://getversa.app/poll/not-an-id')).toBeNull();
     expect(deepLinkPath('versa://auth-callback#x')).toBeNull();
     expect(deepLinkPath(null)).toBeNull();
+  });
+
+  it('associates the existing iPhone app with only the supported link families', () => {
+    const association = JSON.parse(readFileSync('public/.well-known/apple-app-site-association', 'utf8'));
+    const [detail] = association.applinks.details;
+    expect(association.applinks.details).toHaveLength(1);
+    expect(detail.appIDs).toEqual(['D6P3JKZNXW.com.Versa.app']);
+    expect(detail.components.map((component: { '/': string }) => component['/'])).toEqual(['/poll/*', '/campaign/*']);
   });
 });

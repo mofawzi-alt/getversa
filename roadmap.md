@@ -6,7 +6,7 @@
 - [x] 2. Genuine results on the shared question page, shared result images from Home and the shared result story viewer; links shared from the iPhone app use the public site.
 - [ ] 2b. Known, left as instructed: Classic Home, history and cinematic-result share links still use the page's own address inside the iPhone app.
 - [x] 3a. In-app routing for opened getversa.app question/collection links (deliverable by Capgo; untested on a device).
-- [ ] 3b. Universal Links: site association file needs the Apple Team ID (asked); Associated Domains entitlement needs the native build.
+- [ ] 3b. Universal Links: site association file added for the supplied Apple Team ID and existing app ID, limited to question/collection paths; published JSON content type, native Associated Domains entitlement and physical-device verification still need the coordinated native build and an approved publish.
 - [ ] 4. Meta SDK and acquisition tracking verification (do not reinstall the SDK; Events Manager is founder-only).
 - [ ] 5. Registration and first_vote conversion measurement.
 - [ ] 6. TikTok acquisition tracking.
