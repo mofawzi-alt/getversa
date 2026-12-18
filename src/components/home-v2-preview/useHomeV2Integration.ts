@@ -1,3 +1,5 @@
+import { fetchGenuineCounts } from '@/lib/genuineCounts';
+import { matchesAgeTarget, matchesGenderTarget } from '@/lib/audienceMatch';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -74,8 +76,8 @@ export function useHomeV2Integration(categoryFilter: string | null = null, colle
     if (p.tags?.includes('home-v2-example')) return false;
     const countries = p.target_countries?.length ? p.target_countries : p.target_country && p.target_country !== 'All' ? [p.target_country] : [];
     if (user && countries.length && !countries.some(c => marketCode(c) === market)) return false;
-    if (p.target_gender && p.target_gender !== 'All' && !p.target_gender.split(',').some(v => v.trim().toLowerCase() === profile?.gender?.toLowerCase())) return false;
-    if (p.target_age_range && p.target_age_range !== 'All' && !p.target_age_range.split(',').map(v => v.trim()).includes(profile?.age_range || '')) return false;
+    if (!matchesGenderTarget(p.target_gender, profile?.gender)) return false;
+    if (!matchesAgeTarget(p.target_age_range, profile?.age_range)) return false;
     return true;
   }), [raw, user, profile, market]);
   const ids = useMemo(() => eligible.map(p => p.id), [eligible]);
@@ -89,10 +91,9 @@ export function useHomeV2Integration(categoryFilter: string | null = null, colle
   }, [user?.id, market, day, settings.size, idsKey]);
   const voteIds = useMemo(() => [...new Set([...ids, ...restoreDrop(savedDrop, [], settings.size)])], [idsKey, savedDrop, settings.size]);
   const evidenceQuery = useQuery({ queryKey: ['home-v2-source-counts', idsKey], enabled: ids.length > 0, queryFn: async () => {
-    const { data, error } = await supabase.from('poll_effective_counts').select('poll_id,real_votes_a,real_votes_b').in('poll_id', ids);
+    // Server aggregate of genuine votes: the same totals for guests, members and admins, without exposing vote rows.
     // A missing/unreadable genuine-only source suppresses evidence, not the voting experience.
-    if (error) return [];
-    return data || [];
+    try { return await fetchGenuineCounts(ids); } catch { return []; }
   }});
   const votesQuery = useQuery({ queryKey: ['home-v2-votes', user?.id, voteIds.join(',')], enabled: !authLoading && (!user || voteIds.length > 0), queryFn: async () => {
     if (!user) {

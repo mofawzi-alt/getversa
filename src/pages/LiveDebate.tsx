@@ -1,3 +1,4 @@
+import { fetchGenuineCounts, genuineSplit } from '@/lib/genuineCounts';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -250,12 +251,10 @@ export default function LiveDebate() {
 
     let isCancelled = false;
 
-    supabase.from('votes').select('choice').eq('poll_id', currentPoll.id).then(({ data: votes }) => {
+    fetchGenuineCounts([currentPoll.id]).catch(() => []).then((rows) => {
       if (isCancelled) return;
 
-      const total = votes?.length || 0;
-      const aVotes = votes?.filter(v => v.choice === 'A').length || 0;
-      const percentA = total > 0 ? Math.round((aVotes / total) * 100) : 0;
+      const { totalVotes: total, percentA } = genuineSplit(rows[0]);
 
       setResult({
         choice: currentPollChoice as 'A' | 'B',
@@ -286,10 +285,7 @@ export default function LiveDebate() {
         category: currentPoll?.category || null,
       } as any);
       if (error) throw error;
-      const { data: votes } = await supabase.from('votes').select('choice').eq('poll_id', pollId);
-      const total = votes?.length || 0;
-      const aVotes = votes?.filter(v => v.choice === 'A').length || 0;
-      const percentA = total > 0 ? Math.round((aVotes / total) * 100) : 0;
+      const { totalVotes: total, percentA } = genuineSplit((await fetchGenuineCounts([pollId]).catch(() => []))[0]);
       return { choice, percentA, percentB: 100 - percentA, totalVotes: total };
     },
     onSuccess: (data, variables) => {

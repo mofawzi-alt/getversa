@@ -32,3 +32,7 @@
 
 - Editorial collections are `poll_campaigns.is_editorial` rows whose questions are `campaign_polls` links only; collection actions never set `polls.campaign_id`, delete or deactivate a linked poll, because linked questions belong to Home and Categories.
 - Calendar publishing claims each row atomically (approved → published) before creating its poll; rows with a Cairo `release_time` are published only by the timed run and stay silent unless `notify_on_release`, and the morning run follows `daily_poll_settings.release_hour_cairo`, so retries and overlapping schedules cannot publish or notify twice.
+
+- All-time A/B result totals shown to consumers come from `fetchGenuineCounts` (`get_genuine_poll_counts` server aggregate), never from tallying `votes` rows in the app, because members can read only their own vote rows and starter votes must stay excluded.
+- Question audience targeting on Home V2 and collections goes through `src/lib/audienceMatch.ts` ("all" in any case = everyone; age ranges match by overlap), so free-form ranges reach the members inside them and nobody else.
+- Calendar rows may carry an optional `collection_id`; the release job links the published question via `collectionLinkRow` only to an editorial collection, and a failed link never undoes publication.

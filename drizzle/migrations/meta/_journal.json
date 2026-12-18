@@ -71,6 +71,13 @@
       "when": 1797634152700,
       "tag": "0009_restrict_poll_cycles_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797634376588,
+      "tag": "0010_ramadan_package_a_genuine_counts_visitors_collection_assignment",
+      "breakpoints": true
     }
   ]
 }

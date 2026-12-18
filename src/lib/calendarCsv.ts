@@ -18,6 +18,8 @@ export interface CalendarCsvRow {
   target_country?: string;
   target_age_range?: string;
   target_gender?: string;
+  /** Optional editorial collection (its title or ID). The question is linked to it once published. */
+  collection?: string;
 }
 
 export const CSV_HEADERS = [
@@ -38,7 +40,20 @@ export const CSV_HEADERS = [
   'target_age_range',
   'target_gender',
   'release_time',
+  'collection',
 ];
+
+export interface CollectionOption { id: string; name: string; name_ar?: string | null }
+
+/** Collection title or ID -> its ID; empty -> null; no single match -> undefined. */
+export function resolveCollection(value: string | null | undefined, collections: CollectionOption[]): string | null | undefined {
+  const text = (value ?? '').trim();
+  if (!text) return null;
+  const key = text.toLowerCase().replace(/\s+/g, ' ');
+  const norm = (s: string | null | undefined) => (s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const matches = collections.filter(c => c.id.toLowerCase() === key || norm(c.name) === key || (c.name_ar && norm(c.name_ar) === key));
+  return matches.length === 1 ? matches[0].id : undefined;
+}
 
 /** "9:05" / "09:05" / "09:05:00" -> "09:05"; empty -> null; invalid -> undefined. */
 export function normalizeReleaseTime(value: string | null | undefined): string | null | undefined {
@@ -52,8 +67,8 @@ export function normalizeReleaseTime(value: string | null | undefined): string |
 
 export const CSV_TEMPLATE = [
   CSV_HEADERS.join(','),
-  '2026-04-21,Money,Do you trust mobile wallets as much as cash?,Yes — fully,No — cash is safer,,,,,Instapay fee launch sparked debate,Instapay news,,,Egypt,,,',
-  '2026-04-22,Food,Have you switched to a cheaper food brand?,Yes — I changed brands,No — I kept my usual,,,,,Food inflation is the daily pain point,CAPMAS data,,,Egypt,,,21:00',
+  '2026-04-21,Money,Do you trust mobile wallets as much as cash?,Yes — fully,No — cash is safer,,,,,Instapay fee launch sparked debate,Instapay news,,,Egypt,,,,',
+  '2026-04-22,Food,Have you switched to a cheaper food brand?,Yes — I changed brands,No — I kept my usual,,,,,Food inflation is the daily pain point,CAPMAS data,,,Egypt,,,21:00,',
 
 ].join('\n');
 
@@ -158,6 +173,7 @@ export function parseCalendarCsv(text: string): { rows: CalendarCsvRow[]; errors
       target_country: get('target_country') || 'Egypt',
       target_age_range: get('target_age_range') || undefined,
       target_gender: get('target_gender') || undefined,
+      ...(get('collection') ? { collection: get('collection') } : {}),
     });
   }
 

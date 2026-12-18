@@ -10,7 +10,7 @@ import { authorizePublishRequest } from "../_shared/publish-auth.ts";
 // 2) If zero approved rows for today → no-op (queue logic naturally pulls random unvoted polls)
 // 3) Sends admin notifications + triggers the daily batch push
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import { batchKey, cairoNow, isDue, normalizeReleaseTime, shiftDate, type ReleaseMode } from "../_shared/calendar-release.ts";
+import { batchKey, cairoNow, collectionLinkRow, isDue, normalizeReleaseTime, shiftDate, type ReleaseMode } from "../_shared/calendar-release.ts";
 
 /* ── Auto-hook subtitle generator ── */
 const HOOK_POOLS: Record<string, string[]> = {
@@ -142,6 +142,7 @@ Deno.serve(async (req) => {
     const notifyBatches = new Map<string, { release_date: string; release_time: string }>();
 
     let publishedCount = 0;
+    let linkFailures = 0;
 
     if (approved && approved.length > 0) {
       for (const row of approved) {
@@ -221,6 +222,16 @@ Deno.serve(async (req) => {
           .update({ published_poll_id: poll.id })
           .eq("id", row.id);
         publishedCount++;
+        // Optional editorial collection: link the new question (never ownership). A failed
+        // link is reported but never undoes the publication.
+        if (row.collection_id) {
+          const { data: collection } = await supabase.from("poll_campaigns").select("id, is_editorial").eq("id", row.collection_id).maybeSingle();
+          const link = collectionLinkRow(row, poll.id, collection);
+          if (link) {
+            const { error: linkErr } = await supabase.from("campaign_polls").upsert(link, { onConflict: "campaign_id,poll_id", ignoreDuplicates: true });
+            if (linkErr) { console.error("Failed to link row to collection", row.id, linkErr); linkFailures++; }
+          } else linkFailures++;
+        }
         if (mode === "timed" && row.notify_on_release === true) {
           notifyBatches.set(batchKey(row), { release_date: row.release_date, release_time: normalizeReleaseTime(row.release_time)! });
         }
@@ -264,7 +275,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    return new Response(JSON.stringify({ ok: true, mode, published: publishedCount, date: mode === "timed" ? now.date : today }), {
+    return new Response(JSON.stringify({ ok: true, mode, published: publishedCount, link_failures: linkFailures, date: mode === "timed" ? now.date : today }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e: any) {

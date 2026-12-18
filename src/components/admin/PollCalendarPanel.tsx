@@ -13,7 +13,7 @@ import {
   Upload, Download, Sparkles, Check, Trash2, Pencil, Calendar as CalIcon, Camera, Bell,
   Loader2, ChevronLeft, ChevronRight, Image as ImageIcon, AlertTriangle,
 } from 'lucide-react';
-import { downloadCsvTemplate, parseCalendarCsv } from '@/lib/calendarCsv';
+import { downloadCsvTemplate, parseCalendarCsv, resolveCollection, type CollectionOption } from '@/lib/calendarCsv';
 
 type Status = 'draft' | 'image_pending' | 'approved' | 'published' | 'skipped';
 
@@ -23,6 +23,7 @@ interface CalendarRow {
   release_time: string | null;
   notify_on_release: boolean;
   skip_bulk_ai: boolean;
+  collection_id: string | null;
   category: string | null;
   question: string;
   option_a: string;
@@ -98,6 +99,16 @@ export default function PollCalendarPanel() {
     },
   });
 
+  // VERSA editorial collections a Calendar row can be assigned to (linked after publishing).
+  const { data: collections = [] } = useQuery({
+    queryKey: ['calendar-editorial-collections'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('poll_campaigns').select('id, name, name_ar').eq('is_editorial', true).order('created_at', { ascending: false });
+      if (error) throw error;
+      return (data || []) as CollectionOption[];
+    },
+  });
+
   const { data: rows = [], isLoading } = useQuery({
     queryKey: ['poll-calendar', ymd(monthStart), ymd(monthEnd)],
     queryFn: async () => {
@@ -125,6 +136,10 @@ export default function PollCalendarPanel() {
       const { rows: parsed, errors } = parseCalendarCsv(text);
       if (errors.length) throw new Error(errors.join(' • '));
       if (!parsed.length) throw new Error('No rows found');
+
+      // Optional collection column: every named collection must be one existing editorial collection.
+      const unknown = Array.from(new Set(parsed.filter((p) => resolveCollection(p.collection, collections) === undefined).map((p) => p.collection)));
+      if (unknown.length) throw new Error(`Unknown editorial collection: ${unknown.join(', ')}. Create it in Campaigns first, or use its exact title.`);
 
       const normalize = (s: string) =>
         (s || '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -162,7 +177,7 @@ export default function PollCalendarPanel() {
           batchSeen.add(key);
           return true;
         })
-        .map((p) => ({ ...p, status: 'draft', created_by: user!.id }));
+        .map(({ collection, ...p }) => ({ ...p, collection_id: resolveCollection(collection, collections) ?? null, status: 'draft', created_by: user!.id }));
 
       if (inserts.length) {
         const { error } = await supabase.from('poll_calendar').insert(inserts);
@@ -487,6 +502,7 @@ export default function PollCalendarPanel() {
                 <Badge variant="outline" className="text-[10px] font-mono">{r.release_time ? `${r.release_time.slice(0, 5)} Cairo` : 'Morning'}</Badge>
                 {r.notify_on_release && <Badge variant="outline" className="text-[10px] gap-1"><Bell className="h-3 w-3" />Push</Badge>}
                 {r.skip_bulk_ai && <Badge variant="outline" className="text-[10px] gap-1"><Camera className="h-3 w-3" />Authentic photo</Badge>}
+                {r.collection_id && <Badge variant="outline" className="text-[10px]">{collections.find(c => c.id === r.collection_id)?.name || 'Collection'}</Badge>}
                 {r.category && <Badge variant="outline" className="text-[10px]">{r.category}</Badge>}
                 <Badge className={`text-[10px] ${STATUS_STYLES[r.status]}`}>{r.status}</Badge>
               </div>
@@ -557,6 +573,7 @@ export default function PollCalendarPanel() {
                   setEditingRow(null);
                 }}
                 onAcceptAi={(opt) => acceptAiImage(fresh, opt)}
+                collections={collections}
                 onGen={(opt) => generateImage(fresh, opt)}
                 generating={generatingId === fresh.id}
               />
@@ -569,9 +586,10 @@ export default function PollCalendarPanel() {
 }
 
 function EditForm({
-  row, onSave, onAcceptAi, onGen, generating,
+  row, onSave, onAcceptAi, onGen, generating, collections,
 }: {
   row: CalendarRow;
+  collections: CollectionOption[];
   onSave: (patch: Partial<CalendarRow>) => void;
   onAcceptAi: (opt: 'A' | 'B') => void;
   onGen: (opt: 'A' | 'B' | 'both') => void;
@@ -623,6 +641,15 @@ function EditForm({
               onChange={(e) => setForm({ ...form, skip_bulk_ai: e.target.checked })} />
             <span>Authentic photo needed (skip Bulk AI images)</span>
           </label>
+        </div>
+        <div className="col-span-2">
+          <Label htmlFor="row-collection">Editorial collection (optional)</Label>
+          <select id="row-collection" className="mt-1 h-9 w-full rounded-md border bg-background px-2 text-sm" value={form.collection_id || ''}
+            onChange={(e) => setForm({ ...form, collection_id: e.target.value || null })}>
+            <option value="">None</option>
+            {collections.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+          <p className="text-[11px] text-muted-foreground mt-1">The question is added to this collection automatically once it is published. It still appears on Home and in its category.</p>
         </div>
       </div>
       <div>

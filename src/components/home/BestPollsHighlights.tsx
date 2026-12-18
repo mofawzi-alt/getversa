@@ -1,3 +1,4 @@
+import { fetchGenuineCounts } from '@/lib/genuineCounts';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -68,20 +69,10 @@ export default function BestPollsHighlights() {
       }
 
       const pollIds = polls.map(p => p.id);
-      const { data: votes } = await supabase
-        .from('votes')
-        .select('poll_id, choice')
-        .in('poll_id', pollIds);
-
-      // Count votes per poll and per choice
+      // Genuine totals from the server aggregate (members cannot read other people's vote rows).
       const voteCounts: Record<string, { total: number; a: number; b: number }> = {};
-      (votes || []).forEach(v => {
-        if (!voteCounts[v.poll_id]) {
-          voteCounts[v.poll_id] = { total: 0, a: 0, b: 0 };
-        }
-        voteCounts[v.poll_id].total++;
-        if (v.choice === 'A') voteCounts[v.poll_id].a++;
-        else voteCounts[v.poll_id].b++;
+      (await fetchGenuineCounts(pollIds).catch(() => [])).forEach(r => {
+        voteCounts[r.poll_id] = { total: r.real_votes_a + r.real_votes_b, a: r.real_votes_a, b: r.real_votes_b };
       });
 
       const pollsWithVotes = polls.map(p => ({

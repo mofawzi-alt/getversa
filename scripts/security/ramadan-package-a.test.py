@@ -20,6 +20,10 @@ P_LINKED = '20000000-0000-0000-0000-000000000001'
 P_BOTH = '20000000-0000-0000-0000-000000000002'
 P_OUTSIDE = '20000000-0000-0000-0000-000000000003'
 ROW = '30000000-0000-0000-0000-000000000001'
+FOCUS = '10000000-0000-0000-0000-000000000003'
+TEMP = '10000000-0000-0000-0000-000000000004'
+P_INACTIVE = '20000000-0000-0000-0000-000000000004'
+P_FOCUS = '20000000-0000-0000-0000-000000000005'
 CLAIM = f"UPDATE public.poll_calendar SET status='published', published_at=now() WHERE id='{ROW}' AND status='approved' RETURNING id"
 
 
@@ -89,6 +93,20 @@ class RamadanPackageA(unittest.TestCase):
         sql((ROOT / 'drizzle/migrations/0008_ramadan_package_a_editorial_collections_timed_releases.sql').read_text())
         # Mirror the live grants so role tests are meaningful.
         sql("GRANT SELECT, UPDATE ON public.poll_calendar TO service_role;")
+        # Final Package A corrections: mirror the live vote and campaign access rules, then apply the migration.
+        sql(f"""
+        ALTER TABLE public.poll_campaigns ADD COLUMN campaign_type text NOT NULL DEFAULT 'standard', ADD COLUMN release_at timestamptz, ADD COLUMN expires_at timestamptz;
+        GRANT SELECT ON public.votes, public.polls, public.poll_campaigns TO anon, authenticated;
+        ALTER TABLE public.votes ENABLE ROW LEVEL SECURITY;
+        CREATE POLICY "Users view own votes" ON public.votes FOR SELECT TO authenticated USING (auth.uid() = user_id OR public.has_role(auth.uid(), 'admin'));
+        ALTER TABLE public.poll_campaigns ENABLE ROW LEVEL SECURITY;
+        CREATE POLICY "Authenticated can view active campaigns" ON public.poll_campaigns FOR SELECT TO authenticated USING (is_active = true);
+        INSERT INTO public.poll_campaigns(id, name, is_active, campaign_type) VALUES ('{FOCUS}', 'Focus group', true, 'focus_group');
+        INSERT INTO public.polls(id, question, option_a, option_b, is_active, campaign_id) VALUES
+          ('{P_INACTIVE}', 'Retired', 'A', 'B', false, NULL), ('{P_FOCUS}', 'Private panel', 'A', 'B', true, '{FOCUS}');
+        INSERT INTO public.votes(poll_id, user_id, choice) VALUES ('{P_INACTIVE}', '{MEMBER}', 'A'), ('{P_FOCUS}', '{MEMBER}', 'B');
+        """)
+        sql((ROOT / 'drizzle/migrations/0010_ramadan_package_a_genuine_counts_visitors_collection_assignment.sql').read_text())
 
     @classmethod
     def tearDownClass(cls):
@@ -96,7 +114,7 @@ class RamadanPackageA(unittest.TestCase):
 
     def test_1_existing_rows_keep_their_behaviour(self):
         self.assertEqual(sql(f"SELECT release_time IS NULL, notify_on_release, skip_bulk_ai, release_notified_at IS NULL, status FROM public.poll_calendar WHERE id='{ROW}'"), 't|f|f|t|approved')
-        self.assertEqual(sql("SELECT is_editorial, name_ar IS NULL FROM public.poll_campaigns ORDER BY id"), 'f|t\nf|t')
+        self.assertEqual(sql("SELECT is_editorial, name_ar IS NULL FROM public.poll_campaigns ORDER BY id"), 'f|t\nf|t\nf|t')
 
     def test_2_guests_and_ordinary_members_cannot_read_collection_reports(self):
         for fn in ('get_collection_question_results', 'get_collection_demographics'):
@@ -141,6 +159,38 @@ class RamadanPackageA(unittest.TestCase):
         claim = "UPDATE public.poll_calendar SET release_notified_at=now() WHERE release_date='2027-02-10' AND release_time='21:00:00' AND status='published' AND notify_on_release AND release_notified_at IS NULL RETURNING id;"
         self.assertEqual(sql(claim), ROW)
         self.assertEqual(sql(claim), '')
+
+    def test_9a_members_and_visitors_see_the_same_genuine_totals_as_admins(self):
+        call = f"SELECT poll_id, real_votes_a, real_votes_b FROM public.get_genuine_poll_counts(ARRAY['{P_LINKED}','{P_OUTSIDE}']::uuid[]) ORDER BY real_votes_a DESC"
+        expected = f"{P_LINKED}|10|5\n{P_OUTSIDE}|1|0"  # 500+500 starter votes are never counted
+        for role, uid in (('authenticated', ADMIN), ('authenticated', MEMBER), ('anon', '')):
+            self.assertEqual(sql(call, role=role, uid=uid), expected, role)
+        # The vote table itself stays closed: a member still reads only their own rows, a visitor none.
+        self.assertEqual(sql(f"SELECT count(*) FROM public.votes WHERE poll_id = '{P_LINKED}'", role='authenticated', uid=MEMBER), '0')
+        self.assertEqual(sql("SELECT count(*) FROM public.votes", role='authenticated', uid=MEMBER), '3')
+        sql("SELECT count(*) FROM public.votes", role='anon', uid='')
+        self.assertEqual(sql("SELECT count(*) FROM public.votes", role='anon', uid=''), '0')
+
+    def test_9b_totals_follow_question_visibility(self):
+        call = f"SELECT count(*) FROM public.get_genuine_poll_counts(ARRAY['{P_INACTIVE}','{P_FOCUS}']::uuid[])"
+        self.assertEqual(sql(call, role='authenticated', uid=MEMBER), '0')
+        self.assertEqual(sql(call, role='anon', uid=''), '0')
+        self.assertEqual(sql(call, role='authenticated', uid=ADMIN), '2')
+
+    def test_9c_visitors_read_only_open_editorial_collections(self):
+        ids = "SELECT string_agg(id::text, ',' ORDER BY id) FROM public.poll_campaigns"
+        self.assertEqual(sql(ids, role='anon', uid=''), '')
+        sql(f"UPDATE public.poll_campaigns SET is_editorial = true WHERE id = '{CAMPAIGN}'")
+        self.assertEqual(sql(ids, role='anon', uid=''), CAMPAIGN)
+        for change in ("expires_at = now() - interval '1 hour'", "expires_at = NULL, release_at = now() + interval '1 day'", "release_at = NULL, is_active = false"):
+            sql(f"UPDATE public.poll_campaigns SET {change} WHERE id = '{CAMPAIGN}'")
+            self.assertEqual(sql(ids, role='anon', uid=''), '', change)
+        sql(f"UPDATE public.poll_campaigns SET is_active = true WHERE id = '{CAMPAIGN}'")
+
+    def test_9d_calendar_collection_is_optional_and_survives_collection_removal(self):
+        self.assertEqual(sql(f"SELECT collection_id IS NULL FROM public.poll_calendar WHERE id = '{ROW}'"), 't')
+        sql(f"INSERT INTO public.poll_campaigns(id, name) VALUES ('{TEMP}', 'Temp'); UPDATE public.poll_calendar SET collection_id = '{TEMP}' WHERE id = '{ROW}'; DELETE FROM public.poll_campaigns WHERE id = '{TEMP}';")
+        self.assertEqual(sql(f"SELECT collection_id IS NULL, question FROM public.poll_calendar WHERE id = '{ROW}'"), 't|Existing row')
 
     def test_8_migration_can_be_applied_again(self):
         sql((ROOT / 'drizzle/migrations/0008_ramadan_package_a_editorial_collections_timed_releases.sql').read_text())

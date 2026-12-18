@@ -1,3 +1,4 @@
+import { fetchGenuineCounts, genuineSplit } from '@/lib/genuineCounts';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -270,10 +271,7 @@ function SectionSwipeView({
     mutationFn: async ({ pollId, choice }: { pollId: string; choice: 'A' | 'B' }) => {
       if (!userId) throw new Error('Not authenticated');
       await supabase.from('votes').insert({ poll_id: pollId, user_id: userId, choice, voter_country: profile?.country || null } as any);
-      const { data: votes } = await supabase.from('votes').select('choice').eq('poll_id', pollId);
-      const total = votes?.length || 0;
-      const aVotes = votes?.filter(v => v.choice === 'A').length || 0;
-      const pctA = total > 0 ? Math.round((aVotes / total) * 100) : 50;
+      const { totalVotes: total, percentA: pctA } = genuineSplit((await fetchGenuineCounts([pollId]).catch(() => []))[0], 50);
       return { choice, percentA: pctA, percentB: 100 - pctA, totalVotes: total };
     },
     onSuccess: (data) => {

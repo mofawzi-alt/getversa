@@ -1,5 +1,13 @@
 # Consumer Experience 2.0 Preview
 
+## Ramadan 2027 — Package A final checkpoint (awaiting owner approval)
+- [x] Genuine aggregate totals for members and visitors on Home, collection, Live Debate, seasonal hub and Best Polls; vote rows stay private.
+- [x] Missing questions explained (age targeting 16-30 / 16-35 vs a 45-54 account); audience matching corrected for "all" casing and ranged ages on Home V2 and collections.
+- [x] Visitor access to open editorial collections; optional collection on Calendar rows and CSV with automatic linking on publication.
+- [ ] Not yet verified with real data: a real collection opened signed out, a real Calendar row publishing into a collection, the Calendar collection field on the admin screen.
+- [ ] Owner decision: same-vote-only issue remains on time-windowed and demographic tallies (weekly top results, trending, category stories, gender teasers) and classic Home audience matching.
+- [ ] Package B not started; waits for Package A approval.
+
 ## Selected security findings — December 9
 - [x] Restrict poll boost records to admins and trusted services; four isolated role tests passed, live policy confirmed, selected finding marked fixed.
 - [x] Selected follows, theme catalog and daily configuration findings reviewed as intentionally shared data and ignored with feature-specific explanations; no feature changes.

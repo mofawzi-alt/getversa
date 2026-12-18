@@ -1737,6 +1737,7 @@ export type Database = {
           approved_at: string | null
           approved_by: string | null
           category: string | null
+          collection_id: string | null
           created_at: string
           created_by: string
           cultural_context: string | null
@@ -1774,6 +1775,7 @@ export type Database = {
           approved_at?: string | null
           approved_by?: string | null
           category?: string | null
+          collection_id?: string | null
           created_at?: string
           created_by: string
           cultural_context?: string | null
@@ -1810,6 +1812,7 @@ export type Database = {
           approved_at?: string | null
           approved_by?: string | null
           category?: string | null
+          collection_id?: string | null
           created_at?: string
           created_by?: string
           cultural_context?: string | null
@@ -1840,7 +1843,15 @@ export type Database = {
           updated_at?: string
           why_viral?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "poll_calendar_collection_id_fkey"
+            columns: ["collection_id"]
+            isOneToOne: false
+            referencedRelation: "poll_campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       poll_campaigns: {
         Row: {
@@ -3982,6 +3993,14 @@ export type Database = {
           recent_score: number
           trend: string
           trend_change: number
+        }[]
+      }
+      get_genuine_poll_counts: {
+        Args: { p_poll_ids: string[] }
+        Returns: {
+          poll_id: string
+          real_votes_a: number
+          real_votes_b: number
         }[]
       }
       get_insight_profile: {

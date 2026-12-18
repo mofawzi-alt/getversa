@@ -59,3 +59,17 @@ export function nextHourWindow(now: CairoNow): { date: string; from: string; to:
   const hh = String(next).padStart(2, "0");
   return { date: next === 0 ? shiftDate(now.date, 1) : now.date, from: `${hh}:00:00`, to: `${hh}:59:59` };
 }
+
+/**
+ * The link row that adds a newly published question to its chosen editorial collection.
+ * Null when the row names no collection or the collection is not a VERSA editorial one,
+ * so a Calendar row can never attach a question to a commercial campaign.
+ */
+export function collectionLinkRow(
+  row: { collection_id?: string | null; question: string },
+  pollId: string,
+  collection: { id: string; is_editorial?: boolean | null } | null | undefined,
+): { campaign_id: string; poll_id: string; entity_name: string } | null {
+  if (!row.collection_id || !collection || collection.id !== row.collection_id || collection.is_editorial !== true) return null;
+  return { campaign_id: collection.id, poll_id: pollId, entity_name: row.question };
+}
