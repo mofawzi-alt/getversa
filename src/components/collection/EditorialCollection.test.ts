@@ -19,7 +19,7 @@ describe('Editorial collection', () => {
   });
 
   it('exports neutral editorial results without commercial win/loss wording', () => {
-    const csv = buildCollectionCsv('Ramadan. Egypt decides.', '', '', [
+    const csv = buildCollectionCsv('رمضان برأيك · Egypt decides.', '', '', [
       { poll_id: 'p1', question: 'Konafa or basbousa?', question_ar: null, option_a: 'Konafa', option_b: 'Basbousa', category: 'Food', released_at: '2027-02-10T19:00:00Z', is_active: true, votes_a: 30, votes_b: 10, total_votes: 40, percent_a: 75, percent_b: 25 },
     ], [
       { poll_id: null, segment_type: 'gender', segment_value: 'female', votes_a: 0, votes_b: 0, voters: 22 },

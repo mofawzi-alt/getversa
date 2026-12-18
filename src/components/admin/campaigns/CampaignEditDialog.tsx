@@ -123,8 +123,8 @@ export default function CampaignEditDialog({ campaignId }: Props) {
             </label>
             {form.is_editorial ? (
               <div>
-                <Label className="text-xs">Arabic title</Label>
-                <Input dir="rtl" value={form.name_ar} onChange={(e) => setForm({ ...form, name_ar: e.target.value })} placeholder="رمضان برأيك" />
+                <Label className="text-xs">Arabic title (optional — leave empty to show the main title in both languages)</Label>
+                <Input dir="rtl" value={form.name_ar} onChange={(e) => setForm({ ...form, name_ar: e.target.value })} placeholder="" />
               </div>
             ) : (
               <div>

@@ -78,11 +78,10 @@ export default function EditorialCollection({ campaign }: { campaign: EditorialC
           </header>
         </div>
 
-        <section data-testid="collection-intro" className="mx-3 mt-2 flex items-center gap-3 rounded-2xl px-3.5 py-3 text-start text-white"
-          style={{ background: 'linear-gradient(115deg, #10162b 0%, #1b2447 55%, #3a2a4f 100%)' }}>
+        <section data-testid="collection-intro" className="mx-3 mt-2 flex items-center gap-3 rounded-2xl bg-[var(--v2-ink)] px-3.5 py-3 text-start text-white">
           {campaign.brand_logo_url
             ? <img src={campaign.brand_logo_url} alt="" className="h-12 w-12 flex-none rounded-xl object-cover ring-1 ring-white/20" />
-            : <span className="grid h-12 w-12 flex-none place-items-center rounded-xl bg-white/10 text-[#f0cf8e]">{ramadan ? <Moon className="h-6 w-6" /> : <Sparkles className="h-6 w-6" />}</span>}
+            : <span className="grid h-12 w-12 flex-none place-items-center rounded-xl bg-white/10 text-white">{ramadan ? <Moon className="h-6 w-6" /> : <Sparkles className="h-6 w-6" />}</span>}
           <div className="min-w-0 flex-1">
             <p className="m-0 font-display text-[19px] font-bold leading-tight">{title}</p>
             {blurb && <p className="mb-0 mt-1 text-[12px] leading-snug text-white/80">{blurb}</p>}

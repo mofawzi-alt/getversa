@@ -1,3 +1,4 @@
+import { RAMADAN_IDENTITY } from '@/lib/ramadanIdentity';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
@@ -50,14 +51,14 @@ export default function BrandCampaignBuilder() {
   };
 
   const createEditorialCollection = async () => {
-    const name = prompt('Title of the new VERSA editorial collection (English):', 'Ramadan. Egypt decides.');
+    const name = prompt('Title of the new VERSA editorial collection (shown in both languages):', RAMADAN_IDENTITY);
     if (!name?.trim() || !user) return;
     // Created paused, with the launch push switched off; an admin activates it deliberately.
     const { error } = await supabase.from('poll_campaigns').insert({
       name: name.trim(), created_by: user.id, is_editorial: true, is_active: false, launch_notification_sent: true, visibility_mode: 'mixed',
     });
     if (error) return toast.error(error.message);
-    toast.success('Collection created (paused). Edit it to add the Arabic title, artwork and dates.');
+    toast.success('Collection created (paused). Edit it to add artwork and dates.');
     refetchCampaigns();
   };
 
