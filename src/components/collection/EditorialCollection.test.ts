@@ -1,3 +1,4 @@
+import { RAMADAN_IDENTITY, bidiSafeTitle } from '@/lib/ramadanIdentity';
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
 import { collectionIsOpen } from './EditorialCollection';
@@ -30,5 +31,11 @@ describe('Editorial collection', () => {
     expect(csv).toContain('"Konafa or basbousa?","gender","female","Konafa",18,"Basbousa",4,22');
     expect(csv).not.toMatch(/win|loss|rank|brand/i);
     expect(csv).toContain('Not representative of the Egyptian population');
+  });
+
+  it('keeps the approved identity line intact and its full stop attached in Arabic layout', () => {
+    expect(RAMADAN_IDENTITY).toBe('رمضان برأيك · Egypt decides.');
+    expect(bidiSafeTitle(RAMADAN_IDENTITY)).toBe('رمضان برأيك · Egypt decides.\u200E');
+    expect(bidiSafeTitle('رمضان برأيك')).toBe('رمضان برأيك');
   });
 });

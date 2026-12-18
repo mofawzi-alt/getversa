@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useActiveBrandCampaigns } from '@/hooks/useActiveBrandCampaign';
 import { Sparkles, ArrowRight, Moon } from 'lucide-react';
 import { useT } from '@/hooks/useT';
+import { bidiSafeTitle } from '@/lib/ramadanIdentity';
 
 const AUTO_ROTATE_MS = 5000;
 const SWIPE_THRESHOLD = 40;
@@ -92,7 +93,7 @@ export default function BrandPackBanner({ className = 'mb-3' }: { className?: st
             )}
             <span className="min-w-0 flex-1">
               <span className="block text-[10px] font-extrabold uppercase tracking-wider text-white/70">{t('VERSA Collection')}</span>
-              <span className="block truncate font-display text-[15px] font-bold leading-tight">{lang === 'ar' && campaign.name_ar ? campaign.name_ar : campaign.name}</span>
+              <span className="block truncate font-display text-[15px] font-bold leading-tight">{bidiSafeTitle(lang === 'ar' && campaign.name_ar ? campaign.name_ar : campaign.name)}</span>
               <span className="block truncate text-[11px] text-white/75">
                 {(lang === 'ar' && campaign.description_ar ? campaign.description_ar : campaign.description)
                   || (campaign.unvoted_polls > 0 ? t('New questions are waiting for you') : t('See the results and new questions'))}

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Moon, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { useT } from '@/hooks/useT';
+import { bidiSafeTitle } from '@/lib/ramadanIdentity';
 import { useAuth } from '@/contexts/AuthContext';
 import Button from '@/components/home-v2-preview/PreviewButton';
 import PreviewCard from '@/components/home-v2-preview/PreviewCard';
@@ -39,7 +40,7 @@ export default function EditorialCollection({ campaign }: { campaign: EditorialC
   const [revealed, setRevealed] = useState<Set<string>>(new Set());
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
   const [immersive, setImmersive] = useState<string | null>(null);
-  const title = lang === 'ar' && campaign.name_ar ? campaign.name_ar : campaign.name;
+  const title = bidiSafeTitle(lang === 'ar' && campaign.name_ar ? campaign.name_ar : campaign.name);
   const blurb = lang === 'ar' && campaign.description_ar ? campaign.description_ar : campaign.description;
   const polls = useMemo(() => collectionPolls.filter(p => !skipped.has(p.id)), [collectionPolls, skipped]);
 
