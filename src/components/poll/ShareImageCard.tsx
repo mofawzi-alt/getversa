@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { useT } from '@/hooks/useT';
+import { shareOrigin } from '@/lib/sharePreview';
 
 interface ShareImageCardProps {
   pollId: string;
@@ -32,7 +33,7 @@ export default function ShareImageCard({
   const { profile } = useAuth();
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  const shareBaseUrl = window.location.origin;
+  const shareBaseUrl = shareOrigin();
   const sharerName = profile?.username?.trim();
   const shareParams = new URLSearchParams({ c: choice });
   if (sharerName) {

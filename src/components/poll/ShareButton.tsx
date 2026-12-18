@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { toast } from 'sonner';
 import { useT } from '@/hooks/useT';
+import { shareOrigin } from '@/lib/sharePreview';
 
 interface ShareButtonProps {
   pollId: string;
@@ -34,7 +35,7 @@ const ShareButton = forwardRef<HTMLButtonElement, ShareButtonProps>(function Sha
   const { t } = useT();
   const [copied, setCopied] = useState(false);
 
-  const baseUrl = window.location.origin;
+  const baseUrl = shareOrigin();
   const pollUrl = `${baseUrl}/poll/${pollId}`;
   
   const shareText = showResults && percentA !== undefined && percentB !== undefined

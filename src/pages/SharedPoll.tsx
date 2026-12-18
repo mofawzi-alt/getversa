@@ -12,6 +12,7 @@ import { lovable } from '@/integrations/lovable/index';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { pollText } from '@/lib/pollText';
 import { useT } from '@/hooks/useT';
+import SharePreviewHead from '@/components/poll/SharePreviewHead';
 
 
 interface Poll {
@@ -30,6 +31,16 @@ interface Poll {
 type Phase = 'vote' | 'results' | 'friend-reveal' | 'signup' | 'continue';
 
 export default function SharedPoll() {
+  const { id } = useParams<{ id: string }>();
+  return (
+    <>
+      <SharePreviewHead pollId={id} />
+      <SharedPollPage />
+    </>
+  );
+}
+
+function SharedPollPage() {
   const { t } = useT();
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();

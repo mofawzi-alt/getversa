@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import SharePollToFriendSheet from '@/components/messages/SharePollToFriendSheet';
 import { useAuth } from '@/contexts/AuthContext';
 import { useT } from '@/hooks/useT';
+import { shareOrigin } from '@/lib/sharePreview';
 
 interface PostVoteSharePromptProps {
   pollId: string;
@@ -29,7 +30,7 @@ export default function PostVoteSharePrompt({
   const [shareSheetOpen, setShareSheetOpen] = useState(false);
   const userPick = userChoice === 'A' ? optionA : optionB;
   const userPercent = userChoice === 'A' ? percentA : percentB;
-  const pollUrl = `${window.location.origin}/poll/${pollId}`;
+  const pollUrl = `${shareOrigin()}/poll/${pollId}`;
 
   const shareText = `I picked ${userPick} (${userPercent}% agree) 👀\n\n"${pollQuestion}"\n\nWhat would you choose?`;
 

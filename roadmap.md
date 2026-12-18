@@ -1,16 +1,19 @@
 # Consumer Experience 2.0 Preview
 
 ## Ramadan 2027 — Package B (owner approved start 18 Dec 2026; stop at validation checkpoint, no publish/Capgo/App Store without approval)
-- [ ] 1. Question-specific social sharing previews (first priority; previews tested by 10 Jan 2027).
-- [ ] 2. Genuine results on shared question page (done in pass A.2) and on shared result images.
-- [ ] 3. iOS Universal Links and question routing (needs native build + Apple Developer details from owner).
+- [x] 1a. Question-specific preview tags on the shared question page (title, no-results description, own photo at share size, Ramadan line for collection questions); verified in preview.
+- [ ] 1b. Previews in WhatsApp/iMessage: these readers only see the site's general preview on the current app setup; needs owner decision (server-rendering upgrade) — asked. Real-device preview test after a publish, by 10 Jan 2027.
+- [x] 2. Genuine results on the shared question page, shared result images from Home and the shared result story viewer; links shared from the iPhone app use the public site.
+- [ ] 2b. Known, left as instructed: Classic Home, history and cinematic-result share links still use the page's own address inside the iPhone app.
+- [x] 3a. In-app routing for opened getversa.app question/collection links (deliverable by Capgo; untested on a device).
+- [ ] 3b. Universal Links: site association file needs the Apple Team ID (asked); Associated Domains entitlement needs the native build.
 - [ ] 4. Meta SDK and acquisition tracking verification (do not reinstall the SDK; Events Manager is founder-only).
 - [ ] 5. Registration and first_vote conversion measurement.
 - [ ] 6. TikTok acquisition tracking.
 - [ ] 7. Prepare one coordinated native iOS App Store build; separate Capgo-deliverable changes from native ones.
 - [ ] Ramadan sharing assets use "رمضان برأيك · Egypt decides."; ordinary VERSA branding elsewhere.
 - [ ] Record remaining result inconsistencies for final launch validation: history, profile, taste screens, search, duels, predictions, classic Home's own cards, unused hot-topics strip.
-- [ ] Gender teasers: open question to owner (fix with minimum group of 10, or leave); not touched until answered.
+- [x] Gender teasers: owner decided 18 Dec 2026 to leave them unchanged for now; do not touch.
 
 ## Ramadan 2027 — Package A (approved as implementation checkpoint 18 Dec 2026; frontend deployment not authorized)
 - [x] Genuine totals on Home, collection, Live Debate, seasonal hub, Best Polls, feed, Explore, weekly top results, trending, category stories, shared question page, browse/swipe feeds, all story circles and the daily pulse strip.

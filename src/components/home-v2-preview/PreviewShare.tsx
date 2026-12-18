@@ -6,6 +6,7 @@ import SharePollToFriendSheet from '@/components/messages/SharePollToFriendSheet
 import { useAuth } from '@/contexts/AuthContext';
 import Button from './PreviewButton';
 import type { PreviewLanguage, PreviewPoll } from './previewData';
+import { shareOrigin } from '@/lib/sharePreview';
 
 type T = (key: string, vars?: Record<string, string | number>) => string;
 
@@ -24,7 +25,7 @@ export default function PreviewShare({ poll, lang, t, choice, resultsVisible }: 
   const optionB = poll.optionB[lang];
   const percentA = resultsVisible ? poll.percentA : undefined;
   const percentB = resultsVisible ? 100 - poll.percentA : undefined;
-  const pollUrl = `${window.location.origin}/poll/${poll.id}`;
+  const pollUrl = `${shareOrigin()}/poll/${poll.id}`;
   const whatsappText = choice && resultsVisible
     ? `I picked ${choice === 'A' ? optionA : optionB} (${choice === 'A' ? percentA : percentB}% agree) 👀\n\n"${question}"\n\nWhat would you choose?`
     : `🗳️ ${question}\n\nA: ${optionA}\nB: ${optionB}`;

@@ -3,6 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import NativeDeepLinks from "@/components/NativeDeepLinks";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { LanguageProvider } from "@/contexts/LanguageContext";
@@ -165,6 +166,7 @@ function AppInner() {
       <CookieConsent />
       <BrowserRouter>
         <SwNavigationBridge />
+        <NativeDeepLinks />
         <Suspense fallback={<RouteFallback />}>
           <Routes>
             <Route path="/" element={<SmartLanding />} />

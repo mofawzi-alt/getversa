@@ -7,6 +7,7 @@ import type { GroupedUserStories, UserStory } from '@/hooks/useUserStories';
 import { useNavigate } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchGenuineResults } from '@/lib/genuineCounts';
 import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { resolveTasteStoryEmoji } from '@/lib/archetypeEmoji';
@@ -35,8 +36,9 @@ function usePollFallback(pollId: string | undefined, hasData: boolean) {
         .single();
       if (!poll) return null;
 
-      const { data: results } = await supabase.rpc('get_poll_results', { poll_ids: [pollId] });
-      const r = results?.[0];
+      // Genuine votes only: a shared result story never shows starter-inflated figures.
+      const r = (await fetchGenuineResults([pollId]).catch(() => []))[0];
+      if (r && r.total_votes === 0) { r.percent_a = 50; r.percent_b = 50; }
       return {
         ...poll,
         pct_a: r?.percent_a ?? 50,
