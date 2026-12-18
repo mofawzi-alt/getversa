@@ -64,6 +64,13 @@
       "when": 1797632683506,
       "tag": "0008_ramadan_package_a_editorial_collections_timed_releases",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797634152700,
+      "tag": "0009_restrict_poll_cycles_reads",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "Anyone can view poll cycles" ON public.poll_cycles;
