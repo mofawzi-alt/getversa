@@ -23,13 +23,15 @@ interface SourcePoll {
   target_country?: string | null; target_countries?: string[] | null; target_gender?: string | null; target_age_range?: string | null;
   tags?: string[] | null;
 }
-export function useHomeV2Integration(categoryFilter: string | null = null) {
+export function useHomeV2Integration(categoryFilter: string | null = null, collectionId: string | null = null) {
   const { user, profile, isAdmin, loading: authLoading } = useAuth();
   const { t } = useT();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const feedQuery = useLiveDebateFeed(!authLoading && (!user || Boolean(profile)), true);
   const categoryQuery = useLiveDebateFeed(!!categoryFilter && !authLoading && (!user || Boolean(profile)), false, categoryFilter || undefined);
+  // Editorial collection page: a separately keyed instance of the same feed, limited to the collection's linked questions.
+  const collectionQuery = useLiveDebateFeed(!!collectionId && !authLoading && (!user || Boolean(profile)), false, undefined, collectionId || undefined);
   const creditsQuery = useAskCredits();
   const [now, setNow] = useState(() => new Date());
   const [settingsVersion, setSettingsVersion] = useState(0);
@@ -61,12 +63,12 @@ export function useHomeV2Integration(categoryFilter: string | null = null) {
 
   const raw = useMemo(() => {
     const seen = new Set<string>();
-    return [...(feedQuery.data?.pages.flatMap(p => p.polls) || []), ...(categoryFilter ? categoryQuery.data?.pages.flatMap(p => p.polls) || [] : [])].filter(p => {
+    return [...(feedQuery.data?.pages.flatMap(p => p.polls) || []), ...(categoryFilter ? categoryQuery.data?.pages.flatMap(p => p.polls) || [] : []), ...(collectionId ? collectionQuery.data?.pages.flatMap(p => p.polls) || [] : [])].filter(p => {
       if (seen.has(p.id)) return false;
       seen.add(p.id);
       return true;
     }) as SourcePoll[];
-  }, [feedQuery.data, categoryQuery.data, categoryFilter]);
+  }, [feedQuery.data, categoryQuery.data, categoryFilter, collectionQuery.data, collectionId]);
   const eligible = useMemo(() => raw.filter(p => {
     if (!p.image_a_url || !p.image_b_url) return false;
     if (p.tags?.includes('home-v2-example')) return false;
@@ -141,6 +143,9 @@ export function useHomeV2Integration(categoryFilter: string | null = null) {
     return next.slice(0, settings.size);
   }, [user?.id, market, day, idsKey, settings.size, votesQuery.isLoading, votes, dropCandidates]);
   const dropPolls = dropIds.map(id => polls.find(p => p.id === id)).filter((p): p is PreviewPoll => !!p);
+  // Release order from the collection query (newest first); eligibility and targeting already applied above.
+  const collectionPolls = useMemo(() => (collectionId ? collectionQuery.data?.pages.flatMap(p => p.polls) || [] : [])
+    .map(source => polls.find(p => p.id === source.id)).filter((p): p is PreviewPoll => !!p), [collectionId, collectionQuery.data, polls]);
 
   const liveQuery = useQuery({ queryKey: ['home-v2-live-asks', user?.id, market], enabled: !!user && !!profile, queryFn: async () => {
     const { data, error } = await supabase.from('live_asks').select('*').eq('status', 'active').gt('reveal_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(30);
@@ -204,5 +209,6 @@ export function useHomeV2Integration(categoryFilter: string | null = null) {
   }, [user, profile, eligible, votes, voteIds, pendingId, livePolls, navigate, t, creditsQuery, votesQuery, evidenceQuery, qc]);
   return { polls, livePolls, votes, dropPolls, dropIds, day, market, settings, configureDrop, now, credits: creditsQuery.data ?? 0, award, clearAward: () => setAward(0), vote, pendingId, friendsByPoll: friendsQuery.data || {}, interests: profile?.category_interests || [],
     loading: authLoading || feedQuery.isLoading || votesQuery.isLoading, error: feedQuery.error || votesQuery.error,
-    hasMore: feedQuery.hasNextPage, loadMore: feedQuery.fetchNextPage, loadingMore: feedQuery.isFetchingNextPage, categoryLoading: !!categoryFilter && (categoryQuery.isLoading || categoryQuery.isFetchingNextPage), categoryHasMore: !!categoryFilter && categoryQuery.hasNextPage, categoryLoadMore: categoryQuery.fetchNextPage, categoryError: categoryFilter ? categoryQuery.error : null, reload: categoryFilter ? categoryQuery.refetch : feedQuery.refetch };
+    hasMore: feedQuery.hasNextPage, loadMore: feedQuery.fetchNextPage, loadingMore: feedQuery.isFetchingNextPage, categoryLoading: !!categoryFilter && (categoryQuery.isLoading || categoryQuery.isFetchingNextPage), categoryHasMore: !!categoryFilter && categoryQuery.hasNextPage, categoryLoadMore: categoryQuery.fetchNextPage, categoryError: categoryFilter ? categoryQuery.error : null, reload: categoryFilter ? categoryQuery.refetch : feedQuery.refetch,
+    collectionPolls, collectionLoading: !!collectionId && (authLoading || collectionQuery.isLoading || collectionQuery.isFetchingNextPage || votesQuery.isLoading), collectionHasMore: !!collectionId && collectionQuery.hasNextPage, collectionLoadMore: collectionQuery.fetchNextPage, collectionError: collectionId ? collectionQuery.error : null, collectionReload: collectionQuery.refetch };
 }

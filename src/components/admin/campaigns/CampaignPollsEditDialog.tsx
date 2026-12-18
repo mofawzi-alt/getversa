@@ -17,9 +17,11 @@ import PollEditDialog from '../PollEditDialog';
 interface Props {
   campaignId: string;
   campaignName: string;
+  /** Editorial collections only link existing questions: removing one never deletes or alters the question. */
+  editorial?: boolean;
 }
 
-export default function CampaignPollsEditDialog({ campaignId, campaignName }: Props) {
+export default function CampaignPollsEditDialog({ campaignId, campaignName, editorial = false }: Props) {
   const [open, setOpen] = useState(false);
   const [editingPoll, setEditingPoll] = useState<any | null>(null);
 
@@ -91,8 +93,16 @@ export default function CampaignPollsEditDialog({ campaignId, campaignName }: Pr
                     size="sm"
                     variant="ghost"
                     className="text-destructive hover:text-destructive"
-                    title="Delete poll"
+                    title={editorial ? 'Remove from collection' : 'Delete poll'}
                     onClick={async () => {
+                      if (editorial) {
+                        if (!confirm(`Remove "${p.question}" from this collection? The question, its votes and results stay exactly as they are.`)) return;
+                        const { error: unlinkErr } = await supabase.from('campaign_polls').delete().eq('campaign_id', campaignId).eq('poll_id', p.id);
+                        if (unlinkErr) return toast.error(unlinkErr.message);
+                        toast.success('Removed from collection');
+                        refetch();
+                        return;
+                      }
                       const alsoDelete = confirm(
                         `Delete poll "${p.question}"?\n\nOK = delete poll completely.\nCancel = just remove it from this campaign (keep poll).`
                       );

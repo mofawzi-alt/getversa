@@ -57,6 +57,13 @@
       "when": 1797457070269,
       "tag": "0007_restrict_private_profile_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797632683506,
+      "tag": "0008_ramadan_package_a_editorial_collections_timed_releases",
+      "breakpoints": true
     }
   ]
 }

@@ -91,3 +91,14 @@
 ## Home V2 sharing restoration
 - [x] Share icon on every non-Live-Ask question (before and after voting) opening the existing ShareButton, WhatsApp link, SharePollToFriendSheet (chat + Add to Story) and branded ShareImageCard; results passed only when already visible to the viewer.
 - [x] Verified in preview as guest and member with the phone share menu stubbed: link, WhatsApp text, copy, friend sheet, branded image file, full-screen view. No real message or story was sent; real iPhone apps untested. Live Ask cards have no share icon.
+
+## Ramadan 2027 — Package A (18 Dec)
+- [x] Additive migration: editorial flag + Arabic title/description on campaigns; release time, opt-in push, push marker and authentic-photo flag on Calendar rows; two collection report functions.
+- [x] Timed releases: 5-minute check, atomic claim, silent by default, optional one push per batch; approval warnings cover timed rows.
+- [x] Owner decision (18 Dec): morning release moved to 8 AM Cairo, driven by the saved admin hour (hourly check; fallback push 8:05).
+- [x] Banner on new Home + editorial collection page (linked questions, newest first, neutral wording, EN/AR).
+- [x] Admin: editorial toggle/Arabic fields/artwork, link questions, safe unlink/delete, collection report with date range, demographics and CSV.
+- [x] Calendar: release time + push + authentic-photo controls, CSV column and template.
+- [x] Tests: 14 app-rule tests, 8 isolated database checks, preview checks in English and Arabic. Not published.
+- [ ] Awaiting owner approval of the Package A checkpoint before Package B. Open owner decisions: let signed-out visitors see the collection; auto-link Calendar rows to a collection on release.
+- [ ] Not yet exercised with real data: a real timed release and its push, the real launch push, and a real editorial collection (none exists yet).

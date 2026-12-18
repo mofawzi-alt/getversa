@@ -159,6 +159,12 @@ const arHomeV2Preview: Record<string, string> = {
   'Share Result': 'شارك النتيجة',
   'Link copied!': 'الرابط اتنسخ!',
   'Link copied to clipboard!': 'الرابط اتنسخ!',
+  'VERSA Collection': 'مجموعة فيرسا',
+  'New questions are waiting for you': 'أسئلة جديدة مستنياك',
+  'See the results and new questions': 'شوف النتايج والأسئلة الجديدة',
+  'Back to Home': 'ارجع للرئيسية',
+  'This collection is not open right now.': 'المجموعة دي مش متاحة دلوقتي.',
+  'New questions are on the way. Check back soon.': 'أسئلة جديدة جاية قريب. ارجع تاني.',
 };
 
 export default arHomeV2Preview;

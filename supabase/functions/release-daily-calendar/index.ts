@@ -1,9 +1,16 @@
 import { authorizePublishRequest } from "../_shared/publish-auth.ts";
-// Runs daily at the configured release_hour_cairo (default 7 AM Cairo).
-// 1) Publishes all approved poll_calendar rows for today as real polls (is_active=true)
+// Morning run: publishes approved rows for today that have NO release_time.
+// The hourly schedule (body {"mode":"morning_scheduled"}) fires it in the admin-set
+// Cairo hour (daily_poll_settings.release_hour_cairo); body {} runs it immediately.
+// Timed run (frequent schedule, body {"mode":"timed"}): publishes approved rows whose
+// Cairo release_time has arrived. Silent unless a row opted in to a push.
+// Every row is claimed atomically (approved -> published) before its poll is created,
+// so retries and overlapping runs cannot publish or notify twice.
+// 1) Publishes approved poll_calendar rows as real polls (is_active=true)
 // 2) If zero approved rows for today → no-op (queue logic naturally pulls random unvoted polls)
 // 3) Sends admin notifications + triggers the daily batch push
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { batchKey, cairoNow, isDue, normalizeReleaseTime, shiftDate, type ReleaseMode } from "../_shared/calendar-release.ts";
 
 /* ── Auto-hook subtitle generator ── */
 const HOOK_POOLS: Record<string, string[]> = {
@@ -101,28 +108,52 @@ Deno.serve(async (req) => {
 
   try {
     const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
-    let dates: string[] = [cairoToday()];
+    const now = cairoNow();
+    let dates: string[] = [now.date];
+    let mode: ReleaseMode = "morning";
     try {
       if (req.method === "POST") {
         const body = await req.json().catch(() => ({}));
-        if (Array.isArray(body?.dates) && body.dates.length) dates = body.dates;
+        if (body?.mode === "timed") mode = "timed";
+        else if (body?.mode === "morning_scheduled") {
+          // Hourly schedule: the morning release runs only in the admin-set Cairo hour,
+          // so it follows Cairo local time all year (including daylight saving).
+          const { data: settings } = await supabase.from("daily_poll_settings").select("release_hour_cairo").limit(1).maybeSingle();
+          const releaseHour = (settings as any)?.release_hour_cairo ?? 7;
+          if (now.hour !== releaseHour) {
+            return new Response(JSON.stringify({ ok: true, skipped: "not the morning release hour", hour: now.hour, release_hour: releaseHour }), {
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+            });
+          }
+        }
+        else if (Array.isArray(body?.dates) && body.dates.length) dates = body.dates;
         else if (typeof body?.date === "string") dates = [body.date];
       }
     } catch (_) {}
 
-    const { data: approved, error } = await supabase
-      .from("poll_calendar")
-      .select("*")
-      .in("release_date", dates)
-      .eq("status", "approved");
+    let request = supabase.from("poll_calendar").select("*").eq("status", "approved");
+    request = mode === "timed"
+      ? request.in("release_date", [now.date, shiftDate(now.date, -1)]).not("release_time", "is", null)
+      : request.in("release_date", dates).is("release_time", null);
+    const { data: candidates, error } = await request;
     if (error) throw error;
+    const approved = (candidates || []).filter((row: any) => isDue(row, now, mode, dates));
     const today = dates.join(",");
-
+    const notifyBatches = new Map<string, { release_date: string; release_time: string }>();
 
     let publishedCount = 0;
 
     if (approved && approved.length > 0) {
       for (const row of approved) {
+        // Atomic claim: only one run can move a row from approved to published.
+        const { data: claimed, error: claimErr } = await supabase
+          .from("poll_calendar")
+          .update({ status: "published", published_at: new Date().toISOString() })
+          .eq("id", row.id)
+          .eq("status", "approved")
+          .select("id");
+        if (claimErr || !claimed?.length) continue;
+
         // Auto-generate hook subtitle if not manually set
         const subtitle = row.subtitle || generateHook(row.category || '');
 
@@ -177,22 +208,31 @@ Deno.serve(async (req) => {
           .single();
         if (pErr) {
           console.error("Failed to publish row", row.id, pErr);
+          // Release the claim so a later run can retry; nothing was published.
+          await supabase
+            .from("poll_calendar")
+            .update({ status: "approved", published_at: null })
+            .eq("id", row.id)
+            .is("published_poll_id", null);
           continue;
         }
         await supabase
           .from("poll_calendar")
-          .update({ status: "published", published_poll_id: poll.id, published_at: new Date().toISOString() })
+          .update({ published_poll_id: poll.id })
           .eq("id", row.id);
         publishedCount++;
+        if (mode === "timed" && row.notify_on_release === true) {
+          notifyBatches.set(batchKey(row), { release_date: row.release_date, release_time: normalizeReleaseTime(row.release_time)! });
+        }
       }
 
-      await notifyAdmins(
+      if (publishedCount > 0 || mode === "morning") await notifyAdmins(
         supabase,
         `📅 ${publishedCount} polls published`,
-        `Today's calendar batch is live (${today})`,
-        { date: today, count: publishedCount, url: "/admin?tab=calendar" }
+        mode === "timed" ? `Timed release is live (${now.date} ${now.time} Cairo)` : `Today's calendar batch is live (${today})`,
+        { date: mode === "timed" ? now.date : today, count: publishedCount, url: "/admin?tab=calendar" }
       );
-    } else {
+    } else if (mode === "morning") {
       // Empty day → recycle naturally via daily queue (random unvoted)
       await notifyAdmins(
         supabase,
@@ -202,16 +242,29 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Trigger morning batch push to all users
-    try {
-      await fetch(`${SUPABASE_URL}/functions/v1/batch-release-notify`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${SERVICE_ROLE_KEY}`, "Content-Type": "application/json" },
-        body: JSON.stringify({}),
-      });
-    } catch (e) { console.error("batch-release-notify failed", e); }
+    if (mode === "morning") {
+      // Trigger morning batch push to all users (unchanged)
+      try {
+        await fetch(`${SUPABASE_URL}/functions/v1/batch-release-notify`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${SERVICE_ROLE_KEY}`, "Content-Type": "application/json" },
+          body: JSON.stringify({}),
+        });
+      } catch (e) { console.error("batch-release-notify failed", e); }
+    } else {
+      // Timed releases are silent unless a row opted in: one push per release batch.
+      for (const batch of notifyBatches.values()) {
+        try {
+          await fetch(`${SUPABASE_URL}/functions/v1/batch-release-notify`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${SERVICE_ROLE_KEY}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ timed: true, ...batch }),
+          });
+        } catch (e) { console.error("timed batch-release-notify failed", e); }
+      }
+    }
 
-    return new Response(JSON.stringify({ ok: true, published: publishedCount, date: today }), {
+    return new Response(JSON.stringify({ ok: true, mode, published: publishedCount, date: mode === "timed" ? now.date : today }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e: any) {

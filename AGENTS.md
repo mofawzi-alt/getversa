@@ -29,3 +29,6 @@
 - Home V2 category browsing uses a separately keyed category-filtered instance of the existing paginated feed; merge its questions for voting/evidence but never add them to Daily Drop candidates.
 
 - Category tiles on Home's discovery sheet and the Categories page share `src/components/category/CategoryTile` (icon, accent, description per VERSA_CATEGORIES entry); it is presentation-only and never decides which categories or questions exist.
+
+- Editorial collections are `poll_campaigns.is_editorial` rows whose questions are `campaign_polls` links only; collection actions never set `polls.campaign_id`, delete or deactivate a linked poll, because linked questions belong to Home and Categories.
+- Calendar publishing claims each row atomically (approved → published) before creating its poll; rows with a Cairo `release_time` are published only by the timed run and stay silent unless `notify_on_release`, and the morning run follows `daily_poll_settings.release_hour_cairo`, so retries and overlapping schedules cannot publish or notify twice.

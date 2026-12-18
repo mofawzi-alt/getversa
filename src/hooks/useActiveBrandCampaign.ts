@@ -13,9 +13,24 @@ export interface ActiveBrandCampaign {
   total_polls: number;
   unvoted_polls: number;
   poll_ids: string[];
+  /** VERSA-owned editorial collection: no brand wording, stays visible for its whole active period. */
+  is_editorial: boolean;
+  name_ar: string | null;
+  description_ar: string | null;
 }
 
 const MAX_CAROUSEL_CAMPAIGNS = 3;
+
+/**
+ * Which campaigns the Home banner shows. Commercial packs keep their rule (only while
+ * unanswered questions remain, most unanswered first). Editorial collections stay for
+ * their whole active period, even when every question is answered, and come first.
+ */
+export function selectBannerCampaigns<T extends { is_editorial: boolean; unvoted_polls: number }>(campaigns: T[]): T[] {
+  const editorial = campaigns.filter(c => c.is_editorial);
+  const commercial = campaigns.filter(c => !c.is_editorial && c.unvoted_polls > 0).sort((a, b) => b.unvoted_polls - a.unvoted_polls);
+  return [...editorial, ...commercial].slice(0, MAX_CAROUSEL_CAMPAIGNS);
+}
 
 /**
  * Returns up to 3 active brand campaigns (with unvoted polls) for the carousel banner,
@@ -31,7 +46,7 @@ export function useActiveBrandCampaigns() {
 
       const { data: campaigns, error } = await supabase
         .from('poll_campaigns')
-        .select('id, name, brand_name, brand_logo_url, description, release_at, expires_at, is_active, visibility_mode')
+        .select('id, name, brand_name, brand_logo_url, description, release_at, expires_at, is_active, visibility_mode, is_editorial, name_ar, description_ar')
         .eq('is_active', true)
         .neq('visibility_mode', 'hero_only')
         .or(`release_at.is.null,release_at.lte.${now}`)
@@ -47,7 +62,7 @@ export function useActiveBrandCampaigns() {
             .eq('campaign_id', c.id);
 
           const pollIds = (links || []).map((l) => l.poll_id);
-          if (pollIds.length === 0) return null;
+          if (pollIds.length === 0 && !c.is_editorial) return null;
 
           let votedIds: string[] = [];
           if (user) {
@@ -72,13 +87,14 @@ export function useActiveBrandCampaigns() {
             total_polls: pollIds.length,
             unvoted_polls: unvoted.length,
             poll_ids: pollIds,
+            is_editorial: c.is_editorial === true,
+            name_ar: c.name_ar ?? null,
+            description_ar: c.description_ar ?? null,
           } as ActiveBrandCampaign;
         })
       );
 
-      const valid = results.filter((r): r is ActiveBrandCampaign => r !== null && r.unvoted_polls > 0);
-      valid.sort((a, b) => b.unvoted_polls - a.unvoted_polls);
-      return valid.slice(0, MAX_CAROUSEL_CAMPAIGNS);
+      return selectBannerCampaigns(results.filter((r): r is ActiveBrandCampaign => r !== null));
     },
     staleTime: 60_000,
   });

@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import {
-  Upload, Download, Sparkles, Check, Trash2, Pencil, Calendar as CalIcon,
+  Upload, Download, Sparkles, Check, Trash2, Pencil, Calendar as CalIcon, Camera, Bell,
   Loader2, ChevronLeft, ChevronRight, Image as ImageIcon, AlertTriangle,
 } from 'lucide-react';
 import { downloadCsvTemplate, parseCalendarCsv } from '@/lib/calendarCsv';
@@ -20,6 +20,9 @@ type Status = 'draft' | 'image_pending' | 'approved' | 'published' | 'skipped';
 interface CalendarRow {
   id: string;
   release_date: string;
+  release_time: string | null;
+  notify_on_release: boolean;
+  skip_bulk_ai: boolean;
   category: string | null;
   question: string;
   option_a: string;
@@ -103,7 +106,8 @@ export default function PollCalendarPanel() {
         .select('*')
         .gte('release_date', ymd(monthStart))
         .lte('release_date', ymd(monthEnd))
-        .order('release_date', { ascending: true });
+        .order('release_date', { ascending: true })
+        .order('release_time', { ascending: true, nullsFirst: true });
       if (error) throw error;
       return ((data || []) as CalendarRow[]).map(normalizeCalendarRow);
     },
@@ -225,6 +229,8 @@ export default function PollCalendarPanel() {
       .select('id, question, image_a_url, image_b_url, status')
       .in('status', ['draft', 'image_pending'])
       .is('image_a_url', null)
+      // Rows marked "authentic photo" are left for a manual upload.
+      .eq('skip_bulk_ai', false)
       .order('release_date', { ascending: true });
     if (error || !entries?.length) {
       toast.info(entries?.length === 0 ? 'All entries already have images!' : 'Failed to fetch entries');
@@ -402,7 +408,7 @@ export default function PollCalendarPanel() {
             if (!isNaN(v) && v >= 0 && v <= 23 && v !== releaseHour) updateReleaseHour.mutate(v);
           }}
         />
-        <span className="text-xs text-muted-foreground">Approved polls auto-publish at this hour daily.</span>
+        <span className="text-xs text-muted-foreground">Approved rows without their own release time auto-publish at this Cairo hour daily. Rows with a release time publish at that time instead (checked every 5 minutes).</span>
       </div>
 
       {/* Month grid */}
@@ -478,6 +484,9 @@ export default function PollCalendarPanel() {
             <div className="flex-1 min-w-[240px]">
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-xs font-mono text-muted-foreground">{r.release_date}</span>
+                <Badge variant="outline" className="text-[10px] font-mono">{r.release_time ? `${r.release_time.slice(0, 5)} Cairo` : 'Morning'}</Badge>
+                {r.notify_on_release && <Badge variant="outline" className="text-[10px] gap-1"><Bell className="h-3 w-3" />Push</Badge>}
+                {r.skip_bulk_ai && <Badge variant="outline" className="text-[10px] gap-1"><Camera className="h-3 w-3" />Authentic photo</Badge>}
                 {r.category && <Badge variant="outline" className="text-[10px]">{r.category}</Badge>}
                 <Badge className={`text-[10px] ${STATUS_STYLES[r.status]}`}>{r.status}</Badge>
               </div>
@@ -496,6 +505,17 @@ export default function PollCalendarPanel() {
               >
                 {generatingId === r.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
               </Button>
+              {r.status !== 'published' && (
+                <Button
+                  size="sm"
+                  variant={r.skip_bulk_ai ? 'secondary' : 'outline'}
+                  title={r.skip_bulk_ai ? 'Authentic photo: skipped by Bulk AI. Click to include again.' : 'Mark as authentic photo (skip Bulk AI)'}
+                  aria-pressed={r.skip_bulk_ai}
+                  onClick={() => updateRow.mutate({ id: r.id, skip_bulk_ai: !r.skip_bulk_ai })}
+                >
+                  <Camera className="h-3.5 w-3.5" />
+                </Button>
+              )}
               {r.status !== 'approved' && r.status !== 'published' && (
                 <Button
                   size="sm"
@@ -583,6 +603,26 @@ function EditForm({
             <option value="Lifestyle">🌍 Lifestyle</option>
             <option value="Egypt">🇪🇬 Egypt</option>
           </select>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3 rounded-lg border p-3">
+        <div>
+          <Label htmlFor="release-time">Release time (Cairo, optional)</Label>
+          <Input id="release-time" type="time" value={form.release_time ? form.release_time.slice(0, 5) : ''}
+            onChange={(e) => setForm({ ...form, release_time: e.target.value || null, notify_on_release: e.target.value ? form.notify_on_release : false })} />
+          <p className="text-[11px] text-muted-foreground mt-1">Leave empty for the normal morning release.</p>
+        </div>
+        <div className="space-y-2 pt-1">
+          <label className="flex items-start gap-2 text-xs">
+            <input type="checkbox" className="mt-0.5" checked={!!form.notify_on_release} disabled={!form.release_time}
+              onChange={(e) => setForm({ ...form, notify_on_release: e.target.checked })} />
+            <span>Send one push when this release goes live (off by default; timed releases only, within the daily limit and quiet hours)</span>
+          </label>
+          <label className="flex items-start gap-2 text-xs">
+            <input type="checkbox" className="mt-0.5" checked={!!form.skip_bulk_ai}
+              onChange={(e) => setForm({ ...form, skip_bulk_ai: e.target.checked })} />
+            <span>Authentic photo needed (skip Bulk AI images)</span>
+          </label>
         </div>
       </div>
       <div>

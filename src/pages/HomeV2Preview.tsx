@@ -20,6 +20,7 @@ import { useUserStories } from '@/hooks/useUserStories';
 import UserStoryViewer from '@/components/stories/UserStoryViewer';
 import PreviewCard from '@/components/home-v2-preview/PreviewCard';
 import EditorialStrip from '@/components/home-v2-preview/EditorialStrip';
+import BrandPackBanner from '@/components/home/BrandPackBanner';
 import { ImmersiveViewer, PreviewSheet, StoryViewer } from '@/components/home-v2-preview/PreviewOverlays';
 import {
   previewStories,
@@ -280,6 +281,9 @@ export default function HomeV2Preview() {
             <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[var(--v2-muted)]">{t('What do you want to know today?')}</span>
             <ChevronRight className="v2-rtl-flip h-4 w-4 flex-none text-[var(--v2-accent)]" />
           </Button>
+
+          {/* Existing admin-controlled campaign banner; renders nothing when no campaign is active. */}
+          <BrandPackBanner className="mx-3 mt-1.5" />
 
           {scenario === 'guest' && (
             <div className="mx-3 mt-1.5 flex h-9 items-center gap-2 bg-[var(--v2-surface)] ps-3">

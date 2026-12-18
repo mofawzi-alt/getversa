@@ -3,6 +3,7 @@ import { authorizePublishRequest } from "../_shared/publish-auth.ts";
 //  - 1 hr before release: today's batch has unapproved/draft rows
 //  - 8 PM Cairo: tomorrow has zero approved rows
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { nextHourWindow } from "../_shared/calendar-release.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -46,6 +47,7 @@ Deno.serve(async (req) => {
         .from("poll_calendar")
         .select("id", { count: "exact" })
         .eq("release_date", today)
+        .is("release_time", null)
         .in("status", ["draft", "image_pending"]);
       if (pending && pending.length > 0) {
         await notifyAdmins(
@@ -55,6 +57,27 @@ Deno.serve(async (req) => {
           { url: "/admin?tab=calendar", date: today }
         );
         fired.push("pre_release_warning");
+      }
+    }
+
+    // Timed releases: warn about rows due during the next clock hour that still need approval.
+    {
+      const win = nextHourWindow({ date: today, time: `${String(hour).padStart(2, "0")}:00`, hour });
+      const { data: timedPending } = await supabase
+        .from("poll_calendar")
+        .select("id, release_time")
+        .eq("release_date", win.date)
+        .gte("release_time", win.from)
+        .lte("release_time", win.to)
+        .in("status", ["draft", "image_pending"]);
+      if (timedPending && timedPending.length > 0) {
+        await notifyAdmins(
+          supabase,
+          "⚠️ Unapproved timed release",
+          `${timedPending.length} calendar rows scheduled between ${win.from.slice(0, 5)} and ${win.to.slice(0, 5)} Cairo still need approval.`,
+          { url: "/admin?tab=calendar", date: win.date }
+        );
+        fired.push("timed_pre_release_warning");
       }
     }
 

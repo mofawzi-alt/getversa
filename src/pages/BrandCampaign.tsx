@@ -7,6 +7,7 @@ import AppLayout from '@/components/layout/AppLayout';
 import { ArrowLeft, Sparkles, Check, Loader2 } from 'lucide-react';
 import PollOptionImage from '@/components/poll/PollOptionImage';
 import { toast } from 'sonner';
+import EditorialCollection from '@/components/collection/EditorialCollection';
 
 export default function BrandCampaign() {
   const { id } = useParams<{ id: string }>();
@@ -22,7 +23,7 @@ export default function BrandCampaign() {
       if (!id) return null;
       const { data: campaign } = await supabase
         .from('poll_campaigns')
-        .select('id, name, brand_name, brand_logo_url, description, release_at, expires_at, is_active')
+        .select('id, name, brand_name, brand_logo_url, description, release_at, expires_at, is_active, is_editorial, name_ar, description_ar')
         .eq('id', id)
         .maybeSingle();
       if (!campaign) return null;
@@ -129,6 +130,8 @@ export default function BrandCampaign() {
   }
 
   const { campaign } = data;
+  // VERSA-owned editorial collections use the Home question cards and neutral wording.
+  if (campaign.is_editorial) return <EditorialCollection campaign={campaign} />;
   const brand = campaign.brand_name || campaign.name;
   const currentPoll = currentIndex >= 0 ? data.polls[currentIndex] : null;
   const progressPct = total > 0 ? Math.round((completed / total) * 100) : 0;

@@ -1,6 +1,8 @@
 // CSV import/export utilities for the Poll Calendar
 export interface CalendarCsvRow {
   release_date: string;
+  /** Optional Cairo release time, HH:MM (24h). Empty keeps the normal morning release. */
+  release_time?: string;
   category?: string;
   question: string;
   option_a: string;
@@ -35,12 +37,23 @@ export const CSV_HEADERS = [
   'target_country',
   'target_age_range',
   'target_gender',
+  'release_time',
 ];
+
+/** "9:05" / "09:05" / "09:05:00" -> "09:05"; empty -> null; invalid -> undefined. */
+export function normalizeReleaseTime(value: string | null | undefined): string | null | undefined {
+  const text = (value ?? '').trim();
+  if (!text) return null;
+  const match = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(text);
+  if (!match) return undefined;
+  if (Number(match[1]) > 23 || Number(match[2]) > 59) return undefined;
+  return `${match[1].padStart(2, '0')}:${match[2]}`;
+}
 
 export const CSV_TEMPLATE = [
   CSV_HEADERS.join(','),
-  '2026-04-21,Money,Do you trust mobile wallets as much as cash?,Yes — fully,No — cash is safer,,,,,Instapay fee launch sparked debate,Instapay news,,,Egypt,,',
-  '2026-04-22,Food,Have you switched to a cheaper food brand?,Yes — I changed brands,No — I kept my usual,,,,,Food inflation is the daily pain point,CAPMAS data,,,Egypt,,',
+  '2026-04-21,Money,Do you trust mobile wallets as much as cash?,Yes — fully,No — cash is safer,,,,,Instapay fee launch sparked debate,Instapay news,,,Egypt,,,',
+  '2026-04-22,Food,Have you switched to a cheaper food brand?,Yes — I changed brands,No — I kept my usual,,,,,Food inflation is the daily pain point,CAPMAS data,,,Egypt,,,21:00',
 
 ].join('\n');
 
@@ -120,8 +133,16 @@ export function parseCalendarCsv(text: string): { rows: CalendarCsvRow[]; errors
       continue;
     }
 
+    // Optional column: files without it, or rows with it empty, keep the morning release.
+    const release_time = normalizeReleaseTime(get('release_time'));
+    if (release_time === undefined) {
+      errors.push(`Row ${i + 1}: release_time must be HH:MM in 24-hour Cairo time (for example 21:00)`);
+      continue;
+    }
+
     rows.push({
       release_date,
+      ...(release_time ? { release_time } : {}),
       category: get('category') || undefined,
       question,
       option_a,

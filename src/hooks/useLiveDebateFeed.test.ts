@@ -77,6 +77,28 @@ describe('Home V2 newly published questions', () => {
     expect(page.nextPage).toBeUndefined();
   });
 
+  it('loads an editorial collection from its linked questions, published and unexpired only, newest release first', async () => {
+    mocks.from.mockImplementation((table: string) => {
+      const request: any = { table, filters: [] };
+      mocks.requests.push(request);
+      const chain: any = {};
+      for (const method of ['select', 'eq', 'ilike', 'or', 'order', 'range']) chain[method] = (...args: any[]) => { request.filters.push([method, ...args]); return chain; };
+      chain.then = (resolve: any) => Promise.resolve({ data: [{ poll: { id: 'newest', category: 'Food' } }, { poll: { id: 'older', category: 'Entertainment' } }], error: null }).then(resolve);
+      return chain;
+    });
+    useLiveDebateFeed(true, false, undefined, 'ramadan-id');
+    expect(mocks.query.queryKey).toEqual(['live-debate-feed-infinite', 'home-v2-collection', 'ramadan-id']);
+    const page = await mocks.query.queryFn({ pageParam: 0 });
+    // Same question rows and IDs, in the order the server returned them.
+    expect(page.polls.map((p: any) => p.id)).toEqual(['newest', 'older']);
+    const links = mocks.requests.find(r => r.table === 'campaign_polls');
+    expect(links.filters).toContainEqual(['eq', 'campaign_id', 'ramadan-id']);
+    expect(links.filters).toContainEqual(['eq', 'poll.is_active', true]);
+    expect(links.filters.some((f: any[]) => f[0] === 'or' && f[1].startsWith('starts_at.is.null,starts_at.lte.'))).toBe(true);
+    expect(links.filters.some((f: any[]) => f[0] === 'or' && f[1].startsWith('ends_at.is.null,ends_at.gt.'))).toBe(true);
+    expect(links.filters).toContainEqual(['order', 'poll(starts_at)', { ascending: false, nullsFirst: false }]);
+  });
+
   it('preserves the classic feed and pagination behavior', async () => {
     useLiveDebateFeed(true);
     const page = await mocks.query.queryFn({ pageParam: 0 });

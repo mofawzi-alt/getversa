@@ -15,14 +15,14 @@ const isVideoUrl = (url?: string | null) =>
  * Used as the secondary "deep" source for the Live Debates section on Home
  * so the feed never repeats — it just loads the next 40 polls.
  */
-export function useLiveDebateFeed(enabled: boolean = true, includeFreshPolls: boolean = false, category?: string) {
+export function useLiveDebateFeed(enabled: boolean = true, includeFreshPolls: boolean = false, category?: string, collectionId?: string) {
   return useInfiniteQuery({
-    queryKey: category ? ['live-debate-feed-infinite', 'home-v2-category', category] : includeFreshPolls ? ['live-debate-feed-infinite', 'home-v2'] : ['live-debate-feed-infinite'],
+    queryKey: collectionId ? ['live-debate-feed-infinite', 'home-v2-collection', collectionId] : category ? ['live-debate-feed-infinite', 'home-v2-category', category] : includeFreshPolls ? ['live-debate-feed-infinite', 'home-v2'] : ['live-debate-feed-infinite'],
     initialPageParam: 0,
     enabled,
     staleTime: 1000 * 60,
     // Publication events are not guaranteed to reach every open web/iPhone session.
-    refetchInterval: includeFreshPolls ? 30_000 : false,
+    refetchInterval: includeFreshPolls ? 30_000 : collectionId ? 60_000 : false,
     queryFn: async ({ pageParam }) => {
       const now = new Date().toISOString();
       const nowMs = Date.now();
@@ -53,7 +53,22 @@ export function useLiveDebateFeed(enabled: boolean = true, includeFreshPolls: bo
           .order('created_at', { ascending: false })
           .limit(80)
         : Promise.resolve({ data: [], error: null });
-      const [{ data: rawPolls, error }, { data: freshPolls, error: freshError }] = await Promise.all([weightedRequest, freshRequest]);
+      // Editorial collection: the campaign's linked questions that are published and
+      // unexpired right now, in actual release order (newest first). Same question rows,
+      // IDs and access rules as the feed; nothing is copied.
+      const collectionRequest = collectionId
+        ? supabase.from('campaign_polls')
+          .select(`poll:polls!inner(${POLL_SELECT})`)
+          .eq('campaign_id', collectionId)
+          .eq('poll.is_active', true)
+          .or(`starts_at.is.null,starts_at.lte.${now}`, { referencedTable: 'poll' })
+          .or(`ends_at.is.null,ends_at.gt.${now}`, { referencedTable: 'poll' })
+          .order('poll(starts_at)', { ascending: false, nullsFirst: false })
+          .order('poll(id)', { ascending: true })
+          .range(from, to)
+        : null;
+      const [{ data: sourceRows, error }, { data: freshPolls, error: freshError }] = await Promise.all([collectionRequest ?? weightedRequest, freshRequest]);
+      const rawPolls: any[] = collectionRequest ? ((sourceRows as any[]) || []).map(row => row.poll).filter(Boolean) : ((sourceRows as any[]) || []);
       if (error) throw error;
       if (freshError) throw freshError;
       const freshIds = new Set((freshPolls || []).map(p => p.id));
@@ -66,7 +81,7 @@ export function useLiveDebateFeed(enabled: boolean = true, includeFreshPolls: bo
       });
 
       if (polls.length === 0) {
-        return { polls: [] as PollCard[], nextPage: category && (rawPolls || []).length === PAGE_SIZE ? (pageParam as number) + 1 : undefined as number | undefined };
+        return { polls: [] as PollCard[], nextPage: (category || collectionId) && (rawPolls || []).length === PAGE_SIZE ? (pageParam as number) + 1 : undefined as number | undefined };
       }
 
       const ids = polls.map((p) => p.id);

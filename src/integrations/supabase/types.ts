@@ -1745,6 +1745,7 @@ export type Database = {
           image_b_url: string | null
           image_rejection_count: number
           notes: string | null
+          notify_on_release: boolean
           option_a: string
           option_a_ar: string | null
           option_b: string
@@ -1754,6 +1755,9 @@ export type Database = {
           question: string
           question_ar: string | null
           release_date: string
+          release_notified_at: string | null
+          release_time: string | null
+          skip_bulk_ai: boolean
           source: string | null
           status: string
           subtitle_ar: string | null
@@ -1778,6 +1782,7 @@ export type Database = {
           image_b_url?: string | null
           image_rejection_count?: number
           notes?: string | null
+          notify_on_release?: boolean
           option_a: string
           option_a_ar?: string | null
           option_b: string
@@ -1787,6 +1792,9 @@ export type Database = {
           question: string
           question_ar?: string | null
           release_date: string
+          release_notified_at?: string | null
+          release_time?: string | null
+          skip_bulk_ai?: boolean
           source?: string | null
           status?: string
           subtitle_ar?: string | null
@@ -1810,6 +1818,7 @@ export type Database = {
           image_b_url?: string | null
           image_rejection_count?: number
           notes?: string | null
+          notify_on_release?: boolean
           option_a?: string
           option_a_ar?: string | null
           option_b?: string
@@ -1819,6 +1828,9 @@ export type Database = {
           question?: string
           question_ar?: string | null
           release_date?: string
+          release_notified_at?: string | null
+          release_time?: string | null
+          skip_bulk_ai?: boolean
           source?: string | null
           status?: string
           subtitle_ar?: string | null
@@ -1839,15 +1851,18 @@ export type Database = {
           created_at: string
           created_by: string
           description: string | null
+          description_ar: string | null
           drip_enabled: boolean
           drip_polls_per_day: number | null
           drip_start_date: string | null
           expires_at: string | null
           id: string
           is_active: boolean
+          is_editorial: boolean
           launch_notification_sent: boolean
           launch_notification_sent_at: string | null
           name: string
+          name_ar: string | null
           panel_incentive_points: number | null
           panel_size_target: number | null
           release_at: string | null
@@ -1868,15 +1883,18 @@ export type Database = {
           created_at?: string
           created_by: string
           description?: string | null
+          description_ar?: string | null
           drip_enabled?: boolean
           drip_polls_per_day?: number | null
           drip_start_date?: string | null
           expires_at?: string | null
           id?: string
           is_active?: boolean
+          is_editorial?: boolean
           launch_notification_sent?: boolean
           launch_notification_sent_at?: string | null
           name: string
+          name_ar?: string | null
           panel_incentive_points?: number | null
           panel_size_target?: number | null
           release_at?: string | null
@@ -1896,15 +1914,18 @@ export type Database = {
           created_at?: string
           created_by?: string
           description?: string | null
+          description_ar?: string | null
           drip_enabled?: boolean
           drip_polls_per_day?: number | null
           drip_start_date?: string | null
           expires_at?: string | null
           id?: string
           is_active?: boolean
+          is_editorial?: boolean
           launch_notification_sent?: boolean
           launch_notification_sent_at?: string | null
           name?: string
+          name_ar?: string | null
           panel_incentive_points?: number | null
           panel_size_target?: number | null
           release_at?: string | null
@@ -3842,6 +3863,35 @@ export type Database = {
           voter_age_range: string
           voter_city: string
           voter_gender: string
+        }[]
+      }
+      get_collection_demographics: {
+        Args: { p_campaign_id: string; p_from?: string; p_to?: string }
+        Returns: {
+          poll_id: string
+          segment_type: string
+          segment_value: string
+          voters: number
+          votes_a: number
+          votes_b: number
+        }[]
+      }
+      get_collection_question_results: {
+        Args: { p_campaign_id: string; p_from?: string; p_to?: string }
+        Returns: {
+          category: string
+          is_active: boolean
+          option_a: string
+          option_b: string
+          percent_a: number
+          percent_b: number
+          poll_id: string
+          question: string
+          question_ar: string
+          released_at: string
+          total_votes: number
+          votes_a: number
+          votes_b: number
         }[]
       }
       get_community_profile_stats: {

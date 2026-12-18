@@ -32,7 +32,7 @@ serve(async (req: Request): Promise<Response> => {
     // Load campaign
     const { data: campaign, error: cErr } = await supabase
       .from("poll_campaigns")
-      .select("id, name, brand_name, is_active, launch_notification_sent, target_gender, target_age_ranges, target_countries, target_cities")
+      .select("id, name, brand_name, is_editorial, is_active, launch_notification_sent, target_gender, target_age_ranges, target_countries, target_cities")
       .eq("id", campaignId)
       .maybeSingle();
 
@@ -74,8 +74,9 @@ serve(async (req: Request): Promise<Response> => {
 
     const userIds = (users || []).map((u: any) => u.id);
     const brand = campaign.brand_name || campaign.name;
-    const title = `🔥 New: ${campaign.name}`;
-    const messageBody = `Tap to vote on the ${brand} debate now.`;
+    // Editorial collections are VERSA-owned: no brand or commercial wording.
+    const title = campaign.is_editorial ? campaign.name : `🔥 New: ${campaign.name}`;
+    const messageBody = campaign.is_editorial ? "New questions are live. Tap to have your say." : `Tap to vote on the ${brand} debate now.`;
 
     let sentResult: any = { sent: 0 };
     if (userIds.length > 0) {
@@ -89,7 +90,7 @@ serve(async (req: Request): Promise<Response> => {
         body: JSON.stringify({
           title,
           body: messageBody,
-          url: `/brand-campaign/${campaign.id}`,
+          url: `/campaign/${campaign.id}`,
           user_ids: userIds,
           notification_type: "new_poll",
           priority: 5,
