@@ -1,12 +1,23 @@
 # Consumer Experience 2.0 Preview
 
-## Ramadan 2027 — Package A closed (awaiting owner approval; Package B not started)
-- [x] Genuine totals on Home, collection, Live Debate, seasonal hub, Best Polls, feed, Explore, weekly top results, trending and category stories; vote rows stay private.
+## Ramadan 2027 — Package B (owner approved start 18 Dec 2026; stop at validation checkpoint, no publish/Capgo/App Store without approval)
+- [ ] 1. Question-specific social sharing previews (first priority; previews tested by 10 Jan 2027).
+- [ ] 2. Genuine results on shared question page (done in pass A.2) and on shared result images.
+- [ ] 3. iOS Universal Links and question routing (needs native build + Apple Developer details from owner).
+- [ ] 4. Meta SDK and acquisition tracking verification (do not reinstall the SDK; Events Manager is founder-only).
+- [ ] 5. Registration and first_vote conversion measurement.
+- [ ] 6. TikTok acquisition tracking.
+- [ ] 7. Prepare one coordinated native iOS App Store build; separate Capgo-deliverable changes from native ones.
+- [ ] Ramadan sharing assets use "رمضان برأيك · Egypt decides."; ordinary VERSA branding elsewhere.
+- [ ] Record remaining result inconsistencies for final launch validation: history, profile, taste screens, search, duels, predictions, classic Home's own cards, unused hot-topics strip.
+- [ ] Gender teasers: open question to owner (fix with minimum group of 10, or leave); not touched until answered.
+
+## Ramadan 2027 — Package A (approved as implementation checkpoint 18 Dec 2026; frontend deployment not authorized)
+- [x] Genuine totals on Home, collection, Live Debate, seasonal hub, Best Polls, feed, Explore, weekly top results, trending, category stories, shared question page, browse/swipe feeds, all story circles and the daily pulse strip.
 - [x] Collection banner counts only unanswered questions the person is eligible for right now.
-- [x] Visitor access to open editorial collections; optional collection on Calendar rows and CSV with automatic linking.
+- [x] Downloadable Calendar CSV template includes release_time and collection.
 - [ ] Founder-only validation with real data: create the collection, open it signed out, publish a Calendar row into it, first 8 AM run, a real timed release and opt-in push, physical iPhone.
-- [ ] Deferred by owner: gender teasers, demographic reporting, Classic Home. Other legacy result surfaces still use older totals (owner decision).
-- [ ] Package B waits for Package A approval.
+- [ ] Calendar has no rows after 27 Oct 2026 (last published 14 Oct): owner needs to schedule new questions.
 
 ## Selected security findings — December 9
 - [x] Restrict poll boost records to admins and trusted services; four isolated role tests passed, live policy confirmed, selected finding marked fixed.

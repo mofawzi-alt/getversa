@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { fetchGenuineWindowCounts } from '@/lib/genuineCounts';
+import { fetchGenuineCounts, fetchGenuineWindowCounts } from '@/lib/genuineCounts';
 import { useAuth } from '@/contexts/AuthContext';
 import { localDateKey } from '@/lib/pulseTime';
 
@@ -34,21 +34,11 @@ export function useBattleOfTheDay() {
     queryKey: ['pulse-battle-of-day', localDateKey()],
     queryFn: async () => {
       const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-      const { data: votes } = await supabase
-        .from('votes')
-        .select('poll_id, choice')
-        .gte('created_at', since)
-        .limit(1200);
-      if (!votes?.length) return null;
+      // Genuine votes in the period from the server aggregate, not the member's own rows.
+      const recent = await fetchGenuineWindowCounts(since).catch(() => []);
+      if (!recent.length) return null;
       const tally = new Map<string, { a: number; b: number; total: number }>();
-      for (const v of votes as any[]) {
-        const t = tally.get(v.poll_id) || { a: 0, b: 0, total: 0 };
-        if (v.choice === 'A') t.a++;
-        else if (v.choice === 'B') t.b++;
-        else continue;
-        t.total++;
-        tally.set(v.poll_id, t);
-      }
+      for (const r of recent) tally.set(r.poll_id, { a: r.real_votes_a, b: r.real_votes_b, total: r.real_votes_a + r.real_votes_b });
       const top = [...tally.entries()].sort((a, b) => b[1].total - a[1].total)[0];
       if (!top || top[1].total < 5) return null;
       const [pollId, t] = top;
@@ -216,31 +206,30 @@ export function useYourPollsUpdated() {
         .limit(50);
       if (!myVotes?.length) return [];
       const pollIds = Array.from(new Set(myVotes.map((v: any) => v.poll_id)));
-      const [{ data: polls }, { data: allVotes }] = await Promise.all([
+      const [{ data: polls }, current] = await Promise.all([
         supabase
           .from('polls')
           .select('id, question, option_a, option_b, image_a_url, image_b_url')
           .in('id', pollIds),
-        supabase.from('votes').select('poll_id, choice, created_at').in('poll_id', pollIds).limit(1500),
+        fetchGenuineCounts(pollIds).catch(() => []),
       ]);
       const pollMap = new Map((polls || []).map((p: any) => [p.id, p]));
+      const currentMap = new Map<string, { real_votes_a: number; real_votes_b: number }>(current.map(r => [r.poll_id, r] as [string, typeof r]));
       const out: any[] = [];
       for (const mv of myVotes as any[]) {
         const poll = pollMap.get(mv.poll_id);
         if (!poll) continue;
-        // current tally
-        let curA = 0, curB = 0;
-        // tally at user's vote time
-        let pastA = 0, pastB = 0;
-        for (const v of (allVotes || []) as any[]) {
-          if (v.poll_id !== mv.poll_id) continue;
-          if (v.choice === 'A') curA++;
-          else if (v.choice === 'B') curB++;
-          if (new Date(v.created_at) <= new Date(mv.created_at)) {
-            if (v.choice === 'A') pastA++;
-            else if (v.choice === 'B') pastB++;
-          }
-        }
+        // Current genuine tally, from the server aggregate
+        const curA = currentMap.get(mv.poll_id)?.real_votes_a ?? 0;
+        const curB = currentMap.get(mv.poll_id)?.real_votes_b ?? 0;
+        if (curA + curB < 20) continue;
+        // Tally when the member voted = current minus the genuine votes since then (the server
+        // rounds the period to the hour), with the member's own vote counted as before.
+        const sinceVote = await fetchGenuineWindowCounts(mv.created_at, { pollIds: [mv.poll_id] }).catch(() => null);
+        if (!sinceVote) continue; // period unreadable: show nothing rather than a guessed shift
+        const later = sinceVote[0];
+        const pastA = Math.max(0, curA - (later?.real_votes_a ?? 0)) + (mv.choice === 'A' ? 1 : 0);
+        const pastB = Math.max(0, curB - (later?.real_votes_b ?? 0)) + (mv.choice === 'B' ? 1 : 0);
         const curTotal = curA + curB;
         const pastTotal = pastA + pastB;
         if (curTotal < 20 || pastTotal < 1) continue;
@@ -339,13 +328,9 @@ export function useClosingSoon() {
       const voted = new Set((myVotes || []).map((v: any) => v.poll_id));
       const unvoted = polls.filter((p: any) => !voted.has(p.id));
       if (!unvoted.length) return [];
-      // Count votes for each
-      const { data: voteCounts } = await supabase
-        .from('votes')
-        .select('poll_id')
-        .in('poll_id', unvoted.map((p: any) => p.id));
+      // Genuine totals for each, from the server aggregate
       const counts = new Map<string, number>();
-      (voteCounts || []).forEach((v: any) => counts.set(v.poll_id, (counts.get(v.poll_id) || 0) + 1));
+      (await fetchGenuineCounts(unvoted.map((p: any) => p.id)).catch(() => [])).forEach(r => counts.set(r.poll_id, r.real_votes_a + r.real_votes_b));
       return unvoted.slice(0, 5).map((p: any) => ({
         poll: p,
         ends_at: p.ends_at,
@@ -366,21 +351,11 @@ export function useWeeklyVerdict() {
     enabled: isSunday,
     queryFn: async () => {
       const since = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
-      const { data: votes } = await supabase
-        .from('votes')
-        .select('poll_id, choice')
-        .gte('created_at', since)
-        .limit(2000);
-      if (!votes?.length) return null;
+      // Genuine votes in the period from the server aggregate, not the member's own rows.
+      const recent = await fetchGenuineWindowCounts(since).catch(() => []);
+      if (!recent.length) return null;
       const tally = new Map<string, { a: number; b: number; total: number }>();
-      for (const v of votes as any[]) {
-        const t = tally.get(v.poll_id) || { a: 0, b: 0, total: 0 };
-        if (v.choice === 'A') t.a++;
-        else if (v.choice === 'B') t.b++;
-        else continue;
-        t.total++;
-        tally.set(v.poll_id, t);
-      }
+      for (const r of recent) tally.set(r.poll_id, { a: r.real_votes_a, b: r.real_votes_b, total: r.real_votes_a + r.real_votes_b });
       const ranked = [...tally.entries()].sort((a, b) => b[1].total - a[1].total).slice(0, 10);
       const ids = ranked.map(([id]) => id);
       const { data: polls } = await supabase

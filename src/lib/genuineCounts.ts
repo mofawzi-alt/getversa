@@ -46,3 +46,16 @@ export function genuineSplit(row: Pick<GenuineCount, 'real_votes_a' | 'real_vote
   const percentA = total > 0 ? Math.round((a / total) * 100) : emptyPercentA;
   return { votesA: a, votesB: b, totalVotes: total, percentA, percentB: 100 - percentA };
 }
+
+export interface GenuineResult { poll_id: string; total_votes: number; votes_a: number; votes_b: number; percent_a: number; percent_b: number }
+/**
+ * Genuine totals in the shape older screens already read (total_votes, votes_a, percent_a…),
+ * so a screen can switch source without changing how it displays results. A question with no
+ * genuine vote reports 0 votes and 0%/0%, as the previous source did for a question without votes.
+ */
+export async function fetchGenuineResults(pollIds: string[]): Promise<GenuineResult[]> {
+  return (await fetchGenuineCounts(pollIds)).map(row => {
+    const { votesA, votesB, totalVotes, percentA } = genuineSplit(row);
+    return { poll_id: row.poll_id, total_votes: totalVotes, votes_a: votesA, votes_b: votesB, percent_a: percentA, percent_b: totalVotes > 0 ? 100 - percentA : 0 };
+  });
+}

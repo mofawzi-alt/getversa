@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback, useMemo, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchGenuineResults } from '@/lib/genuineCounts';
 import { useAuth } from '@/contexts/AuthContext';
 import { applyAgeSequencing } from '@/lib/ageSequencing';
 import { useSkippedPollIds } from '@/hooks/useSkippedPollIds';
@@ -188,8 +189,8 @@ export default function Browse() {
       if (pollList.length === 0) return [];
 
       const pollIds = pollList.map((p: any) => p.id);
-      const { data: results, error: resultsError } = await supabase.rpc('get_poll_results', { poll_ids: pollIds });
-      if (resultsError) throw resultsError;
+      // Genuine votes only (starter votes excluded), from the server aggregate.
+      const results = await fetchGenuineResults(pollIds);
       const resultsMap = new Map(results?.map((r: any) => [r.poll_id, r]) || []);
 
       // Demo tags are nice-to-have — skip the heavy votes query on initial load

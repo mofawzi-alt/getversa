@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchGenuineResults } from '@/lib/genuineCounts';
 import { useAuth } from '@/contexts/AuthContext';
 import { getPollDisplayImageSrc } from '@/lib/pollImages';
 import { Button } from '@/components/ui/button';
@@ -81,7 +82,7 @@ export default function SharedPoll() {
         .maybeSingle();
       if (!existing) return;
       setMyChoice(existing.choice as 'A' | 'B');
-      const { data: results } = await supabase.rpc('get_poll_results', { poll_ids: [id] });
+      const results = await fetchGenuineResults([id]).catch(() => []);
       if (results?.[0]) {
         setPercentA(results[0].percent_a);
         setPercentB(results[0].percent_b);
@@ -107,7 +108,7 @@ export default function SharedPoll() {
     }
 
     // Fetch results
-    const { data: results } = await supabase.rpc('get_poll_results', { poll_ids: [poll.id] });
+    const results = await fetchGenuineResults([poll.id]).catch(() => []);
     if (results?.[0]) {
       setPercentA(results[0].percent_a);
       setPercentB(results[0].percent_b);

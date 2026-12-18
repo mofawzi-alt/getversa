@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchGenuineResults, type GenuineResult } from '@/lib/genuineCounts';
 import { useAuth } from '@/contexts/AuthContext';
 import { Loader2, Home, Users, TrendingUp as TrendUp, Zap, Flame, Check } from 'lucide-react';
 import CaughtUpInsights from '@/components/feed/CaughtUpInsights';
@@ -863,8 +864,8 @@ export default function SwipeFeed() {
           // Only fetch results for polls in the current batch that were voted on
           const batchVotedIds = allPolls.filter(p => votedPollSet.has(p.id)).map(p => p.id);
           if (batchVotedIds.length > 0) {
-            const { data: results } = await supabase.rpc('get_poll_results', { poll_ids: batchVotedIds });
-            const resultsMap = new Map(results?.map((r: any) => [r.poll_id, r]) || []);
+            const results: GenuineResult[] = await fetchGenuineResults(batchVotedIds).catch(() => []);
+            const resultsMap = new Map<string, GenuineResult>(results.map((r) => [r.poll_id, r] as [string, GenuineResult]));
             const preloadedResults = new Map<string, VoteResult>();
             userVotes.filter(v => batchVotedIds.includes(v.poll_id)).forEach(v => {
               const r = resultsMap.get(v.poll_id);
@@ -1060,7 +1061,7 @@ export default function SwipeFeed() {
       } as any).then(() => {});
       // Fetch global results and demographic breakdown in parallel
       const [globalRes, demoRes] = await Promise.all([
-        supabase.rpc('get_poll_results', { poll_ids: [pollId] }),
+        fetchGenuineResults([pollId]).then(data => ({ data })).catch(() => ({ data: [] })),
         (profile?.age_range || profile?.city)
           ? supabase.rpc('get_demographic_poll_result', {
               p_poll_id: pollId,

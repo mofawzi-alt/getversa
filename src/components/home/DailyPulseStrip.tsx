@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchGenuineResults } from '@/lib/genuineCounts';
 import { useAuth } from '@/contexts/AuthContext';
 import { useT } from '@/hooks/useT';
 
@@ -74,7 +75,7 @@ export default function DailyPulseStrip() {
         .limit(5);
       if (!closedPolls?.length) return null;
       const ids = closedPolls.map(p => p.id);
-      const { data: results } = await supabase.rpc('get_poll_results', { poll_ids: ids });
+      const results = await fetchGenuineResults(ids).catch(() => []);
       if (!results?.length) return null;
       for (const poll of closedPolls) {
         const r = results.find((res: any) => res.poll_id === poll.id);
@@ -104,7 +105,7 @@ export default function DailyPulseStrip() {
         .limit(50);
       if (!activePolls?.length) return null;
       const ids = activePolls.map(p => p.id);
-      const { data: results } = await supabase.rpc('get_poll_results', { poll_ids: ids });
+      const results = await fetchGenuineResults(ids).catch(() => []);
       if (!results?.length) return null;
       let closest: { text: string; margin: number } | null = null;
       for (const poll of activePolls) {
@@ -136,7 +137,7 @@ export default function DailyPulseStrip() {
         .limit(80);
       if (!activePolls?.length) return [] as string[];
       const ids = activePolls.map(p => p.id);
-      const { data: results } = await supabase.rpc('get_poll_results', { poll_ids: ids });
+      const results = await fetchGenuineResults(ids).catch(() => []);
       if (!results?.length) return [] as string[];
       const optionMap = new Map<string, number>();
       for (const poll of activePolls) {
