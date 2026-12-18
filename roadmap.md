@@ -1,16 +1,21 @@
 # Consumer Experience 2.0 Preview
 
-## Ramadan 2027 — Package B (owner approved start 18 Dec 2026; stop at validation checkpoint, no publish/Capgo/App Store without approval)
+## Ramadan 2027 — development stopped 18 Dec 2026 (owner: priority is validating the Ramadan collection, Calendar, scheduled publishing, importing and reporting)
+- [x] Native iOS freeze recorded: no native app, Capgo, Facebook SDK or push infrastructure changes; Universal Links native part, TikTok SDK, new native tracking and any App Store build deferred until the owner reopens them.
+- [x] Web sharing previews and genuine shared results complete; nothing published, no Capgo upload.
+- [ ] Founder validation with real data (see Package A list below) — waits on the owner.
+
+## Ramadan 2027 — Package B (web part complete; native part frozen 18 Dec 2026)
 - [x] 1a. Question-specific preview tags on the shared question page (title, no-results description, own photo at share size, Ramadan line for collection questions); verified in preview.
 - [x] 1b. Owner decided 18 Dec 2026 to keep the site's general VERSA preview in WhatsApp/iMessage; no server-rendering upgrade. Other readers receive the question-specific preview. Real-device preview test remains for after an approved publish, by 10 Jan 2027.
 - [x] 2. Genuine results on the shared question page, shared result images from Home and the shared result story viewer; links shared from the iPhone app use the public site.
 - [ ] 2b. Known, left as instructed: Classic Home, history and cinematic-result share links still use the page's own address inside the iPhone app.
 - [x] 3a. In-app routing for opened getversa.app question/collection links (deliverable by Capgo; untested on a device).
-- [ ] 3b. Universal Links: site association file added for the supplied Apple Team ID and existing app ID, limited to question/collection paths; published JSON content type, native Associated Domains entitlement and physical-device verification still need the coordinated native build and an approved publish.
-- [ ] 4. Meta SDK and acquisition tracking verification (do not reinstall the SDK; Events Manager is founder-only).
-- [ ] 5. Registration and first_vote conversion measurement.
-- [ ] 6. TikTok acquisition tracking.
-- [ ] 7. Prepare one coordinated native iOS App Store build; separate Capgo-deliverable changes from native ones.
+- [ ] 3b. DEFERRED (native freeze). Universal Links: site association file added for the supplied Apple Team ID and existing app ID, limited to question/collection paths; published JSON content type, native Associated Domains entitlement and physical-device verification still need the coordinated native build and an approved publish.
+- [ ] 4. DEFERRED (native freeze). Meta SDK and acquisition tracking verification (do not reinstall the SDK; Events Manager is founder-only).
+- [ ] 5. DEFERRED (native freeze). Registration and first_vote conversion measurement.
+- [ ] 6. DEFERRED (native freeze). TikTok acquisition tracking.
+- [ ] 7. DEFERRED (native freeze). Prepare one coordinated native iOS App Store build; separate Capgo-deliverable changes from native ones.
 - [ ] Ramadan sharing assets use "رمضان برأيك · Egypt decides."; ordinary VERSA branding elsewhere.
 - [ ] Record remaining result inconsistencies for final launch validation: history, profile, taste screens, search, duels, predictions, classic Home's own cards, unused hot-topics strip.
 - [x] Gender teasers: owner decided 18 Dec 2026 to leave them unchanged for now; do not touch.
