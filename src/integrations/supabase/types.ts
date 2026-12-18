@@ -3995,6 +3995,13 @@ export type Database = {
           trend_change: number
         }[]
       }
+      get_gender_teaser: {
+        Args: { p_poll_id: string }
+        Returns: {
+          female_percent_a: number
+          male_percent_a: number
+        }[]
+      }
       get_genuine_poll_counts: {
         Args: { p_poll_ids: string[] }
         Returns: {

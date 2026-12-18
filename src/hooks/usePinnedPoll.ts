@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { fetchGenderTeaser } from '@/lib/genuineCounts';
 
 export function usePinnedPoll() {
   const { user } = useAuth();
@@ -75,25 +76,14 @@ export function usePinnedPoll() {
 
   // Gender split for demographic highlight
   const { data: genderSplit } = useQuery({
-    queryKey: ['pinned-poll-gender-split', pinnedPollId],
+    queryKey: ['pinned-poll-gender-split', pinnedPollId, user?.id ?? null],
     queryFn: async () => {
       if (!pinnedPollId) return null;
-      const { data: votes } = await supabase
-        .from('votes')
-        .select('choice, voter_gender')
-        .eq('poll_id', pinnedPollId)
-        .not('voter_gender', 'is', null)
-        .limit(500);
-      if (!votes || votes.length === 0) return null;
-      const male = votes.filter(v => v.voter_gender === 'Male');
-      const female = votes.filter(v => v.voter_gender === 'Female');
-      if (male.length < 3 && female.length < 3) return null;
-      const maleA = male.length > 0 ? Math.round((male.filter(v => v.choice === 'A').length / male.length) * 100) : 50;
-      const femaleA = female.length > 0 ? Math.round((female.filter(v => v.choice === 'A').length / female.length) * 100) : 50;
-      return { maleA, femaleA, maleCount: male.length, femaleCount: female.length };
+      // Server-decided: signed-in voters only, both groups at least 10 genuine votes.
+      return fetchGenderTeaser(pinnedPollId);
     },
     staleTime: 1000 * 60,
-    enabled: !!pinnedPollId,
+    enabled: !!pinnedPollId && !!user,
   });
 
   // Realtime subscription

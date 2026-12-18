@@ -1,15 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
+import { fetchGenderTeaser } from '@/lib/genuineCounts';
 
 interface GenderTeaser {
   text: string;
 }
 
-const MIN_VOTES_PER_GENDER = 2;
 const MIN_DIFF_FROM_OVERALL = 0;
 const MIN_DIFF_BETWEEN_GENDERS = 0;
-
-const normalizeGender = (value: string | null) => value?.trim().toLowerCase() ?? '';
 
 export function useGenderSplitTeaser(
   pollId: string,
@@ -18,36 +16,22 @@ export function useGenderSplitTeaser(
   overallPercentA: number,
   overallPercentB: number
 ) {
+  const { user } = useAuth();
   return useQuery<GenderTeaser | null>({
     queryKey: [
       'gender-split-teaser',
+      user?.id ?? null,
       pollId,
       Math.round(overallPercentA),
       Math.round(overallPercentB),
     ],
-    enabled: !!pollId && pollId.length > 10,
+    enabled: !!user && !!pollId && pollId.length > 10,
     queryFn: async () => {
-      const { data: votes, error } = await supabase
-        .from('votes')
-        .select('choice, voter_gender')
-        .eq('poll_id', pollId)
-        .not('voter_gender', 'is', null);
-
-      if (error || !votes || votes.length === 0) return null;
-
-      const maleVotes = votes.filter((vote) => normalizeGender(vote.voter_gender) === 'male');
-      const femaleVotes = votes.filter((vote) => normalizeGender(vote.voter_gender) === 'female');
-
-      if (maleVotes.length < MIN_VOTES_PER_GENDER || femaleVotes.length < MIN_VOTES_PER_GENDER) {
-        return null;
-      }
-
-      const malePercentA = Math.round(
-        (maleVotes.filter((vote) => vote.choice === 'A').length / maleVotes.length) * 100
-      );
-      const femalePercentA = Math.round(
-        (femaleVotes.filter((vote) => vote.choice === 'A').length / femaleVotes.length) * 100
-      );
+      // The server decides: signed-in voters only, both groups at least 10 genuine votes.
+      const split = await fetchGenderTeaser(pollId);
+      if (!split) return null;
+      const malePercentA = split.maleA;
+      const femalePercentA = split.femaleA;
       const malePercentB = 100 - malePercentA;
       const femalePercentB = 100 - femalePercentA;
 

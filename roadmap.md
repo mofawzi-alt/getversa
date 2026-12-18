@@ -18,7 +18,7 @@
 - [ ] 7. DEFERRED (native freeze). Prepare one coordinated native iOS App Store build; separate Capgo-deliverable changes from native ones.
 - [ ] Ramadan sharing assets use "رمضان برأيك · Egypt decides."; ordinary VERSA branding elsewhere.
 - [ ] Record remaining result inconsistencies for final launch validation: history, profile, taste screens, search, duels, predictions, classic Home's own cards, unused hot-topics strip.
-- [x] Gender teasers: owner decided 18 Dec 2026 to leave them unchanged for now; do not touch.
+- [x] Gender teasers corrected 18 Dec 2026: server-decided (signed-in voters, both genders at least 10 genuine votes), teaser and pinned-question line hidden otherwise; 10 isolated database checks. No live question currently reaches the minimum. Left untouched: Browse card demographic tags and the cinematic hint sentence (they tally vote rows, so members never see them).
 
 ## Ramadan 2027 — Package A (approved as implementation checkpoint 18 Dec 2026; frontend deployment not authorized)
 - [x] Genuine totals on Home, collection, Live Debate, seasonal hub, Best Polls, feed, Explore, weekly top results, trending, category stories, shared question page, browse/swipe feeds, all story circles and the daily pulse strip.

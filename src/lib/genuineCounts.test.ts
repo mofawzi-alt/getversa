@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc } }));
-import { fetchGenuineResults, fetchGenuineWindowCounts } from './genuineCounts';
+import { fetchGenderTeaser, fetchGenuineResults, fetchGenuineWindowCounts } from './genuineCounts';
 
 describe('genuine totals for result screens', () => {
   beforeEach(() => rpc.mockReset());
@@ -29,5 +29,17 @@ describe('genuine totals for result screens', () => {
     rpc.mockClear();
     expect(await fetchGenuineWindowCounts(since, { pollIds: [] })).toEqual([]);
     expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it('shows a gender teaser only from the figures the server releases, and hides it otherwise', async () => {
+    rpc.mockResolvedValue({ data: [{ male_percent_a: 67, female_percent_a: 25 }], error: null });
+    expect(await fetchGenderTeaser('p1')).toEqual({ maleA: 67, femaleA: 25 });
+    expect(rpc).toHaveBeenCalledWith('get_gender_teaser', { p_poll_id: 'p1' });
+    // Below the minimum of 10 per group, or not yet voted: the server returns no row.
+    rpc.mockResolvedValue({ data: [], error: null });
+    expect(await fetchGenderTeaser('p1')).toBeNull();
+    // Signed out or refused: hidden, never a zero or a placeholder.
+    rpc.mockResolvedValue({ data: null, error: new Error('authentication required') });
+    expect(await fetchGenderTeaser('p1')).toBeNull();
   });
 });

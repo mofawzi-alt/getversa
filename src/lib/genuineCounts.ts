@@ -59,3 +59,18 @@ export async function fetchGenuineResults(pollIds: string[]): Promise<GenuineRes
     return { poll_id: row.poll_id, total_votes: totalVotes, votes_a: votesA, votes_b: votesB, percent_a: percentA, percent_b: totalVotes > 0 ? 100 - percentA : 0 };
   });
 }
+
+export interface GenderTeaserSplit { maleA: number; femaleA: number }
+
+/**
+ * Gender teaser figures for one question, decided entirely by the server: signed-in voters only,
+ * and only when both men and women have at least 10 genuine votes. Anything else is null,
+ * so the teaser is hidden rather than shown with a guessed or zero value.
+ */
+export async function fetchGenderTeaser(pollId: string): Promise<GenderTeaserSplit | null> {
+  if (!pollId) return null;
+  const { data, error } = await supabase.rpc('get_gender_teaser', { p_poll_id: pollId });
+  const row = !error && Array.isArray(data) ? data[0] : null;
+  if (!row || typeof row.male_percent_a !== 'number' || typeof row.female_percent_a !== 'number') return null;
+  return { maleA: row.male_percent_a, femaleA: row.female_percent_a };
+}
