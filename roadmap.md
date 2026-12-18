@@ -2,7 +2,7 @@
 
 ## Ramadan 2027 — Package B (owner approved start 18 Dec 2026; stop at validation checkpoint, no publish/Capgo/App Store without approval)
 - [x] 1a. Question-specific preview tags on the shared question page (title, no-results description, own photo at share size, Ramadan line for collection questions); verified in preview.
-- [ ] 1b. Previews in WhatsApp/iMessage: these readers only see the site's general preview on the current app setup; needs owner decision (server-rendering upgrade) — asked. Real-device preview test after a publish, by 10 Jan 2027.
+- [x] 1b. Owner decided 18 Dec 2026 to keep the site's general VERSA preview in WhatsApp/iMessage; no server-rendering upgrade. Other readers receive the question-specific preview. Real-device preview test remains for after an approved publish, by 10 Jan 2027.
 - [x] 2. Genuine results on the shared question page, shared result images from Home and the shared result story viewer; links shared from the iPhone app use the public site.
 - [ ] 2b. Known, left as instructed: Classic Home, history and cinematic-result share links still use the page's own address inside the iPhone app.
 - [x] 3a. In-app routing for opened getversa.app question/collection links (deliverable by Capgo; untested on a device).
