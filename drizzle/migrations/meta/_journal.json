@@ -78,6 +78,13 @@
       "when": 1797634376588,
       "tag": "0010_ramadan_package_a_genuine_counts_visitors_collection_assignment",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797635182290,
+      "tag": "0011_ramadan_package_a_genuine_window_counts",
+      "breakpoints": true
     }
   ]
 }

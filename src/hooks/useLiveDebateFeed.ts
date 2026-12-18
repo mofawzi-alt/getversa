@@ -1,5 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchGenuineCounts, genuineSplit, type GenuineCount } from '@/lib/genuineCounts';
 type PollCard = any;
 
 const PAGE_SIZE = 40;
@@ -85,15 +86,12 @@ export function useLiveDebateFeed(enabled: boolean = true, includeFreshPolls: bo
       }
 
       const ids = polls.map((p) => p.id);
-      const { data: results } = await supabase.rpc('get_poll_results', { poll_ids: ids });
-      const resultsMap = new Map<string, any>((results || []).map((r: any) => [r.poll_id, r]));
+      // Genuine votes only (starter votes excluded), from the server aggregate.
+      const results: GenuineCount[] = await fetchGenuineCounts(ids).catch(() => []);
+      const resultsMap = new Map<string, GenuineCount>(results.map((r) => [r.poll_id, r] as [string, GenuineCount]));
 
       const enriched: PollCard[] = polls.map((p) => {
-        const r = resultsMap.get(p.id);
-        const total = (r?.total_votes as number) || 0;
-        const votesA = (r?.votes_a as number) || 0;
-        const votesB = (r?.votes_b as number) || 0;
-        const pctA = total > 0 ? Math.round((votesA / total) * 100) : 50;
+        const { totalVotes: total, votesA, votesB, percentA: pctA } = genuineSplit(resultsMap.get(p.id), 50);
         return {
           ...(p as any),
           totalVotes: total,

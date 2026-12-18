@@ -1,12 +1,12 @@
 # Consumer Experience 2.0 Preview
 
-## Ramadan 2027 — Package A final checkpoint (awaiting owner approval)
-- [x] Genuine aggregate totals for members and visitors on Home, collection, Live Debate, seasonal hub and Best Polls; vote rows stay private.
-- [x] Missing questions explained (age targeting 16-30 / 16-35 vs a 45-54 account); audience matching corrected for "all" casing and ranged ages on Home V2 and collections.
-- [x] Visitor access to open editorial collections; optional collection on Calendar rows and CSV with automatic linking on publication.
-- [ ] Not yet verified with real data: a real collection opened signed out, a real Calendar row publishing into a collection, the Calendar collection field on the admin screen.
-- [ ] Owner decision: same-vote-only issue remains on time-windowed and demographic tallies (weekly top results, trending, category stories, gender teasers) and classic Home audience matching.
-- [ ] Package B not started; waits for Package A approval.
+## Ramadan 2027 — Package A closed (awaiting owner approval; Package B not started)
+- [x] Genuine totals on Home, collection, Live Debate, seasonal hub, Best Polls, feed, Explore, weekly top results, trending and category stories; vote rows stay private.
+- [x] Collection banner counts only unanswered questions the person is eligible for right now.
+- [x] Visitor access to open editorial collections; optional collection on Calendar rows and CSV with automatic linking.
+- [ ] Founder-only validation with real data: create the collection, open it signed out, publish a Calendar row into it, first 8 AM run, a real timed release and opt-in push, physical iPhone.
+- [ ] Deferred by owner: gender teasers, demographic reporting, Classic Home. Other legacy result surfaces still use older totals (owner decision).
+- [ ] Package B waits for Package A approval.
 
 ## Selected security findings — December 9
 - [x] Restrict poll boost records to admins and trusted services; four isolated role tests passed, live policy confirmed, selected finding marked fixed.

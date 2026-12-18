@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { fetchGenuineWindowCounts } from '@/lib/genuineCounts';
 
 const TRENDING_THRESHOLD = 100;
 const WINDOW_MS = 2 * 60 * 60 * 1000;
@@ -19,19 +19,10 @@ export function useTrendingPolls(pollIds: string[]) {
       if (checkIds.length === 0) return new Set<string>();
       const since = new Date(Date.now() - WINDOW_MS).toISOString();
 
-      // Check each poll individually with count query (much lighter than fetching rows)
-      const trending = new Set<string>();
-      const checks = checkIds.map(async (pollId) => {
-        const { count } = await supabase
-          .from('votes')
-          .select('*', { count: 'exact', head: true })
-          .eq('poll_id', pollId)
-          .gte('created_at', since);
-        if ((count || 0) >= TRENDING_THRESHOLD) trending.add(pollId);
-      });
-
-      await Promise.all(checks);
-      return trending;
+      // Genuine recent votes per question from the server aggregate: members cannot read
+      // other people's vote rows, so counting rows here would only ever see their own vote.
+      const counts = await fetchGenuineWindowCounts(since, { pollIds: checkIds }).catch(() => []);
+      return new Set(counts.filter(c => c.real_votes_a + c.real_votes_b >= TRENDING_THRESHOLD).map(c => c.poll_id));
     },
     enabled: checkIds.length > 0,
     staleTime: 1000 * 60 * 5,

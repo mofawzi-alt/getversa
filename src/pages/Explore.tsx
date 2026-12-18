@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchGenuineCounts, fetchGenuineWindowCounts, genuineSplit, type GenuineCount } from '@/lib/genuineCounts';
 import AppLayout from '@/components/layout/AppLayout';
 import { 
   Search, TrendingUp, ArrowUp, ArrowDown, Minus, Zap, Users, Timer, ChevronLeft, CheckCircle2,
@@ -177,24 +178,16 @@ export default function Explore() {
       if (!rawPolls?.length) return { polls: [] as PollItem[], votes24hMap: new Map<string, number>() };
 
       const pollIds = rawPolls.map(p => p.id);
-      const { data: results, error: resultsError } = await supabase.rpc('get_poll_results', { poll_ids: pollIds });
-      if (resultsError) throw resultsError;
-      const resultsMap = new Map(results?.map((r: any) => [r.poll_id, r]) || []);
+      // Genuine votes only (starter votes excluded), from the server aggregates.
+      const resultsMap = new Map<string, GenuineCount>((await fetchGenuineCounts(pollIds)).map(r => [r.poll_id, r] as [string, GenuineCount]));
 
-      const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-      const { data: recentVotes, error: recentVotesError } = await supabase
-        .from('votes').select('poll_id').gte('created_at', since24h).limit(1000);
-      if (recentVotesError) throw recentVotesError;
-
+      const recentVotes = await fetchGenuineWindowCounts(new Date(Date.now() - 24 * 60 * 60 * 1000));
       const votes24hMap = new Map<string, number>();
-      recentVotes?.forEach(v => { votes24hMap.set(v.poll_id, (votes24hMap.get(v.poll_id) || 0) + 1); });
+      recentVotes.forEach(v => { votes24hMap.set(v.poll_id, v.real_votes_a + v.real_votes_b); });
 
       const nowDate = new Date();
       const polls: PollItem[] = rawPolls.map(p => {
-        const r = resultsMap.get(p.id) as any;
-        const total = (r?.total_votes as number) || 0;
-        const votesA = (r?.votes_a as number) || 0;
-        const pctA = total > 0 ? Math.round((votesA / total) * 100) : 50;
+        const { totalVotes: total, percentA: pctA } = genuineSplit(resultsMap.get(p.id), 50);
         const hasStarted = p.starts_at ? new Date(p.starts_at) <= nowDate : true;
         const isExpired = p.ends_at ? new Date(p.ends_at) < nowDate : false;
         return { ...p, totalVotes: total, percentA: pctA, percentB: 100 - pctA, isLive: hasStarted && !isExpired, contestedness: Math.abs(pctA - 50) };

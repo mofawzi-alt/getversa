@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchGenuineWindowCounts } from '@/lib/genuineCounts';
 import { useAuth } from '@/contexts/AuthContext';
 import { localDateKey } from '@/lib/pulseTime';
 
@@ -177,20 +178,10 @@ export function useYourCategories() {
           .limit(20);
         if (!polls?.length) continue;
         const ids = polls.map((p: any) => p.id);
-        const { data: votes } = await supabase
-          .from('votes')
-          .select('poll_id, choice')
-          .in('poll_id', ids)
-          .gte('created_at', since);
+        // Genuine votes in the last 24 hours from the server aggregate, not the member's own rows.
+        const recent = await fetchGenuineWindowCounts(since, { pollIds: ids }).catch(() => []);
         const tally = new Map<string, { a: number; b: number; total: number }>();
-        for (const v of (votes || []) as any[]) {
-          const t = tally.get(v.poll_id) || { a: 0, b: 0, total: 0 };
-          if (v.choice === 'A') t.a++;
-          else if (v.choice === 'B') t.b++;
-          else continue;
-          t.total++;
-          tally.set(v.poll_id, t);
-        }
+        for (const r of recent) tally.set(r.poll_id, { a: r.real_votes_a, b: r.real_votes_b, total: r.real_votes_a + r.real_votes_b });
         const ranked = polls
           .map((p: any) => ({ poll: p, t: tally.get(p.id) || { a: 0, b: 0, total: 0 } }))
           .filter((x: any) => x.t.total > 0)

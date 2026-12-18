@@ -110,4 +110,15 @@ describe('Home V2 newly published questions', () => {
     await mocks.query.queryFn({ pageParam: 1 });
     expect(mocks.requests).toHaveLength(1);
   });
+
+  it('reports genuine totals only, never starter-inflated ones', async () => {
+    mocks.rpc.mockImplementation((name: string) => Promise.resolve(name === 'get_genuine_poll_counts'
+      ? { data: [{ poll_id: 'older-0', real_votes_a: 3, real_votes_b: 1 }] }
+      : { data: [{ poll_id: 'older-0', total_votes: 1004, votes_a: 503, votes_b: 501 }] }));
+    useLiveDebateFeed(true);
+    const page = await mocks.query.queryFn({ pageParam: 0 });
+    expect(mocks.rpc.mock.calls.every(([name]: [string]) => name === 'get_genuine_poll_counts')).toBe(true);
+    expect(page.polls.find((p: any) => p.id === 'older-0')).toMatchObject({ totalVotes: 4, votesA: 3, votesB: 1, percentA: 75, percentB: 25 });
+    expect(page.polls.find((p: any) => p.id === 'older-1')).toMatchObject({ totalVotes: 0, percentA: 50, percentB: 50 });
+  });
 });

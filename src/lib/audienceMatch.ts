@@ -35,3 +35,39 @@ export function matchesAgeTarget(target: string | null | undefined, ageRange: st
     return !!range && !!mine && range[0] <= mine[1] && mine[0] <= range[1];
   });
 }
+
+export interface AudienceQuestion {
+  id: string; image_a_url?: string | null; image_b_url?: string | null; tags?: string[] | null;
+  target_country?: string | null; target_countries?: string[] | null; target_gender?: string | null; target_age_range?: string | null;
+  is_active?: boolean | null; starts_at?: string | null; ends_at?: string | null;
+}
+export interface AudienceViewer { signedIn: boolean; market: string; gender?: string | null; ageRange?: string | null }
+
+/**
+ * Whether a published question is shown to this person: the one eligibility rule shared by
+ * Home, the collection page and the collection banner count. `toMarket` normalises a country.
+ */
+export function questionEligibleFor(poll: AudienceQuestion, viewer: AudienceViewer, toMarket: (country?: string | null) => string): boolean {
+  if (!poll.image_a_url || !poll.image_b_url) return false;
+  if (poll.tags?.includes('home-v2-example')) return false;
+  const countries = poll.target_countries?.length ? poll.target_countries : poll.target_country && poll.target_country !== 'All' ? [poll.target_country] : [];
+  if (viewer.signedIn && countries.length && !countries.some(c => toMarket(c) === viewer.market)) return false;
+  if (!matchesGenderTarget(poll.target_gender, viewer.gender)) return false;
+  if (!matchesAgeTarget(poll.target_age_range, viewer.ageRange)) return false;
+  return true;
+}
+
+const isVideo = (url?: string | null) => !!url && /\.(mp4|webm|mov)(\?|$)/i.test(url);
+/** Published, released and not expired right now — the same conditions the collection feed applies. */
+export function questionOpenNow(poll: AudienceQuestion, nowMs: number): boolean {
+  if (poll.is_active === false) return false;
+  if (poll.starts_at && new Date(poll.starts_at).getTime() > nowMs) return false;
+  if (poll.ends_at && new Date(poll.ends_at).getTime() <= nowMs) return false;
+  return !isVideo(poll.image_a_url) && !isVideo(poll.image_b_url);
+}
+
+/** Collection questions this person can see right now and has not answered yet. */
+export function unansweredEligibleIds(polls: AudienceQuestion[], viewer: AudienceViewer, answered: Iterable<string>, nowMs: number, toMarket: (country?: string | null) => string): string[] {
+  const done = new Set(answered);
+  return [...new Set(polls.filter(p => questionOpenNow(p, nowMs) && questionEligibleFor(p, viewer, toMarket)).map(p => p.id))].filter(id => !done.has(id));
+}

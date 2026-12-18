@@ -4003,6 +4003,14 @@ export type Database = {
           real_votes_b: number
         }[]
       }
+      get_genuine_poll_counts_window: {
+        Args: { p_poll_ids?: string[]; p_since: string; p_until?: string }
+        Returns: {
+          poll_id: string
+          real_votes_a: number
+          real_votes_b: number
+        }[]
+      }
       get_insight_profile: {
         Args: { p_user_id: string }
         Returns: {

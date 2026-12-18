@@ -1,6 +1,7 @@
 import { useMemo, useRef, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchGenuineWindowCounts } from '@/lib/genuineCounts';
 import AppLayout from '@/components/layout/AppLayout';
 import { ArrowLeft, Share2, Trophy, Zap, AlertTriangle, Flame } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -162,24 +163,13 @@ export default function WeeklyTopResults() {
   const { data: weeklyPolls, isLoading } = useQuery({
     queryKey: ['weekly-top-results', start.toISOString()],
     queryFn: async () => {
-      // Get all votes from this week
-      const { data: weekVotes } = await supabase
-        .from('votes')
-        .select('poll_id, choice')
-        .gte('created_at', start.toISOString())
-        .lte('created_at', end.toISOString());
+      // Genuine votes cast this week, per question, from the server aggregate
+      // (members cannot read other people's vote rows; starter votes are never included).
+      const weekCounts = await fetchGenuineWindowCounts(start, { until: end });
+      if (weekCounts.length === 0) return [];
 
-      if (!weekVotes || weekVotes.length === 0) return [];
-
-      // Aggregate votes per poll
       const pollMap = new Map<string, { votesA: number; votesB: number; total: number }>();
-      weekVotes.forEach(v => {
-        const entry = pollMap.get(v.poll_id) || { votesA: 0, votesB: 0, total: 0 };
-        if (v.choice === 'A') entry.votesA++;
-        else entry.votesB++;
-        entry.total++;
-        pollMap.set(v.poll_id, entry);
-      });
+      weekCounts.forEach(r => pollMap.set(r.poll_id, { votesA: r.real_votes_a, votesB: r.real_votes_b, total: r.real_votes_a + r.real_votes_b }));
 
       const pollIds = Array.from(pollMap.keys());
       const { data: polls } = await supabase

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchGenuineWindowCounts } from '@/lib/genuineCounts';
 import { VERSA_CATEGORIES, mapToVersaCategory } from '@/lib/categoryMeta';
 import { localDateKey } from '@/lib/pulseTime';
 
@@ -38,25 +39,11 @@ export function useCategoryStories() {
 
       if (!polls?.length) return [];
 
-      // Fetch recent votes
-      const pollIds = polls.map((p: any) => p.id);
-      const { data: votes } = await supabase
-        .from('votes')
-        .select('poll_id, choice')
-        .in('poll_id', pollIds)
-        .gte('created_at', since)
-        .limit(1200);
-
-      // Tally votes per poll
+      // Genuine votes in the last 24 hours per question, from the server aggregate
+      // (members cannot read other people's vote rows; starter votes are never included).
+      const recent = await fetchGenuineWindowCounts(since).catch(() => []);
       const tally = new Map<string, { a: number; b: number; total: number }>();
-      for (const v of (votes || []) as any[]) {
-        const t = tally.get(v.poll_id) || { a: 0, b: 0, total: 0 };
-        if (v.choice === 'A') t.a++;
-        else if (v.choice === 'B') t.b++;
-        else continue;
-        t.total++;
-        tally.set(v.poll_id, t);
-      }
+      for (const r of recent) tally.set(r.poll_id, { a: r.real_votes_a, b: r.real_votes_b, total: r.real_votes_a + r.real_votes_b });
 
       // Group polls by category, mapping legacy/aliased names onto Versa categories
       const catMap = new Map<string, typeof polls>();

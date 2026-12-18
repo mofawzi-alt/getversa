@@ -1,6 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { unansweredEligibleIds, type AudienceQuestion } from '@/lib/audienceMatch';
+import { marketCode } from '@/components/home-v2-preview/previewState';
+
+/** Questions a signed-out visitor already answered on this device (existing guest storage). */
+function guestAnsweredIds(): string[] {
+  try { return (JSON.parse(localStorage.getItem('versa_guest_votes_data') || '[]') as { pollId?: string }[]).map(v => v.pollId).filter((id): id is string => !!id); } catch { return []; }
+}
 
 export interface ActiveBrandCampaign {
   id: string;
@@ -37,10 +44,10 @@ export function selectBannerCampaigns<T extends { is_editorial: boolean; unvoted
  * sorted by most unvoted polls first. Excludes 'hero_only' campaigns.
  */
 export function useActiveBrandCampaigns() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
 
   return useQuery({
-    queryKey: ['active-brand-campaigns', user?.id],
+    queryKey: ['active-brand-campaigns', user?.id, profile?.gender, profile?.age_range, profile?.country],
     queryFn: async (): Promise<ActiveBrandCampaign[]> => {
       const now = new Date().toISOString();
 
@@ -74,7 +81,19 @@ export function useActiveBrandCampaigns() {
             votedIds = (votes || []).map((v) => v.poll_id);
           }
 
-          const unvoted = pollIds.filter((id) => !votedIds.includes(id));
+          let unvoted = pollIds.filter((id) => !votedIds.includes(id));
+          if (c.is_editorial && pollIds.length > 0) {
+            // Editorial collection: count only questions this person can see right now and has not
+            // answered — the same eligibility rule as Home and the collection page.
+            const { data: rows } = await supabase
+              .from('campaign_polls')
+              .select('poll:polls!inner(id, image_a_url, image_b_url, tags, target_country, target_countries, target_gender, target_age_range, is_active, starts_at, ends_at)')
+              .eq('campaign_id', c.id);
+            const questions = ((rows as any[]) || []).map(r => r.poll).filter(Boolean) as AudienceQuestion[];
+            unvoted = unansweredEligibleIds(questions,
+              { signedIn: !!user, market: marketCode(profile?.country), gender: profile?.gender, ageRange: profile?.age_range },
+              user ? votedIds : guestAnsweredIds(), Date.now(), marketCode);
+          }
 
           return {
             id: c.id,

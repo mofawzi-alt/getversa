@@ -1,5 +1,5 @@
 import { fetchGenuineCounts } from '@/lib/genuineCounts';
-import { matchesAgeTarget, matchesGenderTarget } from '@/lib/audienceMatch';
+import { questionEligibleFor } from '@/lib/audienceMatch';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -71,15 +71,7 @@ export function useHomeV2Integration(categoryFilter: string | null = null, colle
       return true;
     }) as SourcePoll[];
   }, [feedQuery.data, categoryQuery.data, categoryFilter, collectionQuery.data, collectionId]);
-  const eligible = useMemo(() => raw.filter(p => {
-    if (!p.image_a_url || !p.image_b_url) return false;
-    if (p.tags?.includes('home-v2-example')) return false;
-    const countries = p.target_countries?.length ? p.target_countries : p.target_country && p.target_country !== 'All' ? [p.target_country] : [];
-    if (user && countries.length && !countries.some(c => marketCode(c) === market)) return false;
-    if (!matchesGenderTarget(p.target_gender, profile?.gender)) return false;
-    if (!matchesAgeTarget(p.target_age_range, profile?.age_range)) return false;
-    return true;
-  }), [raw, user, profile, market]);
+  const eligible = useMemo(() => raw.filter(p => questionEligibleFor(p, { signedIn: !!user, market, gender: profile?.gender, ageRange: profile?.age_range }, marketCode)), [raw, user, profile, market]);
   const ids = useMemo(() => eligible.map(p => p.id), [eligible]);
   const baseIds = useMemo(() => new Set(feedQuery.data?.pages.flatMap(page => page.polls.map(p => p.id)) || []), [feedQuery.data]);
   const dropCandidates = useMemo(() => ids.filter(id => baseIds.has(id)), [ids, baseIds]);

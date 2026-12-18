@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { matchesAgeTarget, matchesGenderTarget } from './audienceMatch';
+import { matchesAgeTarget, matchesGenderTarget, unansweredEligibleIds } from './audienceMatch';
+import { marketCode } from '@/components/home-v2-preview/previewState';
 import { resolveCollection, parseCalendarCsv, CSV_HEADERS } from './calendarCsv';
 import { genuineSplit } from './genuineCounts';
 import { collectionLinkRow } from '../../supabase/functions/_shared/calendar-release';
@@ -63,5 +64,34 @@ describe('Calendar collection assignment', () => {
     expect(collectionLinkRow(row, 'p1', { id: 'c1', is_editorial: false })).toBeNull();
     expect(collectionLinkRow(row, 'p1', null)).toBeNull();
     expect(collectionLinkRow({ collection_id: null, question: 'q' }, 'p1', { id: 'c1', is_editorial: true })).toBeNull();
+  });
+});
+
+describe('collection banner unanswered count', () => {
+  const now = Date.parse('2027-02-15T12:00:00Z');
+  const q = (id: string, extra: Record<string, unknown> = {}) => ({ id, image_a_url: '/a.webp', image_b_url: '/b.webp', is_active: true, starts_at: '2027-02-10T00:00:00Z', ends_at: null, ...extra });
+  const questions = [
+    q('open'), q('answered'),
+    q('young', { target_age_range: '16-30' }),
+    q('women', { target_gender: 'female' }),
+    q('later', { starts_at: '2027-02-20T00:00:00Z' }),
+    q('expired', { ends_at: '2027-02-14T00:00:00Z' }),
+    q('unpublished', { is_active: false }),
+    q('uae', { target_countries: ['UAE'] }),
+    q('all', { target_age_range: 'ALL', target_gender: 'all' }),
+  ];
+  const member = { signedIn: true, market: 'EG', gender: 'Male', ageRange: '45-54' };
+  it('counts only questions this member can see now and has not answered', () => {
+    expect(unansweredEligibleIds(questions, member, ['answered'], now, marketCode)).toEqual(['open', 'all']);
+  });
+  it('includes targeted questions for the members they target', () => {
+    expect(unansweredEligibleIds(questions, { signedIn: true, market: 'EG', gender: 'Female', ageRange: '18-24' }, [], now, marketCode))
+      .toEqual(['open', 'answered', 'young', 'women', 'all']);
+  });
+  it('drops to zero once everything eligible is answered, whatever else is linked', () => {
+    expect(unansweredEligibleIds(questions, member, ['open', 'answered', 'all'], now, marketCode)).toEqual([]);
+  });
+  it('gives a signed-out visitor only untargeted questions, minus those answered on this device', () => {
+    expect(unansweredEligibleIds(questions, { signedIn: false, market: 'UNKNOWN' }, ['open'], now, marketCode)).toEqual(['answered', 'uae', 'all']);
   });
 });

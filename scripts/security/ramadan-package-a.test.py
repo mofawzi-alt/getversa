@@ -107,6 +107,7 @@ class RamadanPackageA(unittest.TestCase):
         INSERT INTO public.votes(poll_id, user_id, choice) VALUES ('{P_INACTIVE}', '{MEMBER}', 'A'), ('{P_FOCUS}', '{MEMBER}', 'B');
         """)
         sql((ROOT / 'drizzle/migrations/0010_ramadan_package_a_genuine_counts_visitors_collection_assignment.sql').read_text())
+        sql((ROOT / 'drizzle/migrations/0011_ramadan_package_a_genuine_window_counts.sql').read_text())
 
     @classmethod
     def tearDownClass(cls):
@@ -191,6 +192,29 @@ class RamadanPackageA(unittest.TestCase):
         self.assertEqual(sql(f"SELECT collection_id IS NULL FROM public.poll_calendar WHERE id = '{ROW}'"), 't')
         sql(f"INSERT INTO public.poll_campaigns(id, name) VALUES ('{TEMP}', 'Temp'); UPDATE public.poll_calendar SET collection_id = '{TEMP}' WHERE id = '{ROW}'; DELETE FROM public.poll_campaigns WHERE id = '{TEMP}';")
         self.assertEqual(sql(f"SELECT collection_id IS NULL, question FROM public.poll_calendar WHERE id = '{ROW}'"), 't|Existing row')
+
+    def test_9e_period_totals_are_genuine_and_the_same_for_everyone(self):
+        day = "SELECT poll_id, real_votes_a, real_votes_b FROM public.get_genuine_poll_counts_window('2027-02-10 00:00+00', '2027-02-10 23:00+00')"
+        both = "SELECT poll_id, real_votes_a, real_votes_b FROM public.get_genuine_poll_counts_window('2027-02-10 00:00+00', '2027-02-13 00:00+00')"
+        for role, uid in (('authenticated', ADMIN), ('authenticated', MEMBER), ('anon', '')):
+            # Only votes cast in the period; 500+500 starter votes are never counted.
+            self.assertEqual(sql(day, role=role, uid=uid), f"{P_LINKED}|10|5", role)
+            # Most voted first; questions without a vote in the period are left out.
+            self.assertEqual(sql(both, role=role, uid=uid), f"{P_LINKED}|10|5\n{P_BOTH}|4|0\n{P_OUTSIDE}|1|0", role)
+        only = f"SELECT poll_id, real_votes_a, real_votes_b FROM public.get_genuine_poll_counts_window('2027-02-10 00:00+00', NULL, ARRAY['{P_OUTSIDE}']::uuid[])"
+        self.assertEqual(sql(only, role='authenticated', uid=MEMBER), f"{P_OUTSIDE}|1|0")
+
+    def test_9f_period_totals_keep_visibility_and_cannot_pinpoint_a_vote(self):
+        recent = "SELECT count(*) FROM public.get_genuine_poll_counts_window(now() - interval '2 hours', now())"  # the fixture's other votes are dated 2027
+        # The retired and the private focus-group question were voted on just now.
+        self.assertEqual(sql(recent, role='authenticated', uid=MEMBER), '0')
+        self.assertEqual(sql(recent, role='anon', uid=''), '0')
+        self.assertEqual(sql(recent, role='authenticated', uid=ADMIN), '2')
+        # A period is widened to whole hours: a few minutes around 20:00 return the whole hour, not one moment.
+        narrow = "SELECT real_votes_a + real_votes_b FROM public.get_genuine_poll_counts_window('2027-02-10 20:40+00', '2027-02-10 20:41+00')"
+        self.assertEqual(sql(narrow, role='authenticated', uid=MEMBER), '15')
+        sql("SELECT * FROM public.get_genuine_poll_counts_window(now() - interval '60 days')", role='authenticated', uid=MEMBER, fails='too long')
+        sql("SELECT * FROM public.get_genuine_poll_counts_window(NULL)", role='anon', uid='', fails='start time is required')
 
     def test_8_migration_can_be_applied_again(self):
         sql((ROOT / 'drizzle/migrations/0008_ramadan_package_a_editorial_collections_timed_releases.sql').read_text())
