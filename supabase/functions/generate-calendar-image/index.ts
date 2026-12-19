@@ -3,6 +3,7 @@
 // Admin must approve the preview by copying it into image_a_url / image_b_url.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { compressToJpeg } from "../_shared/compressImage.ts";
+import { editorialImageStandard } from "../_shared/image-standards.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -65,7 +66,7 @@ Deno.serve(async (req) => {
     const updates: Record<string, string> = {};
 
     const COUNTRY_DIRECTIVES: Record<string, string> = {
-      egypt: "Contemporary Egyptian setting. Egyptian faces, authentic Cairo or Egyptian urban atmosphere. Arabic signage where natural.",
+      egypt: "Contemporary Egyptian setting. Egyptian faces and an authentic Egyptian atmosphere true to where the question takes place. Any background signage stays incidental and unreadable.",
       uae: "Contemporary Gulf setting. Cosmopolitan MENA atmosphere, modern Gulf urban environment.",
       "united arab emirates": "Contemporary Gulf setting. Cosmopolitan MENA atmosphere, modern Gulf urban environment.",
       "saudi arabia": "Contemporary Saudi setting. Modern Riyadh or Jeddah urban atmosphere.",
@@ -80,33 +81,33 @@ Deno.serve(async (req) => {
     let demographicDirective = "";
     if (ageRange || gender) {
       const ageParts: string[] = [];
-      if (gender && gender !== "All") ageParts.push(gender === "male" ? "a young man" : gender === "female" ? "a young woman" : "a young person");
-      else ageParts.push("a young person");
+      if (gender && gender !== "All") ageParts.push(gender === "male" ? "a man" : gender === "female" ? "a woman" : "a person");
+      else ageParts.push("a person");
       
       if (ageRange && ageRange !== "All") {
         const AGE_LIFESTYLE: Record<string, string> = {
-          "13-17": "teenager, school-age, casual youthful style",
-          "18-24": "university student or early career, trendy Gen Z style, modern apartment or campus setting",
-          "25-34": "young professional, polished style, modern apartment or upscale café, higher standard of living",
-          "35-44": "established professional, premium lifestyle, well-furnished home or upscale environment",
-          "45-54": "mature professional, affluent setting, luxury or classic style",
-          "55+": "senior, distinguished style, comfortable upscale home",
+          "13-17": "teenager, school-age, everyday clothing and settings typical for that age",
+          "18-24": "university student or early career, everyday clothing and settings typical for that age",
+          "25-34": "adult in the early years of work and family life, realistic everyday home or workplace",
+          "35-44": "established adult, realistic everyday home, family or work setting",
+          "45-54": "mature adult, realistic everyday home, family or work setting",
+          "55+": "older adult, realistic everyday home and family setting",
         };
         const lifestyleHint = AGE_LIFESTYLE[ageRange] || "";
         ageParts.push(`aged ${ageRange}`);
         if (lifestyleHint) ageParts.push(lifestyleHint);
       }
-      demographicDirective = ` The subject should be ${ageParts.join(", ")}. The setting, clothing, and environment must reflect their demographic — modern, aspirational, and realistic for someone in this age/lifestyle bracket.`;
+      demographicDirective = ` If a person appears, they should be ${ageParts.join(", ")}. Clothing, setting and environment must be realistic and true to everyday life for that audience — never upgraded, glamorised or made to signal status.`;
     } else {
       // No explicit gender targeting → enforce gender balance via random rotation
-      // (45% male, 45% female, 10% mixed group) to counter model's bias toward young women.
+      // (45% male, 45% female, 10% mixed group) to counter the model's bias.
       const r = Math.random();
       const subject = r < 0.45
-        ? "a young man (male subject — do NOT default to a woman)"
+        ? "a man (male subject — do NOT default to a woman)"
         : r < 0.90
-        ? "a young woman"
-        : "a small mixed-gender group of young friends (include both men and women)";
-      demographicDirective = ` If a person is needed to clarify the topic, use ${subject}, actively doing the option rather than posing. Do not add a person when the topic-specific environment or objects communicate the answer more clearly.`;
+        ? "a woman"
+        : "a small mixed-gender group (include both men and women)";
+      demographicDirective = ` If a person is needed to clarify the topic, use ${subject}, of an age that fits who the question is really about, actively doing the option rather than posing. Do not add a person when the topic-specific environment or objects communicate the answer more clearly.`;
     }
 
     // Infer logical setting from question context
@@ -118,7 +119,7 @@ Deno.serve(async (req) => {
       { keywords: ["invest", "stock", "fund", "savings", "bank", "fintech", "wallet"], hint: "Show interaction with a phone screen — indoor modern setting." },
       { keywords: ["gym", "workout", "exercise", "fitness", "sport"], hint: "Gym, sports facility, or outdoor exercise setting." },
       { keywords: ["cook", "kitchen", "recipe", "homemade", "meal prep"], hint: "Modern home kitchen setting." },
-      { keywords: ["café", "coffee", "restaurant", "dining", "eat out", "fine dining"], hint: "Upscale café or restaurant setting." },
+      { keywords: ["café", "coffee", "restaurant", "dining", "eat out", "fine dining"], hint: "Café or restaurant setting of the kind the option describes." },
       { keywords: ["drive", "car"], hint: "In or near a vehicle, road setting." },
       { keywords: ["study", "university", "exam", "college", "school"], hint: "Campus, library, or study space setting." },
       { keywords: ["travel", "fly", "airport", "vacation", "trip"], hint: "Airport, airplane, or travel destination setting. Show travel energy." },
@@ -133,35 +134,23 @@ Deno.serve(async (req) => {
       const optionText = opt === "A" ? row.option_a : row.option_b;
       const combined = `${row.question || ""} ${optionText} ${row.category || ""}`;
       const keywordBoost = detectEgyptContext(combined)
-        ? " Local cue detected: ensure Egyptian / Arabic signage and local Egyptian atmosphere are clearly present."
+        ? " Local cue detected: make the authentic local Egyptian atmosphere clearly present through place, objects, food and people — not through readable signage or text."
         : "";
       const contextLine = resolvedContext ? ` Cultural context: ${resolvedContext}.` : "";
-      const prompt = `Generate an image (do not reply with text). Cinematic lifestyle photograph for a Gen Z polling app. DSLR quality, shallow depth-of-field, warm natural lighting, editorial-grade color grading. Real topic-specific environments and activities. Absolutely NO logos, brand names, text overlays, UI elements, illustrations, icons, abstract art, or graphic design.
+      const otherText = opt === "A" ? row.option_b : row.option_a;
+      const prompt = `Generate an image (do not reply with text).
 
-LUXURY BASELINE (apply to EVERY image):
-- Premium cinematic quality: warm tones, clean composition, shallow depth of field, magazine-grade.
-- Each image must convey a lifestyle, a feeling, and a status signal — aspirational, polished, elevated.
-- Even gritty or everyday topics (street food, traffic, saving money) must be shot with editorial gloss: golden-hour light, stylish wardrobe, attractive subjects, tasteful framing. Documentary subject, fashion-editorial execution.
+${editorialImageStandard({ question: row.question, chosen: optionText, other: otherText, category: row.category })}
 
-CRITICAL RULES — READ CAREFULLY:
-1. The image MUST directly depict the SPECIFIC TOPIC of this poll. If the poll is about Sahel, show a BEACH/RESORT. If about ride-hailing, show someone IN A CAR or hailing a ride on a busy street. If about coffee, show ACTUAL COFFEE. NEVER default to "person sitting at desk with phone" — that is WRONG for 90% of topics.
-2. People are optional. Include them only when their action makes the poll topic clearer; never use a neutral portrait or generic person as the main subject.
-3. If a person appears, they must be ACTIVELY DOING the thing the option describes — not posing or merely sitting somewhere.
+HOW TO READ AN OPTION LITERALLY (examples):
+- "Going to Sahel" → a North Coast beach, sea and sand, people actually at the beach
+- "Peak hours ride-hailing" → a passenger in the back seat of a car in Cairo traffic
+- "Street food" → eating koshary or falafel at a street stall
+- "Save money" → cash going into a jar or envelope at home — NOT a person at a desk
+- "Online shopping" → opening a delivery box on the couch — NOT a person at a desk
+Never fall back on "person sitting at a desk with a phone".
 
-Poll: "${row.question}"
-This person chose: "${optionText}"
-Category: ${row.category || "lifestyle"}${contextLine}
-
-Visually answer "${row.question}" with "${optionText}". The question and category must define the main scene, location, and objects. The scene must make the viewer instantly think "${optionText}" within 1 second. For Education, prioritize an unmistakable university, classroom, library, books, or study environment. Examples of CORRECT interpretation:
-- "Going to Sahel" → young person at a beautiful beach resort, turquoise water, summer vibes
-- "Peak hours ride-hailing" → young person in the back seat of a car in Cairo traffic
-- "Street food" → young person eating koshary/falafel at a street stall
-- "Save money" → NOT a person at a desk — instead show putting cash in a jar, or walking past shops without buying
-- "Online shopping" → person on couch excitedly opening a delivery box, NOT at a desk
-
-${countryDirective}${demographicDirective}${settingLine}${keywordBoost}
-
-FINAL CHECK: Does this image SCREAM "${optionText}"? If someone saw only the image with no text, would they guess the topic? If not, rethink the scene. Never default to Western settings.`;
+MARKET AND CAST:${contextLine} ${countryDirective}${demographicDirective}${settingLine}${keywordBoost}`;
 
       // Try pro image model first, fallback to flash image on failure
       const models = ["google/gemini-3-pro-image-preview", "google/gemini-3.1-flash-image-preview", "google/gemini-2.5-flash-image"];

@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.89.0";
 import { extractEntities } from "../_shared/entity-extractor.ts";
 import { compressToJpeg } from "../_shared/compressImage.ts";
+import { editorialImageStandard, realPersonNote } from "../_shared/image-standards.ts";
 
 /* ── Auto-hook subtitle generator ── */
 const HOOK_POOLS: Record<string, string[]> = {
@@ -80,59 +81,25 @@ function isCelebrityName(s: string): boolean {
   return true;
 }
 
-function getCelebrityImagePrompt(name: string, question: string): string {
-  return `CELEBRITY POLL IMAGE — CINEMATIC MOVIE POSTER / STREAMING SCREEN STYLE
+// Real public figures: no likeness, name typography or poster artwork — an authentic photo is required.
+function getCelebrityImagePrompt(name: string, otherName: string, question: string, category: string): string {
+  return `${editorialImageStandard({ question, chosen: name, other: otherName, category })}
 
-Create a dramatic, cinematic movie-poster-style image for "${name}" in the context of "${question}".
+${realPersonNote(name)}
 
-CONCEPT: Design a stylish, moody movie poster or streaming platform (like Netflix/Shahid) title card that prominently features the name "${name}" as the HERO TITLE TEXT.
-
-MANDATORY ELEMENTS:
-- The name "${name}" MUST appear as large, bold, elegant TITLE TEXT — like a movie title on a poster or a show title on a streaming app screen
-- Cinematic dramatic lighting — dark background with spotlight effects, lens flares, or neon glow
-- Film-grade color grading — deep blues, warm ambers, dramatic contrast
-- A silhouette or abstract human figure in the background (NOT a real face — just a dramatic shadowy outline or artistic blur)
-- Visual elements suggesting the entertainment industry: film grain, bokeh lights, stage lights, red carpet glow, or a theater/screen frame
-- The overall feel should be PREMIUM and CINEMATIC — like an award-winning movie poster or a Shahid/Netflix original series card
-
-STYLE: Dark cinematic photography, dramatic lighting, movie poster composition, 4:5 portrait, premium streaming platform aesthetic.
-
-TEXT RULES: The name "${name}" MUST be rendered as stylish typography — think movie credits font, bold serif or elegant sans-serif, with cinematic effects (glow, shadow, metallic sheen).
-
-STRICTLY FORBIDDEN: NO real human faces, NO photographs of actual people, NO logos of streaming platforms, NO brand names other than the person's name. The person's name IS the visual centerpiece.`;
+FORMAT: 4:5 portrait.`;
 }
 
-// V4 Image prompt with visual_direction support
-function buildImagePrompt(subject: string, question: string, category: string, visualDirection?: any): string {
-  // If we have a visual_direction object, use it as the primary brief
+// Image prompt with visual_direction support
+function buildImagePrompt(subject: string, otherSubject: string, question: string, category: string, visualDirection?: any): string {
+  // The visual_direction object, when present, supplies the option-specific scene.
   const sceneDirective = visualDirection
-    ? `SCENE BRIEF: ${visualDirection.scene}. EMOTION: ${visualDirection.emotion}. CONTRAST TYPE: ${visualDirection.contrast_type || 'lifestyle contrast'}. PAIR RELATIONSHIP: ${visualDirection.pair_relationship || ''}.`
+    ? `\n\nSCENE BRIEF FOR THIS OPTION: ${visualDirection.scene}. NATURAL FEELING (arising from the action, not performed): ${visualDirection.emotion}. WHAT SEPARATES THE TWO OPTIONS: ${visualDirection.contrast_type || 'the two different choices'}. ${visualDirection.pair_relationship || ''} Follow the brief for subject, place and action; the standard above wins wherever the brief asks for luxury, status, or a lighting or mood difference between the options.`
     : '';
 
-  return `Cinematic lifestyle photograph for this poll topic: "${question}". Category: "${category}". Depict the option "${subject}" through the most topic-specific real place, objects, and activity. The poll topic must be obvious in under 1 second.
+  return `${editorialImageStandard({ question, chosen: subject, other: otherSubject, category })}${sceneDirective}
 
-${sceneDirective}
-
-IMAGE V4 RULES — ALL MANDATORY:
-Rule 1: Real life scenes only. No abstract visuals, no icons, no AI-generated weird aesthetics.
-Rule 2: Each image must represent THREE things simultaneously: a lifestyle, a feeling, and a status signal.
-Rule 3: Strong visual contrast required with the paired option.
-Rule 5: Add status signals — luxury environments when the option warrants it. Clean aspirational aesthetics always.
-Rule 6: People are optional. Include them only when their action clarifies the poll topic. Never use a neutral portrait or generic person as the subject. If people appear, use real expressions and no one looking at camera.
-Rule 7: MENA context mandatory — Egyptian or regional people, realistic Egyptian environments. Never default to Western/American/European settings.
-Rule 8: Premium cinematic quality — warm tones, clean composition, DSLR-style photography. No logos, no text overlaid on images, no UI elements.
-Rule 9: Topic centered — prioritize the specific environment, objects, and activity described by the question and category. Education means an unmistakable university, classroom, library, books, or study environment; never a generic portrait.
-Rule 11: 1 second clarity test — the image must communicate the option meaning in under 1 second.
-
-WHO: Only when useful, show one or more natural Egyptian / MENA Gen Z people actively demonstrating the answer. Otherwise, let the topic-specific place or objects be the clear subject.
-
-WHERE: realistic 2026 Egyptian environment — modern apartment, cafe, Cairo street, university, co-working, gym, Nile waterfront, mall, or social space. Culturally accurate.
-
-ACTION (critical): visually answer "${question}" with "${subject}". Translate the option into a literal, topic-specific scene guided by the "${category}" category.
-
-STYLE: real DSLR / mirrorless photography, cinematic high-contrast lighting, close-up immersive framing, shallow depth of field, ONE clear subject, no clutter, 4:5 portrait, magazine-grade, TikTok / Instagram aesthetic.
-
-STRICTLY FORBIDDEN: NO logos, NO brand names, NO wordmarks, NO typography, NO text of any kind inside the image, NO app interfaces, NO UI screenshots, NO phone-app mockups, NO collages, NO split visuals, NO posters, NO graphics, NO illustrations, NO 3D renders, NO abstract or symbolic visuals, NO watermarks, NO borders, NO alcohol imagery.`;
+FORMAT: 4:5 portrait, close and immersive framing.`;
 }
 
 async function generateAndUploadImage(apiKey: string, prompt: string, supabase: any): Promise<string | null> {
@@ -270,7 +237,7 @@ The question MUST be provocative and identity-revealing. NOT "X vs Y?" but frame
 The format is: "Option A vs Option B" but the OPTIONS themselves carry emotional weight via their meaning descriptors.
 
 ## VISUAL DIRECTION (MANDATORY)
-You MUST also output a visual_direction object for image generation:
+You MUST also output a visual_direction object for image generation. The two scenes must be clearly different in subject, action, objects and place, and equally appealing: same photographic quality for both, no luxury or status cues unless the option is about them, and no lighting or mood difference invented to favour one side. Never describe logos, invented brands, real people's likenesses, posters or series artwork.
 
 ## ARABIC VERSION (MANDATORY)
 You MUST also output an Egyptian Arabic version (spoken Egyptian dialect, not formal fusha):
@@ -288,11 +255,11 @@ You MUST also output an Egyptian Arabic version (spoken Egyptian dialect, not fo
   "option_b_ar": "Arabic option B",
   "subtitle_ar": "Arabic hook",
   "visual_direction": {
-    "option_a_scene": "WHO + WHERE + EXACT ACTION + lighting and mood",
-    "option_b_scene": "WHO + WHERE + EXACT ACTION + lighting and mood",
-    "contrast_type": "e.g. local comfort vs global aspiration",
-    "emotion_a": "the feeling option A image must convey",
-    "emotion_b": "the feeling option B image must convey",
+    "option_a_scene": "WHO (fitting the audience the question is about) + WHERE + EXACT literal ACTION and objects of option A",
+    "option_b_scene": "WHO (fitting the audience the question is about) + WHERE + EXACT literal ACTION and objects of option B",
+    "contrast_type": "what differs in subject, action, objects and place, e.g. cooking at home vs ordering delivery",
+    "emotion_a": "the natural feeling of someone doing option A",
+    "emotion_b": "the natural feeling of someone doing option B, equally positive",
     "pair_relationship": "the core tension between the two options"
   }
 }
@@ -401,24 +368,24 @@ Respond with a VALID JSON object only.`;
 
       let promptA: string, promptB: string;
       if (bothCelebs) {
-        promptA = getCelebrityImagePrompt(pollData.option_a, pollData.question);
-        promptB = getCelebrityImagePrompt(pollData.option_b, pollData.question);
+        promptA = getCelebrityImagePrompt(pollData.option_a, pollData.option_b, pollData.question, pollData.category);
+        promptB = getCelebrityImagePrompt(pollData.option_b, pollData.option_a, pollData.question, pollData.category);
       } else if (vd) {
-        promptA = buildImagePrompt(pollData.option_a, pollData.question, pollData.category, {
+        promptA = buildImagePrompt(pollData.option_a, pollData.option_b, pollData.question, pollData.category, {
           scene: vd.option_a_scene,
           emotion: vd.emotion_a,
           contrast_type: vd.contrast_type,
           pair_relationship: vd.pair_relationship,
         });
-        promptB = buildImagePrompt(pollData.option_b, pollData.question, pollData.category, {
+        promptB = buildImagePrompt(pollData.option_b, pollData.option_a, pollData.question, pollData.category, {
           scene: vd.option_b_scene,
           emotion: vd.emotion_b,
           contrast_type: vd.contrast_type,
           pair_relationship: vd.pair_relationship,
         });
       } else {
-        promptA = buildImagePrompt(pollData.option_a, pollData.question, pollData.category);
-        promptB = buildImagePrompt(pollData.option_b, pollData.question, pollData.category);
+        promptA = buildImagePrompt(pollData.option_a, pollData.option_b, pollData.question, pollData.category);
+        promptB = buildImagePrompt(pollData.option_b, pollData.option_a, pollData.question, pollData.category);
       }
 
       const [imageA, imageB] = await Promise.all([

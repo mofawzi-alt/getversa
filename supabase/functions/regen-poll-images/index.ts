@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.89.0";
 import { compressToJpeg } from "../_shared/compressImage.ts";
+import { editorialImageStandard, realPersonNote } from "../_shared/image-standards.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -61,29 +62,18 @@ const PROMPT_TPL = (subject: string, question: string, otherOption: string, cate
   const bothCelebrities = isCelebrityName(subject) && isCelebrityName(otherOption);
   
   if (bothCelebrities) {
-    return `CELEBRITY POLL IMAGE — CINEMATIC MOVIE POSTER / STREAMING SCREEN STYLE
+    return `${editorialImageStandard({ question, chosen: subject, other: otherOption, category })}
 
-Create a dramatic, cinematic entertainment photograph for "${subject}" in the context of "${question}". Category: "${category}".
+${realPersonNote(subject)}
 
-CONCEPT: Show a topic-specific entertainment setting or activity that communicates the poll question and this option without relying on a generic person.
-
-MANDATORY ELEMENTS:
-- Cinematic dramatic lighting — dark background with spotlight effects, lens flares, or neon glow
-- Film-grade color grading — deep blues, warm ambers, dramatic contrast
-- Use the specific venue, objects, performance style, or activity implied by "${question}" and "${subject}"
-- People are optional; never add a generic silhouette or neutral portrait
-- The overall feel should be PREMIUM and CINEMATIC — like an award-winning movie poster or a Shahid/Netflix original series card
-
-STYLE: Dark cinematic photography, dramatic lighting, movie poster composition, 4:5 portrait, premium streaming platform aesthetic.
-
-STRICTLY FORBIDDEN: NO real identifiable celebrity faces, NO logos, NO brand names, NO typography, NO text, NO posters, NO app screens, and NO generic human subjects.`;
+FORMAT: vertical 9:16.`;
   }
 
   const isProduct = isProductOrBrand(subject) && isProductOrBrand(otherOption);
   const mode = isProduct ? 'HYBRID' : 'LIFESTYLE';
   const brandHint = getBrandHint(subject, question);
 
-  const hybridBlock = `MODE: HYBRID (product-in-context). Show ONE Gen Z person actively USING, HOLDING, OPENING, EATING, DRINKING, OR INTERACTING WITH a generic version of the product "${subject}" inside a real-life moment that ALSO matches the question topic "${question}". The product must be CLEARLY VISIBLE and recognizable as the correct CATEGORY (e.g. soda can, chocolate bar, food delivery bag, smartphone, sneakers) but with NO logos, NO wordmarks, NO brand colors, NO packaging text. The human interaction is mandatory — never a static product-only shot.${brandHint}`;
+  const hybridBlock = `MODE: HYBRID (product-in-context). Show ONE person who fits the audience of the question actively USING, HOLDING, OPENING, EATING, DRINKING, OR INTERACTING WITH a generic version of the product "${subject}" inside a real-life moment that ALSO matches the question topic "${question}". The product must be CLEARLY VISIBLE and recognizable as the correct CATEGORY (e.g. soda can, chocolate bar, food delivery bag, smartphone, sneakers) but with NO logos, NO wordmarks, NO brand colors, NO packaging text, and NO invented brand or packaging design. If the actual identity of the real product or brand is essential to the comparison, an authentic photograph is required instead — do not imitate it. The human interaction is mandatory — never a static product-only shot.${brandHint}`;
 
   const lifestyleBlock = `MODE: LIFESTYLE (behavior). The QUESTION is "${question}" and this option means "${subject}".
 
@@ -139,7 +129,7 @@ REJECTION TEST: If a stranger glanced at this image for 1 second, would they say
   const sl = subject.toLowerCase();
   let locationLock = '';
   if (ql.includes('supermarket') || sl.includes('supermarket')) {
-    locationLock = `\n\n🔒 LOCATION LOCK: Scene MUST be INSIDE A MODERN UPSCALE EGYPTIAN SUPERMARKET (Gourmet / Seoudi / Carrefour / Spinneys style) — clean bright indoor aisles, white tiled floors, organized shelves with generic packaged goods. ABSOLUTELY FORBIDDEN: outdoor street markets, wet alleys, souks, vendors, stalls, crates on the ground, tuk-tuks, motorbikes. If your scene is outdoors → WRONG.`;
+    locationLock = `\n\n🔒 LOCATION LOCK: Scene MUST be INSIDE A MODERN EGYPTIAN SUPERMARKET (Gourmet / Seoudi / Carrefour / Spinneys style) — clean bright indoor aisles, white tiled floors, organized shelves with generic packaged goods. ABSOLUTELY FORBIDDEN: outdoor street markets, wet alleys, souks, vendors, stalls, crates on the ground, tuk-tuks, motorbikes. If your scene is outdoors → WRONG.`;
   } else if (ql.includes('food market') || sl.includes('food market') || sl.includes('souk') || ql.includes('souk')) {
     locationLock = `\n\n🔒 LOCATION LOCK: Scene MUST be at a traditional outdoor Egyptian food market / souk — open-air stalls, fresh produce piled high, vendors, baskets, warm chaotic atmosphere.`;
   } else if (ql.includes('gym')) {
@@ -152,41 +142,23 @@ REJECTION TEST: If a stranger glanced at this image for 1 second, would they say
       : `\n\n🔒 LOCATION LOCK: Scene MUST be inside a traditional butcher shop (hanging meat, white tile, butcher in apron with cleaver, wooden block).`;
   }
 
-  return `VERSA POLL CONTENT SYSTEM — VERSION 2.0
-Last updated: April 2026
-Apply to every poll generated for the Versa platform without exception.
+  return `VERSA QUESTION IMAGE STANDARD — VERSION 3.0
+Last updated: December 2026
+Apply to every question image generated for the VERSA platform without exception.
 
-  Cinematic photograph for a Gen Z poll: "${question}". Category: "${category}". This image represents "${subject}" (vs "${otherOption}"). The poll topic and answer must be obvious in under 1 second.
+${editorialImageStandard({ question, chosen: subject, other: otherOption, category })}
 
 ${isProduct ? hybridBlock : lifestyleBlock}${locationLock}
 
-SAME-CATEGORY DIFFERENTIATION: If "${subject}" and "${otherOption}" belong to the same category, contrast via lifestyle, environment, mood, energy (group vs solo), lighting, framing, time of day.
+SAME-CATEGORY OPTIONS: If "${subject}" and "${otherOption}" belong to the same category, separate them through the specific action, objects, place and social setting each option really involves — never through better lighting, a happier mood or a more attractive treatment for one side.
 
-WHO: People are optional. Include Egyptian / MENA Gen Z people only when their active behavior makes the poll topic clearer. Never use a neutral portrait or generic person as the main subject.
+EGYPTIAN CULTURAL ACCURACY: Coffee shops show a local ahwa or a modern specialty cafe, whichever the option means — never a generic international chain look. Food scenes show real Egyptian context — home kitchen, street food setting, family table. People look like real Egyptians of the age the question is about; women may or may not wear hijab, never stereotype. Social settings are grounded in real Egyptian places — homes, streets, compounds, rooftops, campuses, markets, the North Coast — chosen because the option implies them, not to raise or lower its status. Never a generic stock-photo setting that could be any country.
 
-WHERE: use the most literal topic-specific 2026 Egyptian / MENA environment. Education requires an unmistakable university, classroom, library, books, or study setting. Do not choose a generic location unrelated to the question.
+EMOTIONAL AUTHENTICITY: The emotion shown must be the natural result of the action — not performed for the camera. The subject must appear unaware of being photographed — caught in a real moment. RIGHT: people laughing while eating street food with friends. WRONG: a person smiling at the camera while holding a product — that is advertising, not authenticity.
 
-RULE 9B — EGYPTIAN CULTURAL ACCURACY: When setting scenes in Egypt: coffee shops must show local ahwa aesthetic OR modern specialty cafe — never generic Starbucks-style. Food scenes must show real Egyptian context — home kitchen with Arabic tiles, street food setting, family table. Fashion must show Egyptian Gen Z naturally — women may or may not wear hijab, never stereotype, show both across different polls. Social settings must be grounded in real Cairo locations — New Cairo compounds, Zamalek rooftops, Maadi streets, university campuses, local markets. Aspirational polls lean North Coast and compound aesthetic. Everyday polls lean downtown Cairo and local street aesthetic. Never show generic Arab stock photo aesthetic or settings that could be any country.
+CATEGORY NOTES: Food and consumer goods: show the product being eaten, drunk or used — never just sitting on a surface; food must look genuinely appetising for BOTH options. Money: show the real act of the financial choice. Telecom and tech: show the device in active use. Lifestyle: let the real environment tell the story. Egypt and culture questions: maximum Egyptian authenticity; generic images are unacceptable.
 
-VISUAL CONTRAST: must differ from the paired image in at least 3 of: lighting, location, framing, emotion, activity energy, social setting.
-
-RULE 11B — CONTRAST INTENSITY: The two images must feel like they belong to two completely different worlds — not just two different moments. Test: cover the option labels and show both images to someone — they must immediately understand these are two completely different lifestyle choices without reading any text. If the images could belong to the same person on different days — REJECT and regenerate. The contrast must be felt instantly — not noticed on close inspection.
-
-RULE 12B — EMOTIONAL AUTHENTICITY: The emotion shown must be the natural result of the action — not performed for the camera. The subject must appear unaware of being photographed — caught in a real moment. This is the difference between a lifestyle photo and a stock photo. Always lifestyle. RIGHT: person laughing while eating street food with friends — emotion caused by the moment. WRONG: person smiling directly at camera while holding a product — this is advertising not authenticity.
-
-STYLE: real DSLR / mirrorless photography, cinematic lighting, shallow depth of field, candid, vertical 9:16, magazine-grade TikTok / Instagram aesthetic.
-
-STRICTLY FORBIDDEN: NO logos, NO brand names, NO wordmarks, NO typography or text, NO app UI, NO collages, NO split visuals, NO posters, NO graphics, NO illustrations, NO 3D renders, NO watermarks, NO borders, NO visible packaging labels. Mode: ${mode}.
-
-RULE 17B — PAIR COMPATIBILITY CHECK: Before finalizing — check both images together as a pair. Do they feel like a genuine A vs B choice? Does the visual contrast create an instant opinion in the viewer before the question is read? Would someone who has never seen Versa immediately understand this is a choice between two things? A great poll image pair creates a gut reaction before the question is even read. If the pair does not create that reaction — regenerate one or both images.
-
-RULE 19 — CATEGORY SPECIFIC IMAGE RULES: FMCG and Food: show product being consumed or enjoyed — never just sitting on a surface. Food must look delicious enough to make someone hungry. Financial: show the emotional state and lifestyle of the financial choice — not just the transaction. Telco and Tech: show device in active use — screen visible and active, never held statically. Lifestyle: show the full environment — background tells as much story as the subject. The Pulse: maximum Egyptian cultural authenticity — these polls are about identity. Generic images are unacceptable for this category.
-
-RULE 20 — THE 1 SECOND TEST (MANDATORY FINAL STEP): Before finalizing any image — mentally show it for 1 second then look away. Ask: what did I see? If the answer matches the option exactly — PASS. If the answer is vague or wrong — FAIL — REGENERATE. This test cannot be skipped. A poll image that fails the 1 second test will never be approved regardless of how good it looks on longer inspection.
-
-RULE 21 — NO ALCOHOL: Never show wine, cocktails, beer, champagne, liquor bottles, or any alcohol imagery.
-
-RULE 22 — VISUAL DIRECTION: Each image must represent THREE things simultaneously: a lifestyle, a feeling, and a status signal. Both images must feel like they belong in the same visual world but represent completely different lifestyle choices.`;
+FORMAT: vertical 9:16. Mode: ${mode}.`;
 };
 
 function slugify(s: string) {
