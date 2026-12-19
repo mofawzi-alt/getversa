@@ -193,7 +193,8 @@ serve(async (req) => {
       ? `\n\nCRITICAL — AVOID DUPLICATES:\n${existingQuestions.map((q: string) => `- ${q}`).join('\n')}\nYou MUST create something DIFFERENT!`
       : '';
 
-    const systemPrompt = `You are an expert poll creator for VERSA, a Gen Z cultural polling app targeting Egypt.
+    const systemPrompt = `You are an expert question creator for VERSA, a consumer decision and collective intelligence platform for all eligible audiences.
+Questions must reflect their intended market, cultural context and selected target demographics. Respect the selected age range, gender and country when provided. When no specific demographic is selected, use inclusive, age-appropriate language without assuming Gen Z, young adults or any single age group. Preserve the existing UAE rules for UAE audiences.
 
 ## POLL FORMAT RULE (MANDATORY)
 Every poll option MUST follow this structure: [CHOICE] — [MEANING]
@@ -244,6 +245,7 @@ You MUST also output an Egyptian Arabic version (spoken Egyptian dialect, not fo
 - question_ar: same question in natural Egyptian Arabic
 - option_a_ar / option_b_ar: same options, translated; keep brand/celebrity names as-is
 - subtitle_ar: a short hook line in Egyptian Arabic (e.g. "بجدارة؟ اختار")
+For Egyptian audiences, use natural, conversational Egyptian Arabic and equivalent natural English wording, not literal translations. Both versions must convey the same question, answer choices and tone in language appropriate to the intended audience.
 
 {
   "question": "Option A vs Option B",
@@ -285,14 +287,14 @@ ${targetAgeRange ? `- Age: ${targetAgeRange}` : ''}
 ${targetGender ? `- Gender: ${targetGender}` : ''}
 ${targetCountry ? `- Country: ${targetCountry}` : ''}` : ''}
 
-FOCUS ON EGYPTIAN culture, brands, food, and trends.
+Reflect the selected market's culture, brands, food and trends; when no market is selected, focus on Egypt. Respect the selected target audience and preserve existing UAE instructions for UAE questions.
 Random seed: ${randomSeed}
 
 Respond with a VALID JSON object only.`;
 
     const userPrompt = category 
-      ? `Create an identity-triggering poll in "${category}" for Egyptian Gen Z. Seed: ${randomSeed}. Timestamp: ${timestamp}.`
-      : `Create an identity-triggering poll about any trending Egyptian topic. Seed: ${randomSeed}. Timestamp: ${timestamp}.`;
+      ? `Create an identity-triggering poll in "${category}" for the selected market and target audience, defaulting to Egypt only when no market is selected. Use inclusive, age-appropriate language when no specific demographic is selected. Seed: ${randomSeed}. Timestamp: ${timestamp}.`
+      : `Create an identity-triggering poll about a trending topic relevant to the selected market and target audience, defaulting to Egypt only when no market is selected. Use inclusive, age-appropriate language when no specific demographic is selected. Seed: ${randomSeed}. Timestamp: ${timestamp}.`;
 
     const MAX_ATTEMPTS = 3;
     let lastError: any = null;

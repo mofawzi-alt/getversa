@@ -45,6 +45,8 @@ The paired image (made separately) shows the option: "${other || "the alternativ
 4. AUDIENCE AND CULTURE
 - Any person shown must fit the audience the question is actually about (age, gender, life stage). Do not default to young adults or to any single age group.
 - For Egyptian questions (the default unless another market is named in these instructions): use authentic contemporary Egyptian details where they fit — real homes, streets, shops, food, tableware, clothing and faces as they actually look today. No stereotypes, no tourist landmarks unless the question is about them, and never a generic setting that could be any country.
+- Use a balanced range of authentic Egyptian settings appropriate to the question and its target audience: everyday Cairo and Alexandria neighborhoods such as Shubra, Nasr City, Faisal, Haram, downtown and Sidi Gaber; local ahwa and specialty cafés; Egyptian homes and kitchens; markets; universities; residential compounds in New Cairo; Zamalek; Maadi; the Nile; and the North Coast. These are relevant possibilities, not mandatory backdrops for every image.
+- Default to relatable, contemporary Egyptian settings and people across diverse socioeconomic backgrounds. Do not default to luxury, affluent neighborhoods or aspirational lifestyles unless relevant to the answer option. Avoid socioeconomic stereotypes; maintain comparable photographic quality and visual appeal across both options, whatever their settings. These Egyptian instructions do not replace the existing UAE rules.
 - Never default to Western, American or European settings.
 
 5. REAL BRANDS, PRODUCTS, PEOPLE, SERIES AND ADVERTISING
