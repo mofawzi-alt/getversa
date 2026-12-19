@@ -39,3 +39,5 @@
 - Shared-question link previews come from `buildSharePreview` (`src/lib/sharePreview.ts`) rendered by `SharePreviewHead`: question, options and photo only, never results, and nothing for unpublished or unreleased questions; shared links use `shareOrigin()` so the iPhone app never shares its internal address.
 - Links that open the iPhone app are routed only through `deepLinkPath` (`src/lib/nativeDeepLinks.ts`), an allow-list of getversa.app question and collection paths, registered after first render so cold launch stays untouched.
 - Gender teasers and the pinned-question gender line read only `fetchGenderTeaser` (`get_gender_teaser`): the server releases two rounded percentages to signed-in voters when both genders have ≥10 genuine votes, and the UI hides the teaser on anything else, so the privacy minimum is never a client-side check.
+
+- AI question-image wording lives in `supabase/functions/_shared/image-standards.ts` (`editorialImageStandard`) and every image path passes the question plus both options to it; per-function prompts add only market, cast, scene brief and dimensions, so the owner-approved pair rules cannot drift between paths.
