@@ -12,7 +12,7 @@
 - The Button preview variant applies only caller classes to preserve approved Round 4 geometry without changing any other Button variant.
 - Home V2 example polls exclude every other example account from notification recipient predicates, with the matching account as creator, so inserting examples cannot queue outbound pushes.
 
-- Home V2 refinement uses horizontal-only gesture intent on comparison imagery; vertical scrolling never submits votes, preserving natural discovery.
+- Swipe-to-vote on `PreviewCard` (Home, editorial collections, full-screen viewer) uses native touch listeners with `touch-action: pan-y` and a direction lock, never pointer events for fingers, because iOS WebKit cancels pointer gestures mid-drag; the distance lives in `previewSwipeChoice`, and vertical scrolling never submits votes.
 - Home V2 opens Ask through a localized preview-evidence disclosure; the existing Ask page and AI service remain unchanged so example evidence cannot be mistaken for verified findings.
 - Home V2 honors explicit content-format tags and otherwise uses assignHomeV2Templates (src/lib/cardTemplates.ts): split VS for visual comparisons, bold for debates, color for practical decisions, cinematic otherwise, never repeating consecutively; production Home keeps assignCardTemplates.
 

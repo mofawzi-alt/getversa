@@ -38,7 +38,9 @@ describe('Home V2 integrated preview rules', () => {
   it('uses original left A / right B swipe mapping only for decisive horizontal gestures', () => {
     expect(previewSwipeChoice(-100, 5)).toBe('A');
     expect(previewSwipeChoice(100, 5)).toBe('B');
-    expect(previewSwipeChoice(79, 0)).toBeNull();
+    expect(previewSwipeChoice(48, 0)).toBe('B');
+    expect(previewSwipeChoice(-48, 10)).toBe('A');
+    expect(previewSwipeChoice(47, 0)).toBeNull();
   });
   it('preserves vertical discovery scroll without recording votes', () => {
     expect(previewSwipeChoice(90, -180)).toBeNull();

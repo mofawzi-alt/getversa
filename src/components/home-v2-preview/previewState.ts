@@ -60,8 +60,9 @@ export function validEvidence(a: unknown, b: unknown, kind: EvidenceKind) {
   return { kind, total, percentA: total ? Math.round(a / total * 100) : 0 };
 }
 /** Horizontal intent only: vertical discovery scrolling must never record a vote. */
+export const SWIPE_VOTE_DISTANCE = 48;
 export function previewSwipeChoice(dx: number, dy: number): 'A' | 'B' | null {
-  if (Math.abs(dx) < 80 || Math.abs(dx) <= Math.abs(dy) * 1.5) return null;
+  if (Math.abs(dx) < SWIPE_VOTE_DISTANCE || Math.abs(dx) <= Math.abs(dy)) return null;
   return dx < 0 ? 'A' : 'B';
 }
 

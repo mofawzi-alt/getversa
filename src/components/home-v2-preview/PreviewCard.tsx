@@ -192,6 +192,10 @@ function TextOption({ poll, side, lang, choice, revealed, onVote }: {
   );
 }
 
+/** Movement before a touch stops being a tap and its direction is locked. */
+const SWIPE_LOCK_DISTANCE = 10;
+const MOUSE_GESTURE = -1;
+
 export default function PreviewCard(props: PreviewCardProps) {
   const { poll, lang, t, choice, revealed, isDrop, immersive, onVote, onSkip, onReveal, onNext, onImmersive } = props;
   const [showBreakdown, setShowBreakdown] = useState(false);
@@ -219,7 +223,7 @@ export default function PreviewCard(props: PreviewCardProps) {
   const isImageLayout = poll.format === 'cinematic';
   const isSplit = poll.format === 'split';
   const isLive = poll.format === 'live';
-  const gesture = useRef<{ id: number; x: number; y: number } | null>(null);
+  const gesture = useRef<{ id: number; x: number; y: number; axis: 'x' | 'y' | null } | null>(null);
   const suppressClick = useRef(false);
   const voteChoice = (side: Choice) => {
     if (revealed || props.pending) return;
@@ -242,33 +246,58 @@ export default function PreviewCard(props: PreviewCardProps) {
   );
 
   // Swipe-to-vote on every poll template (left = A, right = B), alongside tap.
+  // Native touch listeners: iOS cancels pointer gestures mid-drag, touch events keep arriving.
+  const begin = (id: number, x: number, y: number) => {
+    suppressClick.current = false;
+    gesture.current = revealed || props.pending ? null : { id, x, y, axis: null };
+  };
+  const track = (x: number, y: number) => {
+    const start = gesture.current;
+    if (!start) return;
+    const dx = x - start.x; const dy = y - start.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) <= SWIPE_LOCK_DISTANCE) return;
+    suppressClick.current = true;
+    // Direction lock: the first clear movement decides between an answer swipe and page scrolling.
+    if (!start.axis) start.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+  };
+  const finish = (x: number, y: number) => {
+    const start = gesture.current;
+    if (!start) return;
+    track(x, y);
+    gesture.current = null;
+    const side = start.axis === 'x' ? previewSwipeChoice(x - start.x, y - start.y) : null;
+    if (side && !revealed && !props.pending) { playSwipeSound(); voteChoice(side); }
+  };
+  const abandon = () => { if (gesture.current) { gesture.current = null; suppressClick.current = true; } };
+  const tracked = (touches: React.TouchList) => Array.from(touches).find(touch => touch.identifier === gesture.current?.id);
   const swipe = isLive ? {} : {
+    onTouchStart: (event: React.TouchEvent<HTMLElement>) => {
+      if (event.touches.length !== 1) { abandon(); return; }
+      const touch = event.touches[0];
+      begin(touch.identifier, touch.clientX, touch.clientY);
+    },
+    onTouchMove: (event: React.TouchEvent<HTMLElement>) => {
+      const touch = tracked(event.touches);
+      if (touch) track(touch.clientX, touch.clientY);
+    },
+    onTouchEnd: (event: React.TouchEvent<HTMLElement>) => {
+      const touch = tracked(event.changedTouches);
+      if (touch) finish(touch.clientX, touch.clientY);
+    },
+    onTouchCancel: abandon,
+    // Mouse only (desktop preview); fingers are handled by the touch listeners above.
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
-      suppressClick.current = false;
-      if (!revealed && !props.pending && event.isPrimary && event.button === 0) {
-        gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
-      }
+      if (event.pointerType === 'mouse' && event.button === 0) begin(MOUSE_GESTURE, event.clientX, event.clientY);
     },
     onPointerMove: (event: PointerEvent<HTMLElement>) => {
-      const start = gesture.current;
-      if (!start || start.id !== event.pointerId) return;
-      const dx = event.clientX - start.x; const dy = event.clientY - start.y;
-      if (Math.max(Math.abs(dx), Math.abs(dy)) > 10) suppressClick.current = true;
-      // Capture only horizontal drags: taps still reach the option and vertical scrolling stays native.
-      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.5 && !event.currentTarget.hasPointerCapture(event.pointerId)) {
-        event.currentTarget.setPointerCapture(event.pointerId);
-      }
+      if (event.pointerType === 'mouse' && gesture.current?.id === MOUSE_GESTURE) track(event.clientX, event.clientY);
     },
     onPointerUp: (event: PointerEvent<HTMLElement>) => {
-      const start = gesture.current;
-      if (!start || start.id !== event.pointerId) return;
-      gesture.current = null;
-      const dx = event.clientX - start.x; const dy = event.clientY - start.y;
-      if (Math.max(Math.abs(dx), Math.abs(dy)) > 10) suppressClick.current = true;
-      const side = previewSwipeChoice(dx, dy);
-      if (side && !revealed && !props.pending) { playSwipeSound(); voteChoice(side); }
+      if (event.pointerType === 'mouse' && gesture.current?.id === MOUSE_GESTURE) finish(event.clientX, event.clientY);
     },
-    onPointerCancel: () => { gesture.current = null; suppressClick.current = true; },
+    onPointerLeave: (event: PointerEvent<HTMLElement>) => {
+      if (event.pointerType === 'mouse' && gesture.current?.id === MOUSE_GESTURE) abandon();
+    },
     onClickCapture: (event: React.MouseEvent<HTMLElement>) => {
       if (suppressClick.current) { event.preventDefault(); event.stopPropagation(); }
     },
@@ -276,7 +305,7 @@ export default function PreviewCard(props: PreviewCardProps) {
   };
 
   return (
-    <article id={`preview-${poll.id}`} {...swipe} aria-busy={props.pending || false} className={`${props.pending ? 'pointer-events-none' : ''} touch-pan-y v2-card-shadow v2-feed-card overflow-hidden bg-[var(--v2-surface)] ${immersive ? 'flex min-h-full w-full flex-col' : ''}`}>
+    <article id={`preview-${poll.id}`} {...swipe} aria-busy={props.pending || false} style={{ touchAction: 'pan-y' }} className={`${props.pending ? 'pointer-events-none' : ''} touch-pan-y v2-card-shadow v2-feed-card overflow-hidden bg-[var(--v2-surface)] ${immersive ? 'flex min-h-full w-full flex-col' : ''}`}>
       {isLive && (
         <div className={`p-3.5 ${immersive ? 'flex flex-1 flex-col' : ''}`}>
           <p className="m-0 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[var(--v2-live)]"><HandHeart className="h-3.5 w-3.5" />{t('Help someone decide')}<span className="ms-auto text-[var(--v2-muted)]">{t('Live Ask')}</span></p>
