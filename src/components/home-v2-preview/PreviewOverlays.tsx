@@ -11,6 +11,9 @@ export interface PreviewStory {
   title: LocalizedText;
   body: LocalizedText;
   image: string;
+  /** Circle this slide belongs to; the progress bars show that circle's slides. */
+  group?: string;
+  action?: { label: string; onSelect: () => void };
 }
 
 const text = (value: LocalizedText, lang: PreviewLanguage) => value[lang];
@@ -62,6 +65,8 @@ export function StoryViewer({ stories, index, onIndexChange, onClose, lang, acce
   t: PreviewT;
 }) {
   const story = stories[index];
+  const groupSlides = stories.filter(s => s.group === story?.group);
+  const groupIndex = groupSlides.indexOf(story);
   const [progress, setProgress] = useState(0);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const rtl = lang === 'ar';
@@ -98,20 +103,20 @@ export function StoryViewer({ stories, index, onIndexChange, onClose, lang, acce
         <img key={story.id} src={story.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-80" />
         <div className="v2-story-shade absolute inset-0" />
         <div className="absolute inset-x-4 top-[calc(0.75rem+env(safe-area-inset-top))] z-10 flex gap-1">
-          {stories.map((s, i) => (
+          {groupSlides.map((s, i) => (
             <div key={s.id} className="h-1 flex-1 overflow-hidden rounded-full bg-[rgb(var(--v2-on-accent-rgb)/0.25)]">
-              <div className="h-full rounded-full bg-[var(--v2-on-accent)]" style={{ width: `${i < index ? 100 : i === index ? progress * 100 : 0}%` }} />
+              <div className="h-full rounded-full bg-[var(--v2-on-accent)]" style={{ width: `${i < groupIndex ? 100 : i === groupIndex ? progress * 100 : 0}%` }} />
             </div>
           ))}
         </div>
         <button type="button" aria-label={t('Previous')} onClick={() => go(rtl ? 1 : -1)} className="absolute inset-y-0 left-0 z-10 w-1/3" />
         <button type="button" aria-label={t('Next')} onClick={() => go(rtl ? -1 : 1)} className="absolute inset-y-0 right-0 z-10 w-2/3" />
         <Button type="button" onClick={onClose} aria-label={t('Close')} className="absolute end-4 top-[calc(1.75rem+env(safe-area-inset-top))] z-20 grid h-11 w-11 place-items-center rounded-full bg-[rgb(var(--v2-dark-rgb)/0.4)] text-[var(--v2-on-accent)]"><X className="h-5 w-5" /></Button>
-        <div className="pointer-events-none absolute inset-x-6 bottom-[calc(2rem+env(safe-area-inset-bottom))] z-0 text-[var(--v2-on-accent)]">
+        <div className="pointer-events-none absolute inset-x-6 bottom-[calc(2rem+env(safe-area-inset-bottom))] z-20 text-[var(--v2-on-accent)]">
           <span className="text-[10px] font-extrabold uppercase tracking-[.12em]">{text(story.label, lang)}</span>
           <h2 className="mb-2 mt-3 font-display text-4xl font-bold leading-[1.04] tracking-[-0.045em]">{text(story.title, lang)}</h2>
           <p className="max-w-md text-sm leading-relaxed opacity-80">{text(story.body, lang)}</p>
-          <span className="mt-5 inline-block rounded-full bg-[rgb(var(--v2-on-accent-rgb)/0.15)] px-3 py-1.5 text-[10px] font-bold">{t('More evidence is needed for a reliable finding.')}</span>
+          {story.action && <Button type="button" onClick={story.action.onSelect} className="pointer-events-auto mt-5 inline-flex min-h-11 items-center rounded-full bg-[var(--v2-on-accent)] px-5 text-[12px] font-extrabold text-[var(--v2-dark)]">{story.action.label}</Button>}
         </div>
       </div>
     </PortalBase>

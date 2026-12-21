@@ -24,6 +24,10 @@ export interface PreviewPoll {
   insight?: LocalizedText;
   author?: LocalizedText;
   timeLeft?: LocalizedText;
+  /** Source timestamps and the editors' hot-take flag, used only to place a question in a story circle. */
+  releasedAt?: string;
+  endsAt?: string;
+  hotTake?: boolean;
   finding?: LocalizedText;
   sampleContext?: LocalizedText;
   /** % choosing option A in each age band (AGE_BANDS order). Weighted by AGE_SHARES it must equal percentA. Omitted when the sample is too small. */

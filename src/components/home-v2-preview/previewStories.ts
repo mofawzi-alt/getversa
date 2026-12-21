@@ -1,0 +1,47 @@
+import { canShowPercentages, isEarlyResult } from './previewState';
+import type { PreviewLanguage, PreviewPoll } from './previewData';
+
+/** Story circles are a presentation of questions Home already loaded: no extra requests, no results beyond the card's own rules. */
+export type StoryCircleId = 'pulse' | 'hot' | 'closing' | 'live';
+export const STORY_SLIDES = 5;
+export const HOT_TAKE_MIN_VOTES = 10;
+export const CLOSING_SOON_MS = 24 * 60 * 60 * 1000;
+
+const localDay = (date: Date, timeZone?: string) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: timeZone || undefined, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+
+export function storyCircles({ polls, dropPolls, livePolls, now, timeZone }: {
+  polls: PreviewPoll[]; dropPolls: PreviewPoll[]; livePolls: PreviewPoll[]; now: Date; timeZone?: string;
+}): Record<StoryCircleId, PreviewPoll[]> {
+  const today = localDay(now, timeZone);
+  const fresh = polls.filter(p => p.releasedAt && localDay(new Date(p.releasedAt), timeZone) === today);
+  // Released today first; otherwise today's Drop, otherwise what Home is showing today.
+  const pulse = fresh.length ? fresh : dropPolls.length ? dropPolls : polls;
+  const closing = polls
+    .filter(p => { const left = p.endsAt ? new Date(p.endsAt).getTime() - now.getTime() : NaN; return left > 0 && left <= CLOSING_SOON_MS; })
+    .sort((a, b) => new Date(a.endsAt!).getTime() - new Date(b.endsAt!).getTime());
+  // Genuine engagement only; without enough of it, the editors' own hot-take flag decides.
+  const engaged = polls.filter(p => p.evidenceKind === 'recorded' && p.votes >= HOT_TAKE_MIN_VOTES).sort((a, b) => b.votes - a.votes);
+  const hot = engaged.length ? engaged : polls.filter(p => p.hotTake);
+  return { pulse: pulse.slice(0, STORY_SLIDES), hot: hot.slice(0, STORY_SLIDES), closing: closing.slice(0, STORY_SLIDES), live: livePolls.slice(0, STORY_SLIDES) };
+}
+
+type StoryT = (key: string, vars?: Record<string, string | number>) => string;
+
+/** Results follow the card's rule (after the person's own answer, genuine counts only); otherwise a participation prompt. */
+export function storyBody(circle: StoryCircleId, poll: PreviewPoll, voted: boolean, now: Date, lang: PreviewLanguage, t: StoryT): string {
+  const a = poll.optionA[lang];
+  const b = poll.optionB[lang];
+  if (voted && canShowPercentages(poll.votes, poll.evidenceKind)) {
+    const count = t(poll.votes === 1 ? '{count} recorded vote' : '{count} recorded votes', { count: poll.votes });
+    return `${a} ${poll.percentA}% · ${b} ${100 - poll.percentA}% — ${isEarlyResult(poll.votes, poll.evidenceKind) ? `${t('Early results')} · ${count}` : count}`;
+  }
+  if (voted) return t('{a} or {b}? Your answer is in. Results appear as more people answer.', { a, b });
+  if (circle === 'closing' && poll.endsAt) {
+    const hours = Math.max(1, Math.ceil((new Date(poll.endsAt).getTime() - now.getTime()) / 3_600_000));
+    return t('{a} or {b}? Closes in {count}h. Answer before it ends.', { a, b, count: hours });
+  }
+  if (circle === 'hot') return t('{a} or {b}? This one divides people. Pick your side.', { a, b });
+  if (circle === 'live') return t('{a} or {b}? A member is waiting for answers right now.', { a, b });
+  return t("{a} or {b}? One of today's questions. Add your answer.", { a, b });
+}

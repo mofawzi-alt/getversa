@@ -21,7 +21,8 @@ import UserStoryViewer from '@/components/stories/UserStoryViewer';
 import PreviewCard from '@/components/home-v2-preview/PreviewCard';
 import EditorialStrip from '@/components/home-v2-preview/EditorialStrip';
 import BrandPackBanner from '@/components/home/BrandPackBanner';
-import { ImmersiveViewer, PreviewSheet, StoryViewer } from '@/components/home-v2-preview/PreviewOverlays';
+import { ImmersiveViewer, PreviewSheet, StoryViewer, type PreviewStory } from '@/components/home-v2-preview/PreviewOverlays';
+import { storyBody, storyCircles, type StoryCircleId } from '@/components/home-v2-preview/previewStories';
 import {
   previewStories,
   type PreviewPoll, type PreviewTab,
@@ -79,13 +80,27 @@ export default function HomeV2Preview() {
   const showDrop = settings.active && dropTotal > 0;
   const creditBump = integration.award;
   const nextRelease = nextDropAt(integration.now, settings);
-  const stories = previewStories.map((story, i) => {
-    const poll = story.id === 'live' ? livePolls[0] : polls[i % Math.max(1, polls.length)];
-    return { ...story, image: poll?.heroImage || story.image,
-      title: poll?.question || { en: t('Fresh decisions'), ar: 'قرارات جديدة' },
-      body: { en: t('More evidence is needed for a reliable finding.'), ar: 'لسه محتاجين أدلة أكتر عشان نعرض نتيجة موثوقة.' } };
+  // Story circles present questions Home already loaded; a circle with nothing real to show is hidden (Friends and Live Ask always stay).
+  const circles = storyCircles({ polls, dropPolls, livePolls, now: integration.now, timeZone: settings.timeZone });
+  const circleOf = (id: string) => circles[id as StoryCircleId] ?? [];
+  const stories = previewStories.filter(story => story.id === 'friends' || story.id === 'live' || circleOf(story.id).length > 0)
+    .map(story => ({ ...story, image: circleOf(story.id)[0]?.heroImage || story.image }));
+  const createLiveAsk = () => { setStoryId(null); if (user) navigate('/live-ask/new'); else setSheet('join'); };
+  const viewerStories: PreviewStory[] = stories.filter(story => story.id !== 'friends').flatMap(story => {
+    const base = { label: story.label, group: story.id };
+    if (story.id === 'live' && circles.live.length === 0) {
+      const body = t('Take a photo, add two choices and get real answers from members.');
+      return [{ ...base, id: 'live:invite', image: story.image, title: { en: t('Ask your own question'), ar: t('Ask your own question') }, body: { en: body, ar: body },
+        action: { label: t('Create a Live Ask'), onSelect: createLiveAsk } }];
+    }
+    return circleOf(story.id).map(poll => {
+      const voted = Boolean(votes[poll.id]);
+      const body = storyBody(story.id as StoryCircleId, poll, voted, integration.now, lang, t);
+      return { ...base, id: `${story.id}:${poll.id}`, image: poll.heroImage || story.image, title: poll.question, body: { en: body, ar: body },
+        action: { label: t(voted ? 'Open this question' : 'Answer this question'),
+          onSelect: () => { setStoryId(null); if (poll.sourceKind === 'live') navigate(`/live-ask/${poll.id}`); else setImmersive(poll.id); } } };
+    });
   });
-  const viewerStories = stories.filter(story => story.id !== 'friends' && !(story.id === 'live' && livePolls[0]));
   const activeStoryIndex = viewerStories.findIndex(story => story.id === storyId);
   const activeStory = activeStoryIndex >= 0 ? viewerStories[activeStoryIndex] : undefined;
   const { totalUnread } = useConversations();
@@ -262,7 +277,7 @@ export default function HomeV2Preview() {
             );
           })}
           {stories.map((story, index) => (
-            <Button key={story.id} type="button" onClick={() => story.id === 'friends' ? navigate('/friends') : story.id === 'live' && livePolls[0] ? navigate(`/live-ask/${livePolls[0].id}`) : setStoryId(story.id)} className="v2-story flex-none text-center">
+            <Button key={story.id} type="button" onClick={() => story.id === 'friends' ? navigate('/friends') : setStoryId(viewerStories.find(slide => slide.group === story.id)?.id ?? null)} className="v2-story flex-none text-center">
               <span className={`v2-story-ring relative mx-auto mb-1 block rounded-full p-[3px] ${index > 2 ? 'v2-ring-seen' : 'v2-ring'}`}>
                 <span className="block h-full w-full overflow-hidden rounded-full border-[3px] border-[var(--v2-surface)] bg-[var(--v2-line)]">
                   <img src={story.image} alt="" className="h-full w-full object-cover" />

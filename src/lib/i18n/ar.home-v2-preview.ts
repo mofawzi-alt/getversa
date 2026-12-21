@@ -168,6 +168,16 @@ const arHomeV2Preview: Record<string, string> = {
   'Like': 'إعجاب',
   'Unlike': 'إلغاء الإعجاب',
   'Could not save your like. Try again.': 'ماقدرناش نحفظ إعجابك. جرّب تاني.',
+  "{a} or {b}? One of today's questions. Add your answer.": '{a} ولا {b}؟ سؤال من أسئلة النهارده. قول رأيك.',
+  '{a} or {b}? This one divides people. Pick your side.': '{a} ولا {b}؟ السؤال ده مقسّم الناس. اختار جنبك.',
+  '{a} or {b}? Closes in {count}h. Answer before it ends.': '{a} ولا {b}؟ هيقفل خلال {count} ساعة. جاوب قبل ما يخلص.',
+  '{a} or {b}? A member is waiting for answers right now.': '{a} ولا {b}؟ حد من الأعضاء مستني إجابتك دلوقتي.',
+  '{a} or {b}? Your answer is in. Results appear as more people answer.': '{a} ولا {b}؟ إجابتك اتسجلت. النتايج هتظهر لما ناس أكتر تجاوب.',
+  'Answer this question': 'جاوب على السؤال',
+  'Open this question': 'افتح السؤال',
+  'Ask your own question': 'اسأل سؤالك',
+  'Take a photo, add two choices and get real answers from members.': 'صوّر، اكتب اختيارين، وخد إجابات حقيقية من الأعضاء.',
+  'Create a Live Ask': 'اعمل سؤال مباشر',
 };
 
 export default arHomeV2Preview;
