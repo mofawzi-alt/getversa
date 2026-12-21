@@ -19,7 +19,7 @@
 - Home V2 percentage displays share one evidence gate across standard and immersive cards; aggregate counts never authorize editorial, demographic or temporal findings.
 - Home V2 opts into the existing feed's fresh-question supplement and refresh fallback, deduplicating across pages so weighted pagination cannot hide newly published questions; classic Home keeps its original feed behavior.
 - Consumer demographic results (get_demographic_poll_result) are enforced server-side: signed-in only, caller's own age group or own city one at a time, ≥10 matching genuine votes; admins and the poll's campaign clients keep full access, so UI gating is never the only privacy control.
-- Home V2 shows overall percentages from the first genuine vote and labels 1–9 votes "Early results" with the count; starter votes stay excluded.
+- Results (percentages, winners, majority/minority labels) appear only from 10 genuine votes, decided by `resultsReady` in `src/lib/resultGate.ts`; below that every screen shows `lowVoteLabel` ("X people voted, results at 10 votes"), so the minimum cannot differ between screens. Starter votes are never counted: member screens read `genuineResultsRpc`/`fetchGenuineCounts`, never `get_poll_results`.
 - Home V2 guests use the existing public feed and classic local guest-vote storage/migration; profile targeting stays enforced for members, and local guest choices never change genuine counts or credits.
 
 - Home V2 content-first layout is scoped to its stylesheet and card/page classes; scroll-direction header visibility is presentation-only and must not change feed or voting state.
@@ -42,3 +42,5 @@
 
 - AI question-image wording lives in `supabase/functions/_shared/image-standards.ts` (`editorialImageStandard`) and every image path passes the question plus both options to it; per-function prompts add only market, cast, scene brief and dimensions, so the owner-approved pair rules cannot drift between paths.
 - Question likes are read and written only through `src/lib/pollLikes.ts` (`get_poll_likes` batched per screen, `set_poll_like` idempotent on/off) and shown with `LikeButton`; they are `poll_reactions` rows of kind `like`, never votes, so counts stay correct under repeated taps and never open a per-card live connection.
+- Ask Versa (`ask-versa` function) answers only an exact-match question with 10+ genuine votes, writes every number itself, and validates the model's one-sentence phrasing against that question's own figures; the model never sees the user's wording or other questions, so numbers and groups cannot be invented.
+- Two named options with a photo each always use the side-by-side layout (`mustShowBothPhotos` in `src/lib/cardTemplates.ts`), overriding the no-repeat rule and format tags, so neither option is favoured.

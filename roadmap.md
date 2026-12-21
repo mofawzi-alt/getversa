@@ -1,13 +1,14 @@
 # Accuracy and balance fixes — approved 21 Dec 2026 (preview only; no Capgo upload until the owner tests on iPhone)
 - [x] 1. Ask Versa: exact-match answers only, genuine votes only, app-written numbers, 10-vote minimum per group, no invented groups (function live; answers shape unchanged for the published app).
 - [x] 2. Ask Versa chips: real live questions with 10+ genuine votes and their real count.
-- [ ] 3. Under 10 genuine votes: no percentages, "X people voted, results at 10 votes" — Home, stories, collection, viewer done; older screens in progress (see list in the last report).
+- [x] 3. Under 10 genuine votes: no percentages, "X people voted, results at 10 votes" — done on Home, stories, collection, viewer, shared question page, Ask Versa, Explore, Browse, live debate, seasonal hub, history, archive, search, weekly results, highlights, pulse strip, pinned question, results window, classic Home card, taste/profile/predict/duel stats.
+- [ ] 3b. Not yet covered: members' own result stories already posted, other strips inside classic Home page, the unused swipe feed and cinematic overlay. Older-screen changes were build- and test-checked, not opened one by one in the preview.
 - [x] 4. Named pair with two photos always side by side on Home cards and story circles. Link-preview tag and chat/story share still carry one photo (needs a composed image).
 - [x] 5a. Image instructions ban fake screens, receipts, account details and branded packaging.
-- [ ] 5b. Visual review of all brand questions; send list; regenerate only after owner approves.
-- [ ] 6. Category read-through; send corrected list; change nothing until approved.
-- [ ] 8. Report: how Home picks questions and how to concentrate votes.
-- [ ] 9. Report: scheduled questions without photos (22–27 Dec).
+- [ ] 5b. Visual review of the 264 brand questions (list saved in Files: brand-questions-to-review.csv) NOT yet looked at; then send the list; regenerate only after owner approves.
+- [x] 6. Category read-through of all 1,186 live questions done; proposed corrections saved in Files (live-category-corrections.csv). Change nothing until the owner approves. Older unpublished calendar drafts not reviewed.
+- [x] 8. Reported.
+- [x] 9. Reported: all 18 questions for 22–27 Dec are approved with both photos; photos are not generated at publish time.
 - [ ] At release: notification senders and admin tools still read the older totals that include starter votes (weekly taste, live shifts, vote mattered, absence digest); needs owner approval because it changes the live backend.
 
 # Consumer Experience 2.0 Preview
