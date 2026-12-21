@@ -1,19 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ query: {} as any, requests: [] as any[], from: vi.fn(), rpc: vi.fn() }));
-vi.mock('@tanstack/react-query', () => ({ useInfiniteQuery: (options: any) => { mocks.query = options; return options; } }));
+vi.mock('@tanstack/react-query', () => ({ useInfiniteQuery: (options: any) => { mocks.query = options; return options; }, useQueryClient: () => ({ fetchQuery: (options: any) => options.queryFn() }) }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { from: mocks.from, rpc: mocks.rpc } }));
 import { useLiveDebateFeed } from './useLiveDebateFeed';
 
 describe('Home V2 newly published questions', () => {
   beforeEach(() => {
     mocks.requests = [];
-    mocks.rpc.mockResolvedValue({ data: [] });
+    mocks.rpc.mockClear();
+    // The priority list is unavailable unless a test supplies it: the feed must then keep its weighted order.
+    mocks.rpc.mockImplementation((name: string) => Promise.resolve(name === 'get_home_feed_candidates' ? { data: null, error: new Error('unavailable') } : { data: [] }));
     mocks.from.mockImplementation(() => {
       const request: any = { orders: [], filters: [] };
       mocks.requests.push(request);
       const chain: any = {};
-      for (const method of ['select', 'eq', 'ilike', 'or', 'gte', 'order', 'range', 'limit']) {
+      for (const method of ['select', 'eq', 'ilike', 'or', 'gte', 'order', 'range', 'limit', 'in']) {
         chain[method] = (...args: any[]) => {
           request.filters.push([method, ...args]);
           if (method === 'order') request.orders.push(args[0]);
@@ -37,6 +39,20 @@ describe('Home V2 newly published questions', () => {
     expect(fresh.filters).toContainEqual(['eq', 'is_active', true]);
     expect(fresh.filters.some((f: any[]) => f[0] === 'or' && f[1].startsWith('starts_at.is.null'))).toBe(true);
     expect(mocks.query.refetchInterval).toBe(30_000);
+  });
+
+  it('orders the main Home feed by the approved priority list and asks only for those questions', async () => {
+    const recent = new Date(Date.now() - 86400000).toISOString();
+    const old = new Date(Date.now() - 90 * 86400000).toISOString();
+    mocks.rpc.mockImplementation((name: string) => Promise.resolve(name === 'get_home_feed_candidates'
+      ? { data: [{ poll_id: 'older-1', real_votes: 6, released_at: old }, { poll_id: 'older-2', real_votes: 9, released_at: old }, { poll_id: 'stale', real_votes: 2, released_at: old }, { poll_id: 'older-3', real_votes: 0, released_at: recent }], error: null }
+      : { data: [] }));
+    useLiveDebateFeed(true, true);
+    const page = await mocks.query.queryFn({ pageParam: 0 });
+    const main = mocks.requests.find(r => r.filters.some((f: any[]) => f[0] === 'in'));
+    expect(main.filters).toContainEqual(['in', 'id', ['older-2', 'older-1', 'older-3']]);
+    expect(main.filters).toContainEqual(['eq', 'is_active', true]);
+    expect(page.nextPage).toBeUndefined();
   });
 
   it('retrieves the selected category directly on every page, independently of Home', async () => {
@@ -107,6 +123,7 @@ describe('Home V2 newly published questions', () => {
     expect(page.polls).toHaveLength(40);
     useLiveDebateFeed(true, true);
     mocks.requests = [];
+    mocks.rpc.mockClear();
     await mocks.query.queryFn({ pageParam: 1 });
     expect(mocks.requests).toHaveLength(1);
   });

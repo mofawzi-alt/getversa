@@ -44,3 +44,6 @@
 - Question likes are read and written only through `src/lib/pollLikes.ts` (`get_poll_likes` batched per screen, `set_poll_like` idempotent on/off) and shown with `LikeButton`; they are `poll_reactions` rows of kind `like`, never votes, so counts stay correct under repeated taps and never open a per-card live connection.
 - Ask Versa (`ask-versa` function) answers only an exact-match question with 10+ genuine votes, writes every number itself, and validates the model's one-sentence phrasing against that question's own figures; the model never sees the user's wording or other questions, so numbers and groups cannot be invented.
 - Two named options with a photo each always use the side-by-side layout (`mustShowBothPhotos` in `src/lib/cardTemplates.ts`), overriding the no-repeat rule and format tags, so neither option is favoured.
+
+- The main Home V2 feed order comes from `orderMainFeed` (`src/lib/feedPriority.ts`) over `get_home_feed_candidates`; category, collection and classic feeds keep their own order, and a failed read falls back to the weighted order so Home never goes empty.
+- Server-side notification senders read totals through `_shared/genuine-results.ts`, never `get_poll_results`, because the latter can add starter votes.
