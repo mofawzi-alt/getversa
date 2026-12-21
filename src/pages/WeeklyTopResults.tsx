@@ -1,3 +1,4 @@
+import { resultsReady } from '@/lib/resultGate';
 import { useMemo, useRef, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -201,7 +202,7 @@ export default function WeeklyTopResults() {
 
   const sorted = useMemo(() => {
     if (!weeklyPolls) return { top10: [], mostDebated: null, biggestUpset: null };
-    const byVotes = [...weeklyPolls].sort((a, b) => b.totalVotes - a.totalVotes);
+    const byVotes = weeklyPolls.filter(p => resultsReady(p.totalVotes)).sort((a, b) => b.totalVotes - a.totalVotes);
     const top10 = byVotes.slice(0, 10);
     // Most debated = closest split (smallest spread, min 10 votes)
     const debatable = weeklyPolls.filter(p => p.totalVotes >= 10);

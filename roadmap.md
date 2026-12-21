@@ -1,3 +1,15 @@
+# Accuracy and balance fixes — approved 21 Dec 2026 (preview only; no Capgo upload until the owner tests on iPhone)
+- [x] 1. Ask Versa: exact-match answers only, genuine votes only, app-written numbers, 10-vote minimum per group, no invented groups (function live; answers shape unchanged for the published app).
+- [x] 2. Ask Versa chips: real live questions with 10+ genuine votes and their real count.
+- [ ] 3. Under 10 genuine votes: no percentages, "X people voted, results at 10 votes" — Home, stories, collection, viewer done; older screens in progress (see list in the last report).
+- [x] 4. Named pair with two photos always side by side on Home cards and story circles. Link-preview tag and chat/story share still carry one photo (needs a composed image).
+- [x] 5a. Image instructions ban fake screens, receipts, account details and branded packaging.
+- [ ] 5b. Visual review of all brand questions; send list; regenerate only after owner approves.
+- [ ] 6. Category read-through; send corrected list; change nothing until approved.
+- [ ] 8. Report: how Home picks questions and how to concentrate votes.
+- [ ] 9. Report: scheduled questions without photos (22–27 Dec).
+- [ ] At release: notification senders and admin tools still read the older totals that include starter votes (weekly taste, live shifts, vote mattered, absence digest); needs owner approval because it changes the live backend.
+
 # Consumer Experience 2.0 Preview
 
 ## Question Likes — built 21 Dec 2026, awaiting owner review

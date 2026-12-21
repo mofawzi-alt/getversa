@@ -1,3 +1,6 @@
+import { resultsReady } from '@/lib/resultGate';
+import LowVotes from '@/components/poll/LowVotes';
+import { genuineResultsRpc } from '@/lib/genuineCounts';
 import { useState, useRef, useCallback, useEffect } from 'react';
 import HotTakeBadge from './HotTakeBadge';
 import ControversialBadge from './ControversialBadge';
@@ -307,7 +310,7 @@ export default function HeroVoteCard({ poll, unseenCount, onVoteComplete, onPoll
       } as any).then(() => {});
     }
 
-    const { data: results } = await supabase.rpc('get_poll_results', { poll_ids: [poll.id] });
+    const { data: results } = await genuineResultsRpc([poll.id]);
     let pA = poll.percentA;
     let pB = poll.percentB;
     let total = poll.totalVotes;
@@ -722,7 +725,7 @@ export default function HeroVoteCard({ poll, unseenCount, onVoteComplete, onPoll
               <p className="text-white text-base font-extrabold drop-shadow-lg leading-tight" dir="auto">
                 {pt.optionA}
               </p>
-              {result ? (
+              {result && resultsReady(result.total) ? (
                 <motion.span
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={{ opacity: 1, scale: 1 }}
@@ -787,7 +790,7 @@ export default function HeroVoteCard({ poll, unseenCount, onVoteComplete, onPoll
               <p className="text-white text-base font-extrabold drop-shadow-lg leading-tight" dir="auto">
                 {pt.optionB}
               </p>
-              {result ? (
+              {result && resultsReady(result.total) ? (
                 <motion.span
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={{ opacity: 1, scale: 1 }}
@@ -809,7 +812,7 @@ export default function HeroVoteCard({ poll, unseenCount, onVoteComplete, onPoll
               exit={{ opacity: 0 }}
               className="px-3 py-2 border-t border-border/60 bg-card"
             >
-              <div className="h-2 bg-secondary rounded-full overflow-hidden flex mb-2">
+              {resultsReady(result.total) && <div className="h-2 bg-secondary rounded-full overflow-hidden flex mb-2">
                 <motion.div
                   className="h-full bg-destructive"
                   initial={{ width: '50%' }}
@@ -822,17 +825,17 @@ export default function HeroVoteCard({ poll, unseenCount, onVoteComplete, onPoll
                   animate={{ width: `${result.percentB}%` }}
                   transition={{ duration: 0.7 }}
                 />
-              </div>
+              </div>}
               {genderTeaser && (
                 <p className="text-[11px] text-muted-foreground text-center">{genderTeaser.text}</p>
               )}
-              {peopleLikeYou && (
+              {peopleLikeYou && resultsReady(result.total) && (
                 <p className="text-[11px] text-muted-foreground text-center font-medium mt-0.5">
                   👥 {peopleLikeYou.text}
                 </p>
               )}
               <p className="text-[10px] text-muted-foreground/80 text-center mt-1">
-                {result.total.toLocaleString()} {t('perspectives')}{revealMode === 'flash' ? ` · ${t('Next loading…')}` : ''}
+                {resultsReady(result.total) ? <>{result.total.toLocaleString()} {t('perspectives')}</> : <LowVotes total={result.total} />}{revealMode === 'flash' ? ` · ${t('Next loading…')}` : ''}
               </p>
             </motion.div>
           )}

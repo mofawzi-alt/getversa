@@ -1,3 +1,5 @@
+import { resultsReady } from '@/lib/resultGate';
+import LowVotes from '@/components/poll/LowVotes';
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -100,7 +102,7 @@ function getTimeLeft(endsAt: string, t: (k: string, v?: Record<string, string | 
 }
 
 function getVerdictBadge(poll: PollItem, t: (k: string) => string): { label: string; icon: React.ReactNode; className: string } | null {
-  if (poll.totalVotes < 3) return null;
+  if (!resultsReady(poll.totalVotes)) return null;
   const winnerPct = Math.max(poll.percentA, poll.percentB);
   if (winnerPct >= 65) return { label: t('Crowd Favorite'), icon: <Crown className="h-3 w-3" />, className: 'bg-amber-500/20 text-amber-600' };
   if (winnerPct <= 55 && poll.totalVotes >= 10) return { label: t('Highly Debated'), icon: <Scale className="h-3 w-3" />, className: 'bg-orange-500/20 text-orange-600' };
@@ -600,7 +602,7 @@ function PollCard({
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
           <div className="absolute bottom-3 left-3">
             <p className="text-white text-base font-extrabold drop-shadow-lg">{poll.option_a}</p>
-            <span className="text-lg font-extrabold text-option-a drop-shadow-lg">{pctA}%</span>
+            {resultsReady(poll.totalVotes) ? <span className="text-lg font-extrabold text-option-a drop-shadow-lg">{pctA}%</span> : <LowVotes total={poll.totalVotes} className="block max-w-[9rem] text-[10px] font-semibold leading-tight text-white/90 drop-shadow" />}
           </div>
         </div>
         <div className="absolute inset-y-0 left-1/2 w-px bg-white/15 z-10" />
@@ -609,7 +611,7 @@ function PollCard({
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
           <div className="absolute bottom-3 right-3 text-right">
             <p className="text-white text-base font-extrabold drop-shadow-lg">{poll.option_b}</p>
-            <span className="text-lg font-extrabold text-option-b drop-shadow-lg">{pctB}%</span>
+            {resultsReady(poll.totalVotes) && <span className="text-lg font-extrabold text-option-b drop-shadow-lg">{pctB}%</span>}
           </div>
         </div>
       </div>

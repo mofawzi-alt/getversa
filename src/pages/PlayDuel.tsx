@@ -1,3 +1,5 @@
+import { resultsReady } from '@/lib/resultGate';
+import { genuineResultsRpc } from '@/lib/genuineCounts';
 import { notifySocialEvent } from '@/lib/socialNotify';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -135,7 +137,7 @@ export default function PlayDuel() {
     if (!done || Object.keys(results).length === polls.length) return;
     (async () => {
       const ids = polls.map((p) => p.id);
-      const { data } = await supabase.rpc('get_poll_results', { poll_ids: ids });
+      const { data } = await genuineResultsRpc(ids);
       if (data) {
         const map: Record<string, { percentA: number; percentB: number; totalVotes: number }> = {};
         (data as any[]).forEach((r: any) => {
@@ -474,7 +476,7 @@ export default function PlayDuel() {
                         </>
                       )}
                     </p>
-                    {r && (
+                    {r && resultsReady(r.totalVotes) && (
                       <p className="text-[10px] text-primary mt-0.5 font-semibold flex items-center gap-1">
                         <BarChart3 className="h-2.5 w-2.5" />
                         {seeHowLabel} · {r.percentA}% / {r.percentB}%

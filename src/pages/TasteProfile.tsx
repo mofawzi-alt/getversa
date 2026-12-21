@@ -1,3 +1,5 @@
+import { resultsReady } from '@/lib/resultGate';
+import { genuineResultsRpc } from '@/lib/genuineCounts';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -345,14 +347,14 @@ export default function TasteProfile() {
       const recentVotes = allVotes.slice(0, 200);
       if (recentVotes.length < 5) return null;
       const pollIds = recentVotes.map(v => v.poll_id);
-      const { data: results } = await supabase.rpc('get_poll_results', { poll_ids: pollIds });
+      const { data: results } = await genuineResultsRpc(pollIds);
       if (!results?.length) return null;
       const resultsMap = new Map(results.map((r: any) => [r.poll_id, r]));
       let majority = 0;
       let minority = 0;
       for (const vote of recentVotes) {
         const r = resultsMap.get(vote.poll_id) as any;
-        if (!r || r.total_votes < 5) continue;
+        if (!r || !resultsReady(r.total_votes)) continue;
         const userPct = vote.choice === 'A' ? r.percent_a : r.percent_b;
         if (userPct > 50) majority++;
         else if (userPct < 50) minority++;
@@ -374,14 +376,14 @@ export default function TasteProfile() {
       const weeklyVotes = allVotes.filter(v => new Date(v.created_at) >= oneWeekAgo);
       if (!weeklyVotes.length) return null;
       const pollIds = weeklyVotes.map(v => v.poll_id);
-      const { data: results } = await supabase.rpc('get_poll_results', { poll_ids: pollIds });
+      const { data: results } = await genuineResultsRpc(pollIds);
       if (!results?.length) return null;
       const resultsMap = new Map(results.map((r: any) => [r.poll_id, r]));
       let mostMinority: { pollId: string; question: string; userPercent: number; choice: string } | null = null;
       let lowestPercent = 100;
       for (const vote of weeklyVotes) {
         const r = resultsMap.get(vote.poll_id);
-        if (!r || r.total_votes < 5) continue;
+        if (!r || !resultsReady(r.total_votes)) continue;
         const userPct = vote.choice === 'A' ? r.percent_a : r.percent_b;
         if (userPct < lowestPercent) {
           lowestPercent = userPct;

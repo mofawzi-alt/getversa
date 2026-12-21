@@ -74,3 +74,12 @@ export async function fetchGenderTeaser(pollId: string): Promise<GenderTeaserSpl
   if (!row || typeof row.male_percent_a !== 'number' || typeof row.female_percent_a !== 'number') return null;
   return { maleA: row.male_percent_a, femaleA: row.female_percent_a };
 }
+
+/**
+ * Drop-in for screens that used the older totals call: the same rows, from genuine votes only,
+ * answering { data, error } so callers keep their existing handling. Starter votes are never included.
+ */
+export async function genuineResultsRpc(pollIds: string[]): Promise<{ data: GenuineResult[] | null; error: unknown }> {
+  try { return { data: await fetchGenuineResults(pollIds), error: null }; }
+  catch (error) { return { data: null, error }; }
+}

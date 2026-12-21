@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAskCredits } from '@/hooks/useAskCredits';
-import { assignHomeV2Templates, type CardTemplate } from '@/lib/cardTemplates';
+import { assignHomeV2Templates, type CardTemplate, mustShowBothPhotos } from '@/lib/cardTemplates';
 const TEMPLATE_FORMAT: Record<CardTemplate, PreviewFormat> = { cinematic: 'cinematic', 'bold-type': 'bold', 'color-block': 'color', 'split-vs': 'split' };
 import { useLiveDebateFeed } from '@/hooks/useLiveDebateFeed';
 import { useFriendsOnPolls } from '@/hooks/useFriendsOnPolls';
@@ -118,7 +118,7 @@ export function useHomeV2Integration(categoryFilter: string | null = null, colle
     const evidence = validEvidence(counts?.real_votes_a, counts?.real_votes_b, p.tags?.includes('home-v2-example') ? 'example' : 'recorded');
     const requested = p.tags?.find(tag => tag.startsWith('home-v2-format:'))?.split(':')[1];
     const formats: PreviewFormat[] = ['split', 'cinematic', 'bold', 'color', 'split', 'insight'];
-    const format = requested && formats.includes(requested as PreviewFormat) ? requested as PreviewFormat : TEMPLATE_FORMAT[templates.get(p.id) ?? 'cinematic'];
+    const format = requested && formats.includes(requested as PreviewFormat) && !(mustShowBothPhotos(p) && requested !== 'insight') ? requested as PreviewFormat : TEMPLATE_FORMAT[templates.get(p.id) ?? 'cinematic'];
     return { id: p.id, format, sourceKind: 'poll', category: { en: categoryLabel(p.category, 'en'), ar: categoryLabel(p.category, 'ar') },
       question: { en: p.question, ar: p.question_ar || p.question }, optionA: { en: p.option_a, ar: p.option_a_ar || p.option_a }, optionB: { en: p.option_b, ar: p.option_b_ar || p.option_b },
       context: p.subtitle ? { en: p.subtitle, ar: p.subtitle_ar || p.subtitle } : undefined,

@@ -1,3 +1,5 @@
+import { resultsReady } from '@/lib/resultGate';
+import { genuineResultsRpc } from '@/lib/genuineCounts';
 import { useRef, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -43,7 +45,7 @@ export default function PersonalWeeklySummary() {
       if (!myVotes || myVotes.length === 0) return null;
 
       const pollIds = myVotes.map(v => v.poll_id);
-      const { data: results } = await supabase.rpc('get_poll_results', { poll_ids: pollIds });
+      const { data: results } = await genuineResultsRpc(pollIds);
       const { data: polls } = await supabase
         .from('polls')
         .select('id, question, option_a, option_b')
@@ -61,7 +63,7 @@ export default function PersonalWeeklySummary() {
         const p = pollsMap.get(v.poll_id);
         if (!r || !p) return;
 
-        const myPct = v.choice === 'A' ? r.percent_a : r.percent_b;
+        const myPct = !resultsReady(r.total_votes) ? 50 : v.choice === 'A' ? r.percent_a : r.percent_b;
         if (myPct > 50) majority++;
         else if (myPct < 50) minority++;
 

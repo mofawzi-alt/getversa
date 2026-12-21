@@ -1,3 +1,4 @@
+import { resultsReady } from '@/lib/resultGate';
 import { fetchGenuineCounts } from '@/lib/genuineCounts';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -86,7 +87,7 @@ export default function BestPollsHighlights() {
         if (filteredPolls.length === 0) return null;
         const sorted = [...filteredPolls].sort((a, b) => b.totalVotes - a.totalVotes);
         const best = sorted[0];
-        if (best.totalVotes === 0) return null;
+        if (!resultsReady(best.totalVotes)) return null;
         return {
           id: best.id,
           question: best.question,

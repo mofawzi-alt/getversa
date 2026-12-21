@@ -1,3 +1,6 @@
+import { genuineResultsRpc } from '@/lib/genuineCounts';
+import LowVotes from '@/components/poll/LowVotes';
+import { resultsReady } from '@/lib/resultGate';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -63,7 +66,7 @@ export default function GlobalPollSearch({ open, onClose }: GlobalPollSearchProp
       if (!polls || polls.length === 0) return [];
 
       const pollIds = polls.map(p => p.id);
-      const { data: results } = await supabase.rpc('get_poll_results', { poll_ids: pollIds });
+      const { data: results } = await genuineResultsRpc(pollIds);
       const resultsMap = new Map((results || []).map((r: any) => [r.poll_id, r]));
 
       let userVotesMap = new Map<string, string>();
@@ -174,7 +177,7 @@ export default function GlobalPollSearch({ open, onClose }: GlobalPollSearchProp
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
                       <span className="flex items-center gap-1">
                         <Users className="h-3 w-3" />
-                        {poll.totalVotes.toLocaleString()}
+                        {resultsReady(poll.totalVotes) ? poll.totalVotes.toLocaleString() : <LowVotes total={poll.totalVotes} />}
                       </span>
                       {poll.category && (
                         <span className="px-1.5 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-medium">
@@ -187,7 +190,7 @@ export default function GlobalPollSearch({ open, onClose }: GlobalPollSearchProp
                         </span>
                       )}
                     </div>
-                    {poll.userVoted && (
+                    {poll.userVoted && resultsReady(poll.totalVotes) && (
                       <div className="mt-2 flex items-center gap-2">
                         <div className="flex-1 h-1.5 rounded-full bg-secondary overflow-hidden">
                           <div

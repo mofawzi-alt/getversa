@@ -339,8 +339,7 @@ export default function AskThread({ turns, onPickSuggestion }: Props) {
                     >
                       <div className="h-2 w-2 rounded-full bg-primary animate-pulse" />
                       <span className="text-[10px] font-bold text-primary">
-                        {t('{n} real votes', { n: turn.verdict.total_votes.toLocaleString() })}
-                        {turn.verdict.real_votes && turn.verdict.real_votes !== turn.verdict.total_votes ? ` · ${t('{n} organic', { n: turn.verdict.real_votes.toLocaleString() })}` : ''}
+                        {t('{n} votes', { n: (turn.verdict.real_votes ?? turn.verdict.total_votes).toLocaleString() })}
                       </span>
                     </motion.div>
                   )}
@@ -359,7 +358,7 @@ export default function AskThread({ turns, onPickSuggestion }: Props) {
                         </DecideInsightRow>
                       )}
                       {turn.insightParts.demographic_split && (
-                        <DecideInsightRow icon={Users} label={t('Plot twist')} color="bg-amber-500">
+                        <DecideInsightRow icon={Users} label={t('Breakdown')} color="bg-amber-500">
                           {turn.insightParts.demographic_split}
                         </DecideInsightRow>
                       )}
@@ -389,7 +388,7 @@ export default function AskThread({ turns, onPickSuggestion }: Props) {
                     >
                       <BarChart3 className="h-3 w-3 text-blue-500" />
                       <span className="text-[10px] font-semibold text-blue-600">
-                        {t('Based on {n} verified votes', { n: turn.verdict.total_votes.toLocaleString() })}
+                        {t('Based on {n} votes', { n: (turn.verdict.real_votes ?? turn.verdict.total_votes).toLocaleString() })}
                       </span>
                     </motion.div>
                   )}

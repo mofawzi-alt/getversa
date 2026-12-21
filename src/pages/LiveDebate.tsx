@@ -1,3 +1,5 @@
+import LowVotes from '@/components/poll/LowVotes';
+import { resultsReady } from '@/lib/resultGate';
 import { fetchGenuineCounts, genuineSplit } from '@/lib/genuineCounts';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -302,7 +304,7 @@ export default function LiveDebate() {
         playResultSound();
         // Minority haptic
         const userPct = data.choice === 'A' ? data.percentA : data.percentB;
-        if (userPct < 40) {
+        if (resultsReady(data.totalVotes) && userPct < 40) {
           playMinoritySound();
           triggerHaptic('medium');
         }
@@ -668,7 +670,7 @@ function FullScreenCard({
   const showResult = phase === 'result' && result;
   const winnerIsA = result ? result.percentA >= result.percentB : true;
   const userPct = result ? (result.choice === 'A' ? result.percentA : result.percentB) : 0;
-  const isMinority = result ? userPct < 40 : false;
+  const isMinority = result && resultsReady(result.totalVotes) ? userPct < 40 : false;
 
   return (
     <div className="absolute inset-0 flex items-center justify-center" style={{ perspective: '1200px' }}>
@@ -797,23 +799,28 @@ function FullScreenCard({
                 {/* Percentages */}
                 <div className="flex items-center gap-8">
                   <div className="flex flex-col items-center">
+                    {resultsReady(result!.totalVotes) ? <>
                     <span className={`text-4xl font-bold ${result!.choice === 'A' ? 'text-option-a' : 'text-white/70'}`}>
                       <AnimatedPercent target={result!.percentA} delay={0} />
                     </span>
+                    </> : null}
                     <span className="text-white/50 text-xs mt-1">{poll.option_a}</span>
                     {result!.choice === 'A' && <span className="text-option-a text-[10px] font-bold mt-0.5">{t('Your vote')}</span>}
                   </div>
                   <div className="w-px h-16 bg-white/20" />
                   <div className="flex flex-col items-center">
+                    {resultsReady(result!.totalVotes) ? <>
                     <span className={`text-4xl font-bold ${result!.choice === 'B' ? 'text-option-b' : 'text-white/70'}`}>
                       <AnimatedPercent target={result!.percentB} delay={100} />
                     </span>
+                    </> : null}
                     <span className="text-white/50 text-xs mt-1">{poll.option_b}</span>
                     {result!.choice === 'B' && <span className="text-option-b text-[10px] font-bold mt-0.5">{t('Your vote')}</span>}
                   </div>
                 </div>
 
                 {/* Animated bar */}
+                {resultsReady(result!.totalVotes) ? <>
                 <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden flex">
                   <motion.div
                     initial={{ width: '50%' }}
@@ -828,11 +835,14 @@ function FullScreenCard({
                     className="h-full bg-option-b rounded-r-full"
                   />
                 </div>
+                </> : null}
 
                 {/* Vote count */}
+                {resultsReady(result!.totalVotes) ? <>
                 <span className="text-white/40 text-xs flex items-center gap-1">
                   <Users className="h-3 w-3" /> {t('{n} perspectives', { n: result!.totalVotes })}
                 </span>
+                </> : <span className="text-white/80 text-xs"><LowVotes total={result!.totalVotes} /></span>}
 
                 {/* Minority badge */}
                 {isMinority && (

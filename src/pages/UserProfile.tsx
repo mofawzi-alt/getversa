@@ -1,3 +1,5 @@
+import { resultsReady } from '@/lib/resultGate';
+import { genuineResultsRpc } from '@/lib/genuineCounts';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
@@ -132,7 +134,7 @@ export default function UserProfile() {
       if (!userVotes || userVotes.length === 0) return 0;
       
       const pollIds = userVotes.map(v => v.poll_id);
-      const { data: results } = await supabase.rpc('get_poll_results', { poll_ids: pollIds });
+      const { data: results } = await genuineResultsRpc(pollIds);
       if (!results) return 0;
       
       const resultMap = new Map(results.map((r: any) => [r.poll_id, r]));
@@ -140,7 +142,7 @@ export default function UserProfile() {
       userVotes.forEach(v => {
         const r = resultMap.get(v.poll_id) as any;
         if (!r) return;
-        const userPercent = v.choice === 'A' ? r.percent_a : r.percent_b;
+        const userPercent = !resultsReady(r.total_votes) ? 50 : v.choice === 'A' ? r.percent_a : r.percent_b;
         if (userPercent < 40) minority++;
       });
       return minority;

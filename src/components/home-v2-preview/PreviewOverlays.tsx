@@ -11,6 +11,8 @@ export interface PreviewStory {
   title: LocalizedText;
   body: LocalizedText;
   image: string;
+  /** Second option's photo; shown beside the first so neither option is favoured. */
+  imageB?: string;
   /** Circle this slide belongs to; the progress bars show that circle's slides. */
   group?: string;
   action?: { label: string; onSelect: () => void };
@@ -100,7 +102,9 @@ export function StoryViewer({ stories, index, onIndexChange, onClose, lang, acce
           if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) go((dx < 0) !== rtl ? 1 : -1);
         }}
       >
-        <img key={story.id} src={story.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-80" />
+        {story.imageB && story.imageB !== story.image
+          ? <div key={story.id} className="absolute inset-0 flex opacity-80" dir="ltr"><img src={story.image} alt="" className="h-full w-1/2 object-cover" /><img src={story.imageB} alt="" className="h-full w-1/2 object-cover" /></div>
+          : <img key={story.id} src={story.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-80" />}
         <div className="v2-story-shade absolute inset-0" />
         <div className="absolute inset-x-4 top-[calc(0.75rem+env(safe-area-inset-top))] z-10 flex gap-1">
           {groupSlides.map((s, i) => (

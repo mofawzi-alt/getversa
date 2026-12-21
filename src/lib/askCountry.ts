@@ -9,12 +9,6 @@
 
 export type AskCountryKey = 'EG' | 'AE' | 'GLOBAL';
 
-export interface AskSuggestion {
-  text: string;
-  tag: string;
-  icon: 'flame' | 'users' | 'zap' | 'trending';
-}
-
 export interface AskCountryCopy {
   key: AskCountryKey;
   /** Canonical country name sent to the answer engine (null = unknown). */
@@ -27,8 +21,6 @@ export interface AskCountryCopy {
   researchTitle: string;
   decidePlaceholders: string[];
   researchPlaceholders: string[];
-  decideSuggestions: AskSuggestion[];
-  researchSuggestions: AskSuggestion[];
   /** Verdict line key — takes a {pct} variable. */
   verdictLineKey: string;
   /** Share-card sample-size line (plain English, drawn on canvas). */
@@ -57,19 +49,6 @@ const EG: AskCountryCopy = {
     'Discover opinion patterns…',
     'Analyze the public mood…',
   ],
-  decideSuggestions: [
-    { text: 'Costa or Cilantro for studying?', tag: 'Trending', icon: 'flame' },
-    { text: 'iPhone or Samsung — which lasts longer?', tag: '2.4K voted', icon: 'users' },
-    { text: 'Should I order Talabat or Elmenus tonight?', tag: 'Hot', icon: 'zap' },
-    { text: 'Nike or Adidas for everyday wear?', tag: '50/50 split', icon: 'trending' },
-  ],
-  researchSuggestions: [
-    { text: 'How do students feel about online learning?', tag: 'Popular', icon: 'flame' },
-    { text: 'What do people think about marriage age in Egypt?', tag: 'Divisive', icon: 'trending' },
-    { text: 'Cairo vs Alexandria lifestyle differences', tag: '1.8K votes', icon: 'users' },
-    { text: 'Which fast food brand wins with 18–24?', tag: 'Hot', icon: 'zap' },
-    { text: 'How divided are Egyptians on Ahly vs Zamalek?', tag: '50/50', icon: 'flame' },
-  ],
   verdictLineKey: '{pct}% of Egypt chose this',
   shareSampleLine: (votes) => `Based on ${votes.toLocaleString()} Egyptian votes`,
   shareText: (pct, label, question) => `${pct}% of Egyptians pick ${label}. ${question}`,
@@ -94,19 +73,6 @@ const AE: AskCountryCopy = {
     'What does the UAE really think?',
     'Discover opinion patterns…',
     'Analyze the public mood…',
-  ],
-  decideSuggestions: [
-    { text: 'Dubai Mall or Mall of the Emirates for a day out?', tag: 'Trending', icon: 'flame' },
-    { text: 'iPhone or Samsung — which lasts longer?', tag: '2.4K voted', icon: 'users' },
-    { text: 'Should I order Talabat or Deliveroo tonight?', tag: 'Hot', icon: 'zap' },
-    { text: 'Nike or Adidas for everyday wear?', tag: '50/50 split', icon: 'trending' },
-  ],
-  researchSuggestions: [
-    { text: 'How do students feel about online learning?', tag: 'Popular', icon: 'flame' },
-    { text: 'What do people in the UAE think about remote work?', tag: 'Divisive', icon: 'trending' },
-    { text: 'Dubai vs Abu Dhabi lifestyle differences', tag: '1.8K votes', icon: 'users' },
-    { text: 'Which coffee spot wins with 18–24?', tag: 'Hot', icon: 'zap' },
-    { text: 'Beach day or desert escape — what wins the weekend?', tag: '50/50', icon: 'flame' },
   ],
   verdictLineKey: '{pct}% of the UAE chose this',
   shareSampleLine: (votes) => `Based on ${votes.toLocaleString()} votes in the UAE`,
@@ -133,19 +99,6 @@ function buildGlobal(countryName: string | null): AskCountryCopy {
       'What do people really think?',
       'Discover opinion patterns…',
       'Analyze the public mood…',
-    ],
-    decideSuggestions: [
-      { text: 'Coffee or tea to start the day?', tag: 'Trending', icon: 'flame' },
-      { text: 'iPhone or Samsung — which lasts longer?', tag: '2.4K voted', icon: 'users' },
-      { text: 'Cook at home or order in tonight?', tag: 'Hot', icon: 'zap' },
-      { text: 'Nike or Adidas for everyday wear?', tag: '50/50 split', icon: 'trending' },
-    ],
-    researchSuggestions: [
-      { text: 'How do students feel about online learning?', tag: 'Popular', icon: 'flame' },
-      { text: 'What do people think about remote work?', tag: 'Divisive', icon: 'trending' },
-      { text: 'City life vs small town living', tag: '1.8K votes', icon: 'users' },
-      { text: 'Which fast food brand wins with 18–24?', tag: 'Hot', icon: 'zap' },
-      { text: 'Early bird or night owl — which side wins?', tag: '50/50', icon: 'flame' },
     ],
     verdictLineKey: '{pct}% of people chose this',
     shareSampleLine: (votes) => `Based on ${votes.toLocaleString()} real votes`,

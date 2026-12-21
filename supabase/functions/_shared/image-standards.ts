@@ -52,13 +52,14 @@ The paired image (made separately) shows the option: "${other || "the alternativ
 5. REAL BRANDS, PRODUCTS, PEOPLE, SERIES AND ADVERTISING
 - When the question compares specific real brands, products, celebrities, TV series or advertising campaigns and their actual identity is essential to understanding the choice, an authentic photograph supplied by the VERSA team is required. Do not try to recreate that identity.
 - Never invent a logo, wordmark, packaging design, product design, celebrity likeness or lookalike, endorsement, poster, title card, series artwork or advertisement.
-- If an image is still requested for such an option, show only the honest real-life setting of the comparison, with no identifiable brand or person, as a holding image to be replaced by the authentic photograph.
+- If an image is still requested for a brand or product option, show a neutral, UNBRANDED photograph of the kind of product or service it is: for example a plain unwrapped chocolate bar, an unmarked takeaway cup, a phone lying face down or with its screen off, a blank SIM card, a plain delivery bag. No wrapper design, colour scheme, shape or detail that imitates the real brand. For a person, series or campaign, show only the honest real-life setting with no identifiable person.
+- Never fabricate evidence of a brand's service: no app or website screen, no account page, no made-up customer name, phone number, balance, data usage, price, plan, bill, receipt, invoice, ticket, bank card, message or notification.
 
 6. STRICTLY FORBIDDEN
-Logos, brand names, wordmarks, readable text or typography, captions, app screens or interface mock-ups, posters, collages, split frames, graphics, illustrations, icons, 3D renders, abstract or symbolic visuals, watermarks, borders, and any alcohol (no wine, beer, cocktails, champagne or liquor).
+Logos, brand names, wordmarks, branded packaging, readable text or typography, captions, app or website screens, interface mock-ups, any lit phone, tablet or computer screen showing content, receipts, bills, invoices, account or balance details, invented names or numbers, posters, collages, split frames, graphics, illustrations, icons, 3D renders, abstract or symbolic visuals, watermarks, borders, and any alcohol (no wine, beer, cocktails, champagne or liquor).
 
 7. FINAL REVIEW BEFORE RETURNING THE IMAGE
-(a) Would a viewer say "${chosen}" within one second? (b) Is it clearly different from an image of "${other || "the alternative"}"? (c) Is it as appealing and as well photographed as that image would be, with no added luxury or drama? (d) Does it look like a real photograph with authentic local detail? (e) Is it free of text, logos, invented brands and real people's likenesses? If any answer is no, rethink the scene.`;
+(a) Would a viewer say "${chosen}" within one second? (b) Is it clearly different from an image of "${other || "the alternative"}"? (c) Is it as appealing and as well photographed as that image would be, with no added luxury or drama? (d) Does it look like a real photograph with authentic local detail? (e) Is it free of text, logos, branded packaging, screens showing content, receipts or account details, invented brands and real people's likenesses? If any answer is no, rethink the scene.`;
 }
 
 // Added when an option names a real public figure: the AI must not depict them.

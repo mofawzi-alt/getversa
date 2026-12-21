@@ -1,3 +1,4 @@
+import { genuineResultsRpc } from '@/lib/genuineCounts';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
@@ -58,7 +59,7 @@ export function usePinnedPoll() {
         .eq('id', pinnedPollId)
         .single();
       if (!poll) return null;
-      const { data: results } = await supabase.rpc('get_poll_results', { poll_ids: [pinnedPollId] });
+      const { data: results } = await genuineResultsRpc([pinnedPollId]);
       const r = results?.[0] as any;
       return {
         ...poll,

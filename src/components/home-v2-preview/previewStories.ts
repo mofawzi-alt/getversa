@@ -1,4 +1,5 @@
-import { canShowPercentages, isEarlyResult } from './previewState';
+import { lowVoteLabel } from '@/lib/resultGate';
+import { canShowPercentages } from './previewState';
 import type { PreviewLanguage, PreviewPoll } from './previewData';
 
 /** Story circles are a presentation of questions Home already loaded: no extra requests, no results beyond the card's own rules. */
@@ -34,9 +35,9 @@ export function storyBody(circle: StoryCircleId, poll: PreviewPoll, voted: boole
   const b = poll.optionB[lang];
   if (voted && canShowPercentages(poll.votes, poll.evidenceKind)) {
     const count = t(poll.votes === 1 ? '{count} recorded vote' : '{count} recorded votes', { count: poll.votes });
-    return `${a} ${poll.percentA}% · ${b} ${100 - poll.percentA}% — ${isEarlyResult(poll.votes, poll.evidenceKind) ? `${t('Early results')} · ${count}` : count}`;
+    return `${a} ${poll.percentA}% · ${b} ${100 - poll.percentA}% — ${count}`;
   }
-  if (voted) return t('{a} or {b}? Your answer is in. Results appear as more people answer.', { a, b });
+  if (voted) return `${t('{a} or {b}? Your answer is in.', { a, b })} ${lowVoteLabel(poll.votes, lang)}`;
   if (circle === 'closing' && poll.endsAt) {
     const hours = Math.max(1, Math.ceil((new Date(poll.endsAt).getTime() - now.getTime()) / 3_600_000));
     return t('{a} or {b}? Closes in {count}h. Answer before it ends.', { a, b, count: hours });

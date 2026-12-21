@@ -1,3 +1,5 @@
+import { resultsReady } from '@/lib/resultGate';
+import LowVotes from '@/components/poll/LowVotes';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Users } from 'lucide-react';
 import ShareButton from '@/components/poll/ShareButton';
@@ -66,6 +68,7 @@ export default function HomeResultsModal({ open, onOpenChange, poll, imageA, ima
         </div>
 
         {/* Results below image */}
+        {resultsReady(poll.totalVotes) ? <>
         <div className="flex justify-between items-center px-4 pt-2">
           <div className="flex flex-col items-center flex-1">
             <span className="text-2xl font-bold text-option-a">{poll.percentA}%</span>
@@ -74,6 +77,7 @@ export default function HomeResultsModal({ open, onOpenChange, poll, imageA, ima
             <span className="text-2xl font-bold text-option-b">{poll.percentB}%</span>
           </div>
         </div>
+        </> : <p className="px-4 pt-3 text-sm font-semibold text-foreground"><LowVotes total={poll.totalVotes} /></p>}
 
         {/* Info */}
         <div className="px-4 py-3 space-y-2">
@@ -88,6 +92,7 @@ export default function HomeResultsModal({ open, onOpenChange, poll, imageA, ima
               <span className="flex items-center gap-1"><Users className="h-3 w-3" /> {poll.totalVotes} {t('votes')}</span>
               {poll.category && <span className="px-1.5 py-0.5 rounded-full bg-primary/10 text-primary font-bold text-[10px]">{poll.category}</span>}
             </div>
+            {resultsReady(poll.totalVotes) ? <>
             <div className="flex items-center gap-1">
               <ShareToStoryButton
                 storyType="poll_result"
@@ -118,13 +123,16 @@ export default function HomeResultsModal({ open, onOpenChange, poll, imageA, ima
                 variant="icon"
               />
             </div>
+            </> : null}
           </div>
 
           {/* Bars */}
+          {resultsReady(poll.totalVotes) ? <>
           <div className="space-y-2 pt-1">
             <Bar label={poll.option_a} percent={poll.percentA} isWinner={isWinnerA} side="A" />
             <Bar label={poll.option_b} percent={poll.percentB} isWinner={!isWinnerA} side="B" />
           </div>
+          </> : null}
 
           {genderTeaser && (
             <p className="text-[11px] text-muted-foreground text-center pt-1">{genderTeaser.text}</p>

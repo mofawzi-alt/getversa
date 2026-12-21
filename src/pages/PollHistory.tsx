@@ -1,3 +1,6 @@
+import { genuineResultsRpc } from '@/lib/genuineCounts';
+import { resultsReady } from '@/lib/resultGate';
+import LowVotes from '@/components/poll/LowVotes';
 import { useEffect, useRef, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -132,6 +135,7 @@ function FullScreenHistoryCard({ vote, index }: { vote: VoteHistoryItem; index: 
         </div>
 
         {/* % Bar */}
+        {resultsReady(vote.totalVotes) ? <>
         <motion.div
           className="px-4 pt-4"
           initial={{ scale: 0.97, opacity: 0 }}
@@ -147,6 +151,7 @@ function FullScreenHistoryCard({ vote, index }: { vote: VoteHistoryItem; index: 
             <span className="text-[24px] font-extrabold text-option-b tabular-nums shrink-0">{vote.percentB}%</span>
           </div>
         </motion.div>
+        </> : <p className="px-4 pt-4 text-sm font-semibold text-muted-foreground"><LowVotes total={vote.totalVotes} /></p>}
 
         {/* Vote count + Live results */}
         <div className="px-4 pt-2.5 flex items-center justify-between text-[12px]">
@@ -267,7 +272,7 @@ export default function PollHistory() {
       const pollIds = votes.map(v => v.poll_id);
       const [{ data: polls }, { data: results }, { data: arPolls }] = await Promise.all([
         supabase.rpc('get_all_polls_for_history'),
-        supabase.rpc('get_poll_results', { poll_ids: pollIds }),
+        genuineResultsRpc(pollIds),
         supabase.from('polls').select('id, question_ar, option_a_ar, option_b_ar').in('id', pollIds),
       ]);
       const pollMap = new Map(polls?.map(p => [p.id, p]) || []);

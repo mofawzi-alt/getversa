@@ -84,7 +84,7 @@ export default function HomeV2Preview() {
   const circles = storyCircles({ polls, dropPolls, livePolls, now: integration.now, timeZone: settings.timeZone });
   const circleOf = (id: string) => circles[id as StoryCircleId] ?? [];
   const stories = previewStories.filter(story => story.id === 'friends' || story.id === 'live' || circleOf(story.id).length > 0)
-    .map(story => ({ ...story, image: circleOf(story.id)[0]?.heroImage || story.image }));
+    .map(story => ({ ...story, image: circleOf(story.id)[0]?.heroImage || story.image, imageB: circleOf(story.id)[0]?.imageB || undefined }));
   const createLiveAsk = () => { setStoryId(null); if (user) navigate('/live-ask/new'); else setSheet('join'); };
   const viewerStories: PreviewStory[] = stories.filter(story => story.id !== 'friends').flatMap(story => {
     const base = { label: story.label, group: story.id };
@@ -96,7 +96,7 @@ export default function HomeV2Preview() {
     return circleOf(story.id).map(poll => {
       const voted = Boolean(votes[poll.id]);
       const body = storyBody(story.id as StoryCircleId, poll, voted, integration.now, lang, t);
-      return { ...base, id: `${story.id}:${poll.id}`, image: poll.heroImage || story.image, title: poll.question, body: { en: body, ar: body },
+      return { ...base, id: `${story.id}:${poll.id}`, image: poll.heroImage || story.image, imageB: poll.sourceKind === 'live' ? undefined : poll.imageB || undefined, title: poll.question, body: { en: body, ar: body },
         action: { label: t(voted ? 'Open this question' : 'Answer this question'),
           onSelect: () => { setStoryId(null); if (poll.sourceKind === 'live') navigate(`/live-ask/${poll.id}`); else setImmersive(poll.id); } } };
     });
@@ -280,7 +280,9 @@ export default function HomeV2Preview() {
             <Button key={story.id} type="button" onClick={() => story.id === 'friends' ? navigate('/friends') : setStoryId(viewerStories.find(slide => slide.group === story.id)?.id ?? null)} className="v2-story flex-none text-center">
               <span className={`v2-story-ring relative mx-auto mb-1 block rounded-full p-[3px] ${index > 2 ? 'v2-ring-seen' : 'v2-ring'}`}>
                 <span className="block h-full w-full overflow-hidden rounded-full border-[3px] border-[var(--v2-surface)] bg-[var(--v2-line)]">
-                  <img src={story.image} alt="" className="h-full w-full object-cover" />
+                  {story.imageB && story.imageB !== story.image
+                    ? <span className="flex h-full w-full" dir="ltr"><img src={story.image} alt="" className="h-full w-1/2 object-cover" /><img src={story.imageB} alt="" className="h-full w-1/2 object-cover" /></span>
+                    : <img src={story.image} alt="" className="h-full w-full object-cover" />}
                 </span>
                 {story.id.includes('live') && livePolls.length > 0 && <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full border-2 border-[var(--v2-surface)] bg-[var(--v2-live)] px-1.5 text-[8px] font-extrabold leading-[14px] text-[var(--v2-on-accent)]">{t('LIVE')}</span>}
               </span>

@@ -1,3 +1,6 @@
+import { genuineResultsRpc } from '@/lib/genuineCounts';
+import { resultsReady } from '@/lib/resultGate';
+import LowVotes from '@/components/poll/LowVotes';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -58,7 +61,7 @@ export default function PastPerspectives() {
       if (!polls || polls.length === 0) return [];
 
       const pollIds = polls.map(p => p.id);
-      const { data: results } = await supabase.rpc('get_poll_results', { poll_ids: pollIds });
+      const { data: results } = await genuineResultsRpc(pollIds);
 
       const resultsMap = new Map(
         results?.map((r: any) => [r.poll_id, r]) || []
@@ -171,6 +174,7 @@ export default function PastPerspectives() {
                   </div>
 
                   {/* Result bar */}
+                  {resultsReady(poll.totalVotes) ? <>
                   <div className="flex h-2 rounded-full overflow-hidden bg-muted/40">
                     <div
                       className="bg-option-a/70 rounded-l-full"
@@ -191,6 +195,7 @@ export default function PastPerspectives() {
                       {poll.option_b} ({poll.percentB}%)
                     </span>
                   </div>
+                  </> : <p className="text-xs font-semibold text-muted-foreground"><LowVotes total={poll.totalVotes} /></p>}
                 </div>
               );
             })}

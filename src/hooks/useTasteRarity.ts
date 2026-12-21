@@ -1,3 +1,4 @@
+import { genuineResultsRpc } from '@/lib/genuineCounts';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -26,7 +27,7 @@ export function useTasteRarity() {
       if (!votes || votes.length < 10) return null;
 
       const pollIds = votes.map(v => v.poll_id);
-      const { data: results } = await supabase.rpc('get_poll_results', { poll_ids: pollIds });
+      const { data: results } = await genuineResultsRpc(pollIds);
       if (!results?.length) return null;
 
       const resultsMap = new Map(results.map((r: any) => [r.poll_id, r]));

@@ -76,7 +76,8 @@ const ROUTE_MODEL: Record<string, string> = {
   complex: MODEL_SMART,
 };
 
-const MIN_VOTES_GUARDRAIL = 50; // total votes across matched polls
+// Genuine votes a question (or any group inside it) needs before Ask Versa states a number.
+const MIN_REAL_VOTES = 10;
 
 const FILTER_TOOL = {
   type: "function",
@@ -307,8 +308,10 @@ serve(async (req) => {
       const { data: userData } = await supabase.auth.getUser(token);
       userId = userData?.user?.id ?? null;
       if (userId) {
-        const { data: u } = await supabase.from("users").select("ask_credits").eq("id", userId).maybeSingle();
+        const { data: u } = await supabase.from("users").select("ask_credits, age_range, city").eq("id", userId).maybeSingle();
         userBalance = u?.ask_credits ?? 0;
+        // Own-group lines use the account's saved age and city, never values sent by the app.
+        if (viewer) { viewer.age_range = u?.age_range || undefined; viewer.city = u?.city || undefined; }
       }
     }
 
@@ -841,7 +844,8 @@ Rules:
     }
 
     // ---- 2b. Fallback: legacy category + keyword ilike attempts ----
-    if (polls.length === 0) {
+    {
+      // Always widen with the text search too: many questions carry no entity tags.
       const attempts: Array<[boolean, boolean]> = mode === "decide"
         ? [[true, true], [false, true]]
         : [[true, true], [false, true], [true, false]];
@@ -865,11 +869,22 @@ Rules:
       }
     }
 
-    // ---- Fetch sunset threshold (default 50) ----
-    let sunsetThreshold = 50;
+    // ---- 2c. The question asked word for word (as the suggestion chips send it) always matches itself,
+    // however old it is; the searches above only look at the newest questions.
     {
-      const { data: ss } = await supabase.from("seeding_settings").select("baseline_sunset_threshold").limit(1).maybeSingle();
-      if (ss?.baseline_sunset_threshold) sunsetThreshold = ss.baseline_sunset_threshold;
+      const wording = question.trim().replace(/[?؟]+\s*$/, "").replace(/[,()"]/g, "%").trim();
+      if (wording.length >= 4) {
+        const cols = "id, question, subtitle, option_a, option_b, image_a_url, image_b_url, category, created_at, baseline_votes_a, baseline_votes_b, target_country, target_countries";
+        const [en, ar] = await Promise.all([
+          supabase.from("polls").select(cols).eq("is_active", true).ilike("question", `${wording}%`).limit(5),
+          supabase.from("polls").select(cols).eq("is_active", true).ilike("question_ar", `${wording}%`).limit(5),
+        ]);
+        const worded = prioritizeByCountry([...(en.data || []), ...(ar.data || [])]).map((p: any) => ({ ...p, _exactQuestion: true }));
+        if (worded.length > 0) {
+          const ids = new Set(worded.map((p: any) => p.id));
+          polls = [...worded, ...polls.filter((p: any) => !ids.has(p.id))];
+        }
+      }
     }
 
     // ---- 3. Vote stats (fetched lazily, only for the polls we actually matched) ----
@@ -919,7 +934,7 @@ Rules:
       for (const p of list) {
         const rawStats = statsMap.get(p.id) || { a: 0, b: 0, total: 0, viewerAge: { a: 0, b: 0, total: 0 }, viewerCity: { a: 0, b: 0, total: 0 }, genderM: { a: 0, b: 0, total: 0 }, genderF: { a: 0, b: 0, total: 0 } };
         const realTotal = rawStats.total;
-        const baselineActive = realTotal < sunsetThreshold;
+        const baselineActive = false; // starter votes are never counted in Ask Versa
         const baseA = baselineActive ? (p.baseline_votes_a || 0) : 0;
         const baseB = baselineActive ? (p.baseline_votes_b || 0) : 0;
         const s = {
@@ -1128,6 +1143,7 @@ Examples:
     const passesSubjectGate = (p: any) => !hasSubjectTerms || p._subjectHits >= 1;
 
     let matchedPolls = enrichedPollList.filter((p: any) => {
+      if (p._exactQuestion) return true;
       if (!p._entityMatch) return false;
       // Without entities, require at least one topical hit OR a category match.
       if (topicalTerms.length === 0) {
@@ -1141,6 +1157,9 @@ Examples:
       if (!passesSubjectGate(p)) return false;
       return true;
     });
+
+    // Only a question that passed the full match may be answered; looser matches are shown as "closest questions".
+    const exactMatch = matchedPolls.length > 0;
 
     // Soft relax: if entity gate killed everything, try partial entity matches first,
     // then fall back to topical-only. This prevents "Costa or Cilantro?" from showing
@@ -1179,14 +1198,14 @@ Examples:
     }
 
     // Rank by relevance first (no vote data needed), keep a small window, then load votes.
-    matchedPolls.sort((a: any, b: any) => (b._subjectHits - a._subjectHits) || (b._entityHits - a._entityHits) || (b._topicalHits - a._topicalHits));
+    matchedPolls.sort((a: any, b: any) => (Number(!!b._exactQuestion) - Number(!!a._exactQuestion)) || (b._subjectHits - a._subjectHits) || (b._entityHits - a._entityHits) || (b._topicalHits - a._topicalHits));
     matchedPolls = matchedPolls.slice(0, 24);
     await attachStats(matchedPolls);
 
     if (controversial) {
       matchedPolls = matchedPolls.filter((p: any) => p._stats.total >= 5).sort((a: any, b: any) => (b._entityHits - a._entityHits) || (b._topicalHits - a._topicalHits) || (b._controversyScore - a._controversyScore));
     } else {
-      matchedPolls.sort((a: any, b: any) => (b._subjectHits - a._subjectHits) || (b._entityHits - a._entityHits) || (b._topicalHits - a._topicalHits) || (b._stats.total - a._stats.total));
+      matchedPolls.sort((a: any, b: any) => (Number(!!b._exactQuestion) - Number(!!a._exactQuestion)) || (b._subjectHits - a._subjectHits) || (b._entityHits - a._entityHits) || (b._topicalHits - a._topicalHits) || (b._stats.total - a._stats.total));
     }
 
     matchedPolls = matchedPolls.slice(0, mode === "decide" ? 5 : 12);
@@ -1287,8 +1306,9 @@ Do NOT give your own opinion or advice. Only point users toward real vote data.`
     const totalRealVotes = matchedPolls.reduce((acc: number, p: any) => acc + (p._stats?.realTotal || 0), 0);
     const anyBaselineActive = matchedPolls.some((p: any) => p._stats?.baselineActive);
 
-    // ---- 4. Zero-data guardrail (50 votes) ----
-    if (matchedPolls.length === 0 || totalVotes < MIN_VOTES_GUARDRAIL) {
+    // ---- 4. Guardrail: answer only an exact match with at least 10 genuine votes ----
+    const answerable = exactMatch ? matchedPolls.filter((p: any) => (p._stats?.realTotal || 0) >= MIN_REAL_VOTES) : [];
+    if (answerable.length === 0) {
       // Only suggest TOPICALLY RELEVANT polls (matched by keyword/category).
       // Don't fall back to random recent polls — that creates a confusing UX
       // where someone asks "iPhone vs Samsung" and gets cosmetics suggestions.
@@ -1376,11 +1396,18 @@ Do NOT give your own opinion or advice. Only point users toward real vote data.`
         }
       }
 
-      const summary = matchedPolls.length > 0
-        ? `Here's what's closest to your question — vote on these to sharpen the answer and earn credits.`
+      const closestVotes = exactMatch && matchedPolls[0] ? (matchedPolls[0]._stats?.realTotal || 0) : 0;
+      const summary = exactMatch && matchedPolls.length > 0
+        ? (isArabic
+            ? `${closestVotes} صوّتوا، النتيجة عند ١٠ أصوات. صوّت على الأسئلة دي عشان النتيجة تظهر.`
+            : `Not enough votes yet: ${closestVotes} ${closestVotes === 1 ? "person" : "people"} voted, results at 10 votes. Vote on these to unlock the answer.`)
         : suggestedPolls.length > 0
-          ? `No direct match yet, but here are the closest polls Versa has. Vote on them to help build the answer — and earn credits while you do.`
-          : `Versa doesn't have any polls on this topic yet. Try a different question, or vote on polls in the feed to help build new topics.`;
+          ? (isArabic
+              ? `ڤيرسا لسه معندهاش سؤال عن الموضوع ده بالظبط. دي أقرب أسئلة موجودة.`
+              : `Versa doesn't have a question on this exact topic yet. These are the closest questions.`)
+          : (isArabic
+              ? `ڤيرسا لسه معندهاش سؤال عن الموضوع ده.`
+              : `Versa doesn't have a question on this topic yet.`);
 
       // Log (no charge)
       let queryId: string | null = null;
@@ -1416,6 +1443,21 @@ Do NOT give your own opinion or advice. Only point users toward real vote data.`
       );
     }
 
+    matchedPolls = answerable;
+    const answerVotes = matchedPolls.reduce((acc: number, p: any) => acc + (p._stats?.realTotal || 0), 0);
+
+    // Breakdown lines are written here from stored votes; a group needs 10 genuine votes.
+    const breakdownFor = (p: any): string => {
+      const st = p._stats; const lines: string[] = [];
+      const pct = (g: any) => Math.round((g.a / g.total) * 100);
+      if (st.genderM.total >= MIN_REAL_VOTES && st.genderF.total >= MIN_REAL_VOTES) {
+        lines.push(isArabic ? `الرجالة: ${pct(st.genderM)}% ${p.option_a} · الستات: ${pct(st.genderF)}% ${p.option_a}` : `Men: ${pct(st.genderM)}% ${p.option_a} · Women: ${pct(st.genderF)}% ${p.option_a}`);
+      }
+      if (viewer?.age_range && st.viewerAge.total >= MIN_REAL_VOTES) lines.push(`${viewer.age_range}: ${pct(st.viewerAge)}% ${p.option_a}`);
+      if (viewer?.city && st.viewerCity.total >= MIN_REAL_VOTES) lines.push(`${viewer.city}: ${pct(st.viewerCity)}% ${p.option_a}`);
+      return lines.length ? lines.join(" · ") : (isArabic ? "مفيش أصوات كفاية لسه للتفصيل." : "Not enough votes yet for a breakdown.");
+    };
+
     // ---- 5. PREVIEW stage: return cost + teaser, no charge ----
     if (stage === "preview") {
       // Build a quick teaser from the top poll without LLM call (cheap)
@@ -1427,7 +1469,7 @@ Do NOT give your own opinion or advice. Only point users toward real vote data.`
       const winnerPct = Math.max(pctA, pctB);
       const teaser = mode === "decide"
         ? `${winnerPct}% of ${PEOPLE} lean toward ${winnerLabel}…`
-        : `Across ${matchedPolls.length} related polls and ${totalVotes} votes, here's what the data says…`;
+        : `Across ${matchedPolls.length} related polls and ${answerVotes} votes, here's what the data says…`;
 
       return new Response(
         JSON.stringify({
@@ -1438,9 +1480,9 @@ Do NOT give your own opinion or advice. Only point users toward real vote data.`
           can_afford: userBalance >= cost,
           teaser,
           matched_poll_count: matchedPolls.length,
-          total_votes: totalVotes,
-          real_votes: totalRealVotes,
-          baseline_active: anyBaselineActive,
+          total_votes: answerVotes,
+          real_votes: answerVotes,
+          baseline_active: false,
           mode,
         }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } },
@@ -1517,14 +1559,14 @@ Do NOT give your own opinion or advice. Only point users toward real vote data.`
             
             const similarUserIds = [...new Set((similarUsers || []).map((r: any) => r.user_id))].slice(0, 100);
             
-            if (similarUserIds.length >= 5) {
+            if (similarUserIds.length >= MIN_REAL_VOTES) {
               const { data: similarVotes } = await supabase
                 .from("votes")
                 .select("choice")
                 .eq("poll_id", topPoll.id)
                 .in("user_id", similarUserIds);
               
-              if (similarVotes && similarVotes.length >= 5) {
+              if (similarVotes && similarVotes.length >= MIN_REAL_VOTES) {
                 const sA = similarVotes.filter((v: any) => v.choice === "A" || v.choice === "a").length;
                 const sTotal = similarVotes.length;
                 const topS = topPoll._stats;
@@ -1572,48 +1614,49 @@ CRITICAL RULES:
       const winnerPct = Math.max(pctA, pctB);
 
       let viewerLine: string | null = null;
-      if (viewer?.age_range && s.viewerAge.total >= 3) {
+      if (viewer?.age_range && s.viewerAge.total >= MIN_REAL_VOTES) {
         const vPctA = Math.round((s.viewerAge.a / s.viewerAge.total) * 100);
         const vPct = winnerSide === "A" ? vPctA : 100 - vPctA;
         viewerLine = `${vPct}% of ${viewer.age_range} agree`;
       }
 
-      const pollDataText = matchedPolls.slice(0, 5).map((p: any) => {
-        const ps = p._stats;
-        const pa = ps.total > 0 ? Math.round((ps.a / ps.total) * 100) : 50;
-        const gM = ps.genderM?.total >= 5 ? `Men: ${Math.round((ps.genderM.a / ps.genderM.total) * 100)}% ${p.option_a}` : "";
-        const gF = ps.genderF?.total >= 5 ? `Women: ${Math.round((ps.genderF.a / ps.genderF.total) * 100)}% ${p.option_a}` : "";
-        return `- "${p.question}" → ${p.option_a} ${pa}% vs ${p.option_b} ${100 - pa}% (n=${ps.total}) ${gM} ${gF}`;
-      }).join("\n");
-
-      const insightResp = await callAI(LOVABLE_API_KEY, model, {
-        messages: [
-          { role: "system", content: `You are Versa's public sentiment engine. Your answers are driven by REAL VOTE DATA from real people in ${PLACE} — never AI opinions. Produce a structured JSON response.\n${levelInstructions}` + arabicInstruction },
-          { role: "user", content: `User asked: "${question}"\n\nPoll data:\n${pollDataText}\n\nTop result: ${winnerLabel} wins with ${winnerPct}% (n=${s.total})` },
-        ],
-        response_format: { type: "json_object" },
-      });
-
-      let parts: any = { verdict: "" };
-      if (insightResp.ok) {
-        const rd = await readJsonSafely(insightResp) || {};
-        const content = rd.choices?.[0]?.message?.content || "";
-        try { parts = JSON.parse(content); } catch { /* use defaults */ }
-      }
-
-      // Build insight_parts based on level
-      if (askLevel >= 2) {
-        insight_parts = {
-          verdict: parts.verdict || "",
-          why: parts.highlight_1 || parts.why || "",
-          demographic_split: parts.highlight_2 || "",
-          cultural_context: parts.cultural_context || "",
-          action_line: parts.action_line || "",
-        };
-        // Strip fields not allowed at this level
-        if (askLevel === 2) {
-          insight_parts.demographic_split = "";
+      // The sentence may only restate this one question's overall result. The model never sees
+      // the user's wording or any other question, and its text is checked before use.
+      const loserLabel = winnerSide === "A" ? top.option_b : top.option_a;
+      const plainVerdict = isArabic
+        ? `${winnerPct}% اختاروا ${winnerLabel} و${100 - winnerPct}% اختاروا ${loserLabel} (${s.total} صوت).`
+        : `${winnerPct}% picked ${winnerLabel}, ${100 - winnerPct}% picked ${loserLabel} (${s.total} votes).`;
+      const verdictIsSafe = (text: string): boolean => {
+        if (!text || text.length > 220) return false;
+        const latin = text.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+        const pollWords = `${top.question} ${top.option_a} ${top.option_b}`.toLowerCase();
+        const allowed = new Set([String(winnerPct), String(100 - winnerPct), String(s.total)]);
+        const nums = (latin.match(/\d+(?:[.,]\d+)?/g) || []).filter((n) => !pollWords.includes(n));
+        if (!nums.includes(String(winnerPct)) || nums.some((n) => !allowed.has(n))) return false;
+        const groups = latin.toLowerCase().match(/\b(men|women|male|males|female|females|boys|girls|guys|age|aged|ages|under|over|older|younger|young|old|gen ?z|millennials?|students?|class|income|rich|poor|wealthy|cairo|alexandria|giza|capital|city|cities|residents?|upper|lower|middle|married|single)\b|رجال|الرجالة|ستات|نساء|بنات|شباب|السن|القاهرة|اسكندرية|إسكندرية|طبقة|دخل|المحافظات/g) || [];
+        return groups.every((g) => pollWords.includes(g));
+      };
+      let verdictText = plainVerdict;
+      try {
+        const insightResp = await callAI(LOVABLE_API_KEY, model, {
+          messages: [
+            { role: "system", content: `You restate ONE poll result in a single short sentence (max 20 words). Use ONLY the facts given. Do not add reasons, opinions, culture or advice. Do not mention any other brand, product, place or question. Do not mention any group of people (age, gender, city, income, class or any other). Do not use any number that is not given. Reply with ONLY JSON: {"verdict": "..."}` + arabicInstruction },
+            { role: "user", content: `Question: "${top.question}"\n${winnerLabel}: ${winnerPct}%\n${loserLabel}: ${100 - winnerPct}%\nVotes: ${s.total}` },
+          ],
+          response_format: { type: "json_object" },
+        });
+        if (insightResp.ok) {
+          const rd = await readJsonSafely(insightResp) || {};
+          const candidate = String(JSON.parse(rd.choices?.[0]?.message?.content || "{}")?.verdict || "").trim();
+          if (verdictIsSafe(candidate)) verdictText = candidate;
         }
+      } catch (e) {
+        console.error("verdict phrasing failed, using the plain sentence", e);
+      }
+      const parts: any = { verdict: verdictText };
+
+      if (askLevel >= 2) {
+        insight_parts = { verdict: verdictText, why: "", demographic_split: breakdownFor(top), cultural_context: "", action_line: "" };
       }
 
       // Build confidence line
@@ -1641,58 +1684,19 @@ CRITICAL RULES:
       summary = fullSummary;
     } else {
       // Research mode — same level-based approach
-      const sampleText = matchedPolls.slice(0, 8).map((p: any) => {
-        const s = p._stats;
-        const pctA = s.total > 0 ? Math.round((s.a / s.total) * 100) : 50;
-        const gM = s.genderM?.total >= 5 ? `Men: ${Math.round((s.genderM.a / s.genderM.total) * 100)}% ${p.option_a}` : "";
-        const gF = s.genderF?.total >= 5 ? `Women: ${Math.round((s.genderF.a / s.genderF.total) * 100)}% ${p.option_a}` : "";
-        return `- "${p.question}" → ${p.option_a} ${pctA}% vs ${p.option_b} ${100 - pctA}% (n=${s.total}) ${gM} ${gF}`;
-      }).join("\n");
-
-      const researchLevelInstructions = askLevel <= 1
-        ? `Reply with ONLY a JSON object: {"verdict": "2-3 punchy sentences. Lead with strongest number, then 1 sharp pattern. Max 40 words."}
-Rules: Real numbers only. No fluff.`
-        : `Reply ONLY with valid JSON, no markdown, no backticks.
-{
-  "verdict": "2-3 punchy sentences. Lead with strongest number, then sharpest pattern. Max 40 words.",
-  ${highlightCount >= 1 ? `"highlight_1": "Max 20 words. The most unexpected demographic split with real numbers. 'Wait, really?' energy.",` : ""}
-  ${highlightCount >= 2 ? `"highlight_2": "Max 20 words. Second contrast from a DIFFERENT angle (age vs gender vs city).",` : ""}
-  "cultural_context": "Max 20 words. One emotional link to social reality in ${PLACE}. Concrete.",
-  "action_line": "Max 15 words. The strategic takeaway with a hint of why."
-}
-
-CRITICAL RULES:
-- Verdict 40 words MAX. Highlights 20 words MAX. Action 15 words MAX. Mobile, not a PDF.
-- Surface the most surprising finding first, then explain.
-- NEVER tables, lists, or "In summary"/"Overall" language.
-- Think viral thread with real data — sharp, specific, surprising.`;
-
-      const insightResp = await callAI(LOVABLE_API_KEY, model, {
-        messages: [
-          { role: "system", content: `You are Versa's public sentiment engine. Your insights are backed by REAL VOTE DATA from real people in ${PLACE} — never AI opinions.\n${researchLevelInstructions}` + arabicInstruction },
-          { role: "user", content: `User's research question: "${question}"\n\nMatched polls with results:\n${sampleText}` },
-        ],
-        response_format: { type: "json_object" },
-      });
-
-      let parts: any = { verdict: "" };
-      if (insightResp.ok) {
-        const rd = await readJsonSafely(insightResp) || {};
-        const content = rd.choices?.[0]?.message?.content || "";
-        try { parts = JSON.parse(content); } catch { /* use defaults */ }
-      }
+      // Research answers are written here, one question at a time, from stored votes only.
+      const lead = matchedPolls[0];
+      const ls = lead._stats;
+      const leadA = Math.round((ls.a / ls.total) * 100);
+      const leadWinner = leadA >= 50 ? lead.option_a : lead.option_b;
+      const leadPct = Math.max(leadA, 100 - leadA);
+      const researchVerdict = isArabic
+        ? `${matchedPolls.length} سؤال عليه أصوات كفاية. في "${lead.question}": ${leadPct}% اختاروا ${leadWinner} (${ls.total} صوت).`
+        : `${matchedPolls.length} ${matchedPolls.length === 1 ? "question has" : "questions have"} enough votes. In "${lead.question}", ${leadPct}% picked ${leadWinner} (${ls.total} votes).`;
+      const parts: any = { verdict: researchVerdict };
 
       if (askLevel >= 2) {
-        insight_parts = {
-          verdict: parts.verdict || "",
-          why: parts.highlight_1 || parts.why || "",
-          demographic_split: parts.highlight_2 || "",
-          cultural_context: parts.cultural_context || "",
-          action_line: parts.action_line || "",
-        };
-        if (askLevel === 2) {
-          insight_parts.demographic_split = "";
-        }
+        insight_parts = { verdict: researchVerdict, why: "", demographic_split: breakdownFor(lead), cultural_context: "", action_line: "" };
       }
 
       const confidenceLine = `📊 ${totalRealVotes > 0 ? totalRealVotes.toLocaleString() : totalVotes.toLocaleString()} real votes across ${matchedPolls.length} poll${matchedPolls.length > 1 ? 's' : ''}`;
@@ -1707,17 +1711,17 @@ CRITICAL RULES:
       const pctA = s.total > 0 ? Math.round((s.a / s.total) * 100) : 50;
       const pctB = 100 - pctA;
       let viewer_age_line: string | null = null;
-      if (viewer?.age_range && s.viewerAge.total >= 3) {
+      if (viewer?.age_range && s.viewerAge.total >= MIN_REAL_VOTES) {
         const vA = Math.round((s.viewerAge.a / s.viewerAge.total) * 100);
         viewer_age_line = `${viewer.age_range}: ${p.option_a} ${vA}% / ${p.option_b} ${100 - vA}% (n=${s.viewerAge.total})`;
       }
       let viewer_city_line: string | null = null;
-      if (viewer?.city && s.viewerCity.total >= 3) {
+      if (viewer?.city && s.viewerCity.total >= MIN_REAL_VOTES) {
         const vA = Math.round((s.viewerCity.a / s.viewerCity.total) * 100);
         viewer_city_line = `${viewer.city}: ${p.option_a} ${vA}% / ${p.option_b} ${100 - vA}% (n=${s.viewerCity.total})`;
       }
       let gender_teaser: string | null = null;
-      if (s.genderM.total >= 5 && s.genderF.total >= 5) {
+      if (s.genderM.total >= MIN_REAL_VOTES && s.genderF.total >= MIN_REAL_VOTES) {
         const mA = s.genderM.a / s.genderM.total;
         const fA = s.genderF.a / s.genderF.total;
         const mWinSide = mA >= 0.5 ? "A" : "B";
@@ -1768,9 +1772,9 @@ CRITICAL RULES:
         route: safeRoute,
         credits_charged: cost,
         credits_balance: newBalance,
-        total_votes: totalVotes,
-        real_votes: totalRealVotes,
-        baseline_active: anyBaselineActive,
+        total_votes: answerVotes,
+        real_votes: answerVotes,
+        baseline_active: false,
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );

@@ -461,6 +461,10 @@ const dict: Record<string, string> = {
   "What do people think about remote work?": "الناس رأيها إيه في العمل عن بعد؟",
   "City life vs small town living": "حياة المدينة ولا المدن الصغيرة",
   "Early bird or night owl — which side wins?": "صبّاحي ولا ليلي — مين يكسب؟",
+  "{n} voted": "{n} صوّتوا",
+  "Questions with results": "أسئلة ليها نتيجة",
+  "Breakdown": "التفصيل",
+  "Based on {n} votes": "بناءً على {n} صوت",
 };
 
 export default dict;

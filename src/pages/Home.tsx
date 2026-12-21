@@ -1,3 +1,4 @@
+import { genuineResultsRpc } from '@/lib/genuineCounts';
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import HomeResultsModal from '@/components/home/HomeResultsModal';
 import CategoriesSheet from '@/components/home/CategoriesSheet';
@@ -1460,7 +1461,7 @@ export default function Home() {
           const pollIds = selectedPolls.map(p => p.id);
           if (pollIds.length === 0) return [];
 
-          const { data: results, error: resultsError } = await supabase.rpc('get_poll_results', { poll_ids: pollIds });
+          const { data: results, error: resultsError } = await genuineResultsRpc(pollIds);
           if (resultsError) throw resultsError;
           const resultsMap = new Map(results?.map((r: any) => [r.poll_id, r]) || []);
 
@@ -1571,7 +1572,7 @@ export default function Home() {
         const pollIds = selectedPolls.map(p => p.id);
         if (pollIds.length === 0) return [];
 
-        const { data: results, error: resultsError } = await supabase.rpc('get_poll_results', { poll_ids: pollIds });
+        const { data: results, error: resultsError } = await genuineResultsRpc(pollIds);
         if (resultsError) throw resultsError;
         const resultsMap = new Map(results?.map((r: any) => [r.poll_id, r]) || []);
 

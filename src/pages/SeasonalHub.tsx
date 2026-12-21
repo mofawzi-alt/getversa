@@ -1,3 +1,6 @@
+import { genuineResultsRpc } from '@/lib/genuineCounts';
+import { resultsReady } from '@/lib/resultGate';
+import LowVotes from '@/components/poll/LowVotes';
 import { fetchGenuineCounts, genuineSplit } from '@/lib/genuineCounts';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -100,7 +103,7 @@ export default function SeasonalHub() {
       const pollIds = polls?.map(p => p.id) || [];
       let resultsMap = new Map<string, any>();
       if (pollIds.length > 0) {
-        const { data: results } = await supabase.rpc('get_poll_results', { poll_ids: pollIds });
+        const { data: results } = await genuineResultsRpc(pollIds);
         resultsMap = new Map(results?.map((r: any) => [r.poll_id, r]) || []);
       }
 
@@ -476,22 +479,27 @@ function SectionSwipeView({
                 <div className="flex flex-col items-center gap-3 w-full px-6">
                   <div className="flex items-center gap-6 w-full justify-center">
                     <div className="flex flex-col items-center">
+                      {resultsReady(result.totalVotes) ? <>
                       <span className={`text-3xl font-bold ${result.choice === 'A' ? 'text-option-a' : 'text-white/60'}`}>
                         {result.percentA}%
                       </span>
+                      </> : null}
                       <span className="text-white/40 text-xs mt-1 truncate max-w-[100px]">{poll.option_a}</span>
                       {result.choice === 'A' && <span className="text-option-a text-[10px] font-bold mt-0.5">Your vote</span>}
                     </div>
                     <div className="w-px h-12 bg-amber-500/20" />
                     <div className="flex flex-col items-center">
+                      {resultsReady(result.totalVotes) ? <>
                       <span className={`text-3xl font-bold ${result.choice === 'B' ? 'text-option-b' : 'text-white/60'}`}>
                         {result.percentB}%
                       </span>
+                      </> : null}
                       <span className="text-white/40 text-xs mt-1 truncate max-w-[100px]">{poll.option_b}</span>
                       {result.choice === 'B' && <span className="text-option-b text-[10px] font-bold mt-0.5">Your vote</span>}
                     </div>
                   </div>
 
+                  {resultsReady(result.totalVotes) ? <>
                   <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden flex">
                     <motion.div
                       initial={{ width: '50%' }}
@@ -506,10 +514,13 @@ function SectionSwipeView({
                       className="h-full bg-option-b rounded-r-full"
                     />
                   </div>
+                  </> : null}
 
+                  {resultsReady(result.totalVotes) ? <>
                   <span className="text-white/30 text-xs flex items-center gap-1">
                     <Users className="h-3 w-3" /> {result.totalVotes} votes
                   </span>
+                  </> : <span className="text-white/80 text-xs"><LowVotes total={result.totalVotes} /></span>}
 
                   <button
                     onClick={handleNext}

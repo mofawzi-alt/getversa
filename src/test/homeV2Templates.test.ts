@@ -12,6 +12,10 @@ describe('Home V2 templates', () => {
     ]);
     expect([...m.values()]).toEqual(['split-vs', 'bold-type', 'color-block', 'cinematic']);
   });
+  it('keeps two named options with a photo each side by side, even back to back', () => {
+    const m = assignHomeV2Templates([p('1', 'WE or Vodafone?', 'WE', 'Vodafone'), p('2', 'Cadbury or Mars?', 'Cadbury', 'Mars'), p('3', 'Nike or Adidas?', 'Nike', 'Adidas')]);
+    expect([...m.values()]).toEqual(['split-vs', 'split-vs', 'split-vs']);
+  });
   it('never repeats a layout consecutively', () => {
     const m = assignHomeV2Templates([p('1', 'Should we?'), p('2', 'Should they?'), p('3', 'Should I?')]);
     const v = [...m.values()];

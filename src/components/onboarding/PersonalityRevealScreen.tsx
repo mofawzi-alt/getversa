@@ -1,3 +1,5 @@
+import { resultsReady } from '@/lib/resultGate';
+import { genuineResultsRpc } from '@/lib/genuineCounts';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '@/integrations/supabase/client';
@@ -164,14 +166,14 @@ async function calculateMinorityScore(
   userChoices: Map<string, 'A' | 'B'>,
 ): Promise<number> {
   // Get results for all onboarding polls
-  const { data: results } = await supabase.rpc('get_poll_results', { poll_ids: pollIds });
+  const { data: results } = await genuineResultsRpc(pollIds);
   if (!results || results.length === 0) return 0;
 
   let minorityCount = 0;
   for (const r of results) {
     const userChoice = userChoices.get(r.poll_id);
     if (!userChoice) continue;
-    const userPercent = userChoice === 'A' ? r.percent_a : (100 - r.percent_a);
+    const userPercent = !resultsReady(r.total_votes) ? 50 : userChoice === 'A' ? r.percent_a : (100 - r.percent_a);
     if (userPercent < 50) minorityCount++;
   }
 

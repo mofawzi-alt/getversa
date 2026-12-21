@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAskCredits } from '@/hooks/useAskCredits';
 import { useUserVoteCount } from '@/hooks/useUserVoteCount';
 import { Progress } from '@/components/ui/progress';
@@ -14,12 +14,8 @@ import AskThread, { type AskTurn, type Mode } from '@/components/ask/AskThread';
 import CreditBalance from '@/components/ask/CreditBalance';
 import UnlockModal from '@/components/ask/UnlockModal';
 import { useT } from '@/hooks/useT';
-import { resolveAskCountry, type AskSuggestion } from '@/lib/askCountry';
-
-function translateSuggestions(list: AskSuggestion[], t: (k: string, vars?: Record<string, string | number>) => string) {
-  return list.map((s) => ({ ...s, text: t(s.text), tag: s.tag ? t(s.tag) : s.tag }));
-
-}
+import { resolveAskCountry } from '@/lib/askCountry';
+import { fetchAskSuggestions } from '@/lib/askSuggestions';
 
 function buildHistoryFromTurns(turns: AskTurn[]) {
   const out: Array<{ role: 'user' | 'assistant'; content: string }> = [];
@@ -65,10 +61,14 @@ export default function Ask() {
   const qc = useQueryClient();
   const { data: askCredits = 0 } = useAskCredits();
   const { totalVotes, askLevel, levelLabel } = useUserVoteCount();
-  const { t } = useT();
+  const { t, lang } = useT();
   const askCountry = resolveAskCountry(profile?.country);
-  const DECIDE_SUGGESTIONS = translateSuggestions(askCountry.decideSuggestions, t);
-  const RESEARCH_SUGGESTIONS = translateSuggestions(askCountry.researchSuggestions, t);
+  // Suggestions are real live questions with 10+ genuine votes; none are shown when none qualify.
+  const { data: realSuggestions = [] } = useQuery({
+    queryKey: ['ask-suggestions', askCountry.key, lang],
+    queryFn: () => fetchAskSuggestions(askCountry.key, lang === 'ar'),
+    staleTime: 30 * 60 * 1000,
+  });
 
   const [mode, setMode] = useState<Mode>('decide');
   const [query, setQuery] = useState('');
@@ -323,7 +323,7 @@ export default function Ask() {
     }
   };
 
-  const promptSuggestions = mode === 'decide' ? DECIDE_SUGGESTIONS : RESEARCH_SUGGESTIONS;
+  const promptSuggestions = realSuggestions.map(s => ({ text: s.text, tag: t('{n} voted', { n: s.votes }), icon: 'users' as const }));
   const empty = turns.length === 0;
   const isDecide = mode === 'decide';
 
@@ -420,7 +420,7 @@ export default function Ask() {
                   {t('Instant answers backed by real public votes')}
                 </motion.p>
               </div>
-              <SuggestionChips label={t("🔥 Everyone's asking right now")} suggestions={promptSuggestions} onPick={runPreview} variant="decide" />
+              {promptSuggestions.length > 0 && <SuggestionChips label={t('Questions with results')} suggestions={promptSuggestions} onPick={runPreview} variant="decide" />}
             </motion.div>
           </>
         )}
@@ -460,7 +460,7 @@ export default function Ask() {
                   {t('Deep patterns from real voter data · Demographics · Cultural splits')}
                 </motion.p>
               </div>
-              <SuggestionChips label={t('📊 Trending research questions')} suggestions={promptSuggestions} onPick={runPreview} variant="research" />
+              {promptSuggestions.length > 0 && <SuggestionChips label={t('Questions with results')} suggestions={promptSuggestions} onPick={runPreview} variant="research" />}
             </motion.div>
           </>
         )}

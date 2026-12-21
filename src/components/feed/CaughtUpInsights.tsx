@@ -1,3 +1,6 @@
+import { genuineResultsRpc } from '@/lib/genuineCounts';
+import LowVotes from '@/components/poll/LowVotes';
+import { resultsReady } from '@/lib/resultGate';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -46,7 +49,7 @@ export default function CaughtUpInsights({ onRefresh }: { onRefresh: () => void 
       if (!polls || polls.length === 0) return [];
 
       const pollIds = polls.map(p => p.id);
-      const { data: results } = await supabase.rpc('get_poll_results', { poll_ids: pollIds });
+      const { data: results } = await genuineResultsRpc(pollIds);
 
       const resultsMap = new Map(
         results?.map((r: any) => [r.poll_id, r]) || []
@@ -162,14 +165,14 @@ export default function CaughtUpInsights({ onRefresh }: { onRefresh: () => void 
                       </div>
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
-                    {winnerIsA && insight.totalVotes > 0 && (
+                    {winnerIsA && resultsReady(insight.totalVotes) && (
                       <div className="absolute top-2 left-2 flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-primary/90 text-primary-foreground text-[9px] font-bold">
                         <TrendingUp className="h-2.5 w-2.5" /> Winner
                       </div>
                     )}
                     <div className="absolute bottom-2 left-2 right-1">
                       <p className="text-white text-xs font-bold drop-shadow-lg truncate">{insight.option_a}</p>
-                      <span className="text-base font-bold text-primary drop-shadow-lg">{insight.percentA}%</span>
+                      {resultsReady(insight.totalVotes) && <span className="text-base font-bold text-primary drop-shadow-lg">{insight.percentA}%</span>}
                     </div>
                   </div>
                   <div className="absolute inset-y-0 left-1/2 w-px bg-background/15 z-10" />
@@ -182,14 +185,14 @@ export default function CaughtUpInsights({ onRefresh }: { onRefresh: () => void 
                       </div>
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
-                    {!winnerIsA && insight.totalVotes > 0 && (
+                    {!winnerIsA && resultsReady(insight.totalVotes) && (
                       <div className="absolute top-2 right-2 flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-accent/90 text-accent-foreground text-[9px] font-bold">
                         <TrendingUp className="h-2.5 w-2.5" /> Winner
                       </div>
                     )}
                     <div className="absolute bottom-2 left-1 right-2 text-right">
                       <p className="text-white text-xs font-bold drop-shadow-lg truncate">{insight.option_b}</p>
-                      <span className="text-base font-bold text-accent drop-shadow-lg">{insight.percentB}%</span>
+                      {resultsReady(insight.totalVotes) && <span className="text-base font-bold text-accent drop-shadow-lg">{insight.percentB}%</span>}
                     </div>
                   </div>
                 </div>
@@ -204,7 +207,7 @@ export default function CaughtUpInsights({ onRefresh }: { onRefresh: () => void 
                       </span>
                     )}
                     <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
-                      <Users className="h-2.5 w-2.5" /> {insight.totalVotes}
+                      <Users className="h-2.5 w-2.5" /> {resultsReady(insight.totalVotes) ? insight.totalVotes : <LowVotes total={insight.totalVotes} />}
                     </span>
                   </div>
                 </div>

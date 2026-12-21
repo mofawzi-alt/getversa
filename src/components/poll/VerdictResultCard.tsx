@@ -1,3 +1,5 @@
+import { resultsReady } from '@/lib/resultGate';
+import LowVotes from '@/components/poll/LowVotes';
 import { motion } from 'framer-motion';
 import { ArrowRight, Check, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -89,7 +91,7 @@ export default function VerdictResultCard({
                   )}
                   <div className="absolute bottom-0 left-0 right-0 p-3">
                     <p className="text-white text-[11px] font-semibold leading-tight line-clamp-2 mb-1">{label}</p>
-                    <span className={`text-2xl font-black ${isWinner ? 'text-white' : 'text-white/70'}`}>{pct}%</span>
+                    {resultsReady(totalVotes) && <span className={`text-2xl font-black ${isWinner ? 'text-white' : 'text-white/70'}`}>{pct}%</span>}
                   </div>
                 </div>
               );
@@ -97,11 +99,13 @@ export default function VerdictResultCard({
           </div>
 
           <div className="px-5 py-5 text-center">
+            {resultsReady(totalVotes) ? <>
             <p className="text-xs uppercase tracking-wider text-gray-400 font-semibold mb-1">{t("You're with")}</p>
             <p className="text-4xl font-black text-gray-900 leading-none">
               {userPercent}<span className="text-2xl">%</span>
             </p>
             <p className="text-xs text-gray-500 mt-1">{t('of')} {totalVotes.toLocaleString()} {t('voters')}</p>
+            </> : <p className="text-sm font-semibold text-gray-700"><LowVotes total={totalVotes} /></p>}
           </div>
 
           <div className="px-5 pb-5 flex flex-col gap-2">

@@ -1,3 +1,4 @@
+import { resultsReady } from '@/lib/resultGate';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -79,7 +80,7 @@ export default function DailyPulseStrip() {
       if (!results?.length) return null;
       for (const poll of closedPolls) {
         const r = results.find((res: any) => res.poll_id === poll.id);
-        if (r && r.total_votes > 0) {
+        if (r && resultsReady(r.total_votes)) {
           const winnerIsA = r.votes_a >= r.votes_b;
           const winner = winnerIsA ? poll.option_a : poll.option_b;
           const loser = winnerIsA ? poll.option_b : poll.option_a;
@@ -110,7 +111,7 @@ export default function DailyPulseStrip() {
       let closest: { text: string; margin: number } | null = null;
       for (const poll of activePolls) {
         const r = results.find((res: any) => res.poll_id === poll.id);
-        if (r && r.total_votes >= 5) {
+        if (r && resultsReady(r.total_votes)) {
           const pctA = Math.round((r.votes_a / r.total_votes) * 100);
           const pctB = 100 - pctA;
           const margin = Math.abs(pctA - pctB);

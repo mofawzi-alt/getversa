@@ -1,3 +1,5 @@
+import { resultsReady } from '@/lib/resultGate';
+import { genuineResultsRpc } from '@/lib/genuineCounts';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Brain, Check, X, Sparkles } from 'lucide-react';
@@ -98,13 +100,13 @@ export default function PlayPredict() {
     const decisionMs = Date.now() - startTime;
 
     // Get current actual results for this poll
-    const { data: results } = await supabase.rpc('get_poll_results', { poll_ids: [poll.id] });
+    const { data: results } = await genuineResultsRpc([poll.id]);
     const r = results?.[0];
     const pctA = r?.percent_a ?? 0;
     const pctB = r?.percent_b ?? 0;
     const totalVotes = Number(r?.total_votes ?? 0);
     const actualMajority: 'A' | 'B' | null =
-      totalVotes >= 3 ? (pctA >= pctB ? 'A' : 'B') : null;
+      resultsReady(totalVotes) ? (pctA >= pctB ? 'A' : 'B') : null;
     const correct = actualMajority !== null && choice === actualMajority;
 
     // Record prediction
@@ -284,7 +286,7 @@ export default function PlayPredict() {
             const src = getPollDisplayImageSrc({ imageUrl: img, option: label, question: poll.question, side: opt });
             const isPicked = showingReveal && lastResult?.predicted === opt;
             const isMajority = showingReveal && lastResult?.actualMajority === opt;
-            const pct = showingReveal
+            const pct = showingReveal && lastResult?.actualMajority
               ? opt === 'A'
                 ? lastResult!.actualPctA
                 : lastResult!.actualPctB

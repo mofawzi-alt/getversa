@@ -1,3 +1,4 @@
+import { resultsReady } from '@/lib/resultGate';
 import { motion } from 'framer-motion';
 import { Pin, X, Users, Radio } from 'lucide-react';
 import { usePinnedPoll } from '@/hooks/usePinnedPoll';
@@ -69,6 +70,7 @@ export default function PinnedPollBanner() {
           {poll.question}
         </p>
 
+        {resultsReady(poll.totalVotes) ? <>
         {/* Percentage bars */}
         <div className="space-y-1.5 mb-2">
           <div className="flex items-center gap-2">
@@ -96,6 +98,7 @@ export default function PinnedPollBanner() {
             <span className="text-[10px] font-medium text-muted-foreground truncate max-w-[80px]">{poll.option_b}</span>
           </div>
         </div>
+        </> : null}
 
         {/* Stats row */}
         <div className="flex items-center gap-3 flex-wrap">

@@ -18,8 +18,10 @@ describe('Home V2 integrated preview rules', () => {
   });
   it('shows percentages from the first genuine vote, labelled early below ten', () => {
     expect(canShowPercentages(0, 'recorded')).toBe(false);
-    expect(canShowPercentages(1, 'recorded')).toBe(true);
-    expect(isEarlyResult(1, 'recorded')).toBe(true);
+    expect(canShowPercentages(1, 'recorded')).toBe(false);
+    expect(canShowPercentages(9, 'recorded')).toBe(false);
+    expect(canShowPercentages(10, 'recorded')).toBe(true);
+    expect(isEarlyResult(0, 'recorded')).toBe(true);
     expect(isEarlyResult(9, 'recorded')).toBe(true);
     expect(isEarlyResult(10, 'recorded')).toBe(false);
   });

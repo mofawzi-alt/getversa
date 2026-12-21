@@ -1,3 +1,4 @@
+import { genuineResultsRpc } from '@/lib/genuineCounts';
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import ShareToStoryButton from '@/components/stories/ShareToStoryButton';
 import { createPortal } from 'react-dom';
@@ -62,7 +63,7 @@ async function detectPattern(userId: string, currentPollId: string, currentChoic
 
     // Check: disagreed with majority streak
     const pollIds = recentVotes.slice(0, 10).map(v => v.poll_id);
-    const { data: results } = await supabase.rpc('get_poll_results', { poll_ids: pollIds });
+    const { data: results } = await genuineResultsRpc(pollIds);
     if (results && results.length > 0) {
       const resultMap = new Map(results.map(r => [r.poll_id, r]));
       let minorityStreak = 0;

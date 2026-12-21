@@ -1,3 +1,4 @@
+import { resultsReady } from '@/lib/resultGate';
 import { useState, useRef, useCallback, useMemo, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -220,7 +221,9 @@ export default function Browse() {
           egyptPct: winnerPct,
           demoTags: computeDemoTags(demoMap.get(p.id) || [], winnerPct, winner),
         };
-      });
+      })
+        // Browse is a results feed: a question appears only once it has ten genuine votes.
+        .filter((p: any) => resultsReady(p.totalVotes));
 
       if (liveFilter) {
         const nowDate = new Date();
