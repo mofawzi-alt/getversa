@@ -23,6 +23,13 @@ describe('question image standard', () => {
     expect(text).toMatch(/any alcohol/);
   });
 
+  it('carries the owner rule: Egyptian people, everyday middle-class settings, no readable text', () => {
+    expect(text).toContain('must clearly look Egyptian or Arab');
+    expect(text).toContain('Middle-class and ordinary, never luxury');
+    expect(text).toContain('a real mix of ages and of both genders');
+    expect(text).toContain('nothing written on clothes');
+  });
+
   it('never asks for a celebrity likeness, name text or poster', () => {
     const note = realPersonNote('Some Actor');
     expect(note).toContain('Do not create a likeness or lookalike');
