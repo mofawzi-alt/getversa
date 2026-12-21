@@ -154,6 +154,7 @@
 - [x] Notification texts, admin tools, exports and Decision Intelligence totals use real votes only (live).
 - [x] 375 category corrections applied; "Quality" and "Deal breaker or not really?" left as they were.
 - [x] Home feed: Drop, then 5–9 vote questions closest to 10, then newest; older than 60 days with under 5 votes left out of the main feed (still in link, search, category).
-- [ ] Brand photos: list of 193 photos (138 questions) sent in Files; regenerate only after the owner approves the list.
+- [x] Brand photos: 52 fake-screen photos regenerated and live (41 questions).
+- [ ] Waiting on owner: the remaining 139 logo/packaging photos, left for later on the owner's word.
 - [ ] Waiting on owner: iPhone test, then approval for publish and Capgo upload.
-- [ ] Waiting on owner: whether to set the 376,984 stored starter votes to zero.
+- [x] Starter votes stay stored and excluded (owner decision); CSV backup saved in Files.
