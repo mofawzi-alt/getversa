@@ -1,8 +1,9 @@
-import { useState, type PointerEvent } from 'react';
+import { useRef, useState, type PointerEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { canShowPercentages, demoBreakdownVisible, isEarlyResult, previewSwipeChoice } from './previewState';
 import { useGenderSplitTeaser } from '@/hooks/useGenderSplitTeaser';
 import { playSwipeSound } from '@/lib/sounds';
+import { hapticVote } from '@/lib/haptics';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -217,26 +218,60 @@ export default function PreviewCard(props: PreviewCardProps) {
   const isImageLayout = poll.format === 'cinematic';
   const isSplit = poll.format === 'split';
   const isLive = poll.format === 'live';
+  const gesture = useRef<{ id: number; x: number; y: number } | null>(null);
+  const suppressClick = useRef(false);
+  const voteChoice = (side: Choice) => {
+    if (revealed || props.pending) return;
+    void hapticVote();
+    onVote(poll.id, side);
+  };
 
   const options = (cinematic = false) => (
     <div className="grid grid-cols-2 gap-2">
-      <ImageOption poll={poll} side="A" lang={lang} choice={choice} revealed={revealed} cinematic={cinematic} onVote={() => onVote(poll.id, 'A')} />
-      <ImageOption poll={poll} side="B" lang={lang} choice={choice} revealed={revealed} cinematic={cinematic} onVote={() => onVote(poll.id, 'B')} />
+      <ImageOption poll={poll} side="A" lang={lang} choice={choice} revealed={revealed} cinematic={cinematic} onVote={() => voteChoice('A')} />
+      <ImageOption poll={poll} side="B" lang={lang} choice={choice} revealed={revealed} cinematic={cinematic} onVote={() => voteChoice('B')} />
     </div>
   );
 
   const textOptions = (
     <div className="mt-2 grid grid-cols-2 gap-2">
-      <TextOption poll={poll} side="A" lang={lang} choice={choice} revealed={revealed} onVote={() => onVote(poll.id, 'A')} />
-      <TextOption poll={poll} side="B" lang={lang} choice={choice} revealed={revealed} onVote={() => onVote(poll.id, 'B')} />
+      <TextOption poll={poll} side="A" lang={lang} choice={choice} revealed={revealed} onVote={() => voteChoice('A')} />
+      <TextOption poll={poll} side="B" lang={lang} choice={choice} revealed={revealed} onVote={() => voteChoice('B')} />
     </div>
   );
 
   // Swipe-to-vote on every poll template (left = A, right = B), alongside tap.
   const swipe = isLive ? {} : {
-    onPointerDown: (event: PointerEvent<HTMLElement>) => { if (!revealed && !props.pending) { event.currentTarget.dataset.swipeX = String(event.clientX); event.currentTarget.dataset.swipeY = String(event.clientY); } },
-    onPointerUp: (event: PointerEvent<HTMLElement>) => { const el = event.currentTarget; const x = el.dataset.swipeX; const y = el.dataset.swipeY; delete el.dataset.swipeX; delete el.dataset.swipeY; if (revealed || props.pending || x === undefined || y === undefined) return; const side = previewSwipeChoice(event.clientX - Number(x), event.clientY - Number(y)); if (side) { playSwipeSound(); onVote(poll.id, side); } },
-    onPointerCancel: (event: PointerEvent<HTMLElement>) => { delete event.currentTarget.dataset.swipeX; delete event.currentTarget.dataset.swipeY; },
+    onPointerDown: (event: PointerEvent<HTMLElement>) => {
+      suppressClick.current = false;
+      if (!revealed && !props.pending && event.isPrimary && event.button === 0) {
+        gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      }
+    },
+    onPointerMove: (event: PointerEvent<HTMLElement>) => {
+      const start = gesture.current;
+      if (!start || start.id !== event.pointerId) return;
+      const dx = event.clientX - start.x; const dy = event.clientY - start.y;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) > 10) suppressClick.current = true;
+      // Capture only horizontal drags: taps still reach the option and vertical scrolling stays native.
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.5 && !event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }
+    },
+    onPointerUp: (event: PointerEvent<HTMLElement>) => {
+      const start = gesture.current;
+      if (!start || start.id !== event.pointerId) return;
+      gesture.current = null;
+      const dx = event.clientX - start.x; const dy = event.clientY - start.y;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) > 10) suppressClick.current = true;
+      const side = previewSwipeChoice(dx, dy);
+      if (side && !revealed && !props.pending) { playSwipeSound(); voteChoice(side); }
+    },
+    onPointerCancel: () => { gesture.current = null; suppressClick.current = true; },
+    onClickCapture: (event: React.MouseEvent<HTMLElement>) => {
+      if (suppressClick.current) { event.preventDefault(); event.stopPropagation(); }
+    },
+    onDragStart: (event: React.DragEvent<HTMLElement>) => event.preventDefault(),
   };
 
   return (
@@ -264,8 +299,8 @@ export default function PreviewCard(props: PreviewCardProps) {
         <div className={`v2-split-layout ${immersive ? 'flex flex-1 flex-col' : ''}`}>
           <div className={`relative grid grid-cols-2 gap-px overflow-hidden bg-[var(--v2-surface)] touch-pan-y ${immersive ? 'min-h-0 flex-1' : 'v2-split-stage'}`}
             >
-            <SplitHalf poll={poll} side="A" lang={lang} choice={choice} revealed={revealed} onVote={() => onVote(poll.id, 'A')} />
-            <SplitHalf poll={poll} side="B" lang={lang} choice={choice} revealed={revealed} onVote={() => onVote(poll.id, 'B')} />
+            <SplitHalf poll={poll} side="A" lang={lang} choice={choice} revealed={revealed} onVote={() => voteChoice('A')} />
+            <SplitHalf poll={poll} side="B" lang={lang} choice={choice} revealed={revealed} onVote={() => voteChoice('B')} />
             {/* Question sits on the imagery; taps and swipes pass through to the two sides. */}
             <div className="v2-split-head pointer-events-none absolute inset-x-0 top-0 z-20 px-3 pb-12 pt-3 text-[var(--v2-on-accent)]">
               <div className="pointer-events-auto"><TopRow poll={poll} lang={lang} t={t} onImmersive={onImmersive} hideExpand={immersive} /></div>
