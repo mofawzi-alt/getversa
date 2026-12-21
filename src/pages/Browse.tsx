@@ -122,7 +122,7 @@ function useShareImage() {
   return { share };
 }
 
-// FireReactionButton and BrowseCard moved to @/components/browse/BrowseCard
+// BrowseCard moved to @/components/browse/BrowseCard
 
 export default function Browse() {
   const { t } = useT();

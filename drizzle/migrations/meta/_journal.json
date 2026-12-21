@@ -92,6 +92,13 @@
       "when": 1797637741681,
       "tag": "0012_gender_teaser_genuine_aggregate",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797848902514,
+      "tag": "0013_poll_likes",
+      "breakpoints": true
     }
   ]
 }

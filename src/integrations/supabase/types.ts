@@ -4125,6 +4125,14 @@ export type Database = {
           total_predictions: number
         }[]
       }
+      get_poll_likes: {
+        Args: { p_poll_ids: string[] }
+        Returns: {
+          like_count: number
+          liked: boolean
+          poll_id: string
+        }[]
+      }
       get_poll_reaction_count: {
         Args: { _poll_id: string; _reaction?: string }
         Returns: number
@@ -4298,6 +4306,13 @@ export type Database = {
           id: string
           points: number
           username: string
+        }[]
+      }
+      set_poll_like: {
+        Args: { p_liked: boolean; p_poll_id: string }
+        Returns: {
+          like_count: number
+          liked: boolean
         }[]
       }
       spend_ask_credits: {

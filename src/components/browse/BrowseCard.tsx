@@ -1,7 +1,6 @@
-import { Share2, Check, X, Send, Trophy, Sparkles, Flame, MapPin, Zap, Users, type LucideIcon } from 'lucide-react';
-import { toast } from 'sonner';
+import { Share2, Check, X, Send, Trophy, Sparkles, MapPin, Zap, Users, type LucideIcon } from 'lucide-react';
 import PollOptionImage from '@/components/poll/PollOptionImage';
-import { usePollReactions } from '@/hooks/usePollReactions';
+import LikeButton from '@/components/poll/LikeButton';
 import { getCategoryColorClass, mapToVersaCategory } from '@/lib/categoryMeta';
 import ShareToStoryButton from '@/components/stories/ShareToStoryButton';
 import { getNativeSafeImageSrc } from '@/lib/pollImages';
@@ -93,35 +92,6 @@ export function computeDemoTags(votes: any[], nationalWinnerPct: number, winner:
   }
 
   return tags.slice(0, 3);
-}
-
-export function FireReactionButton({ pollId }: { pollId: string }) {
-  const { count, reacted, toggle, canReact } = usePollReactions(pollId);
-  return (
-    <button
-      onClick={(e) => {
-        e.stopPropagation();
-        if (!canReact) {
-          toast.info('Sign in to react 🔥');
-          return;
-        }
-        toggle();
-      }}
-      className={`min-w-9 h-9 px-1.5 rounded-full backdrop-blur-sm border flex items-center justify-center gap-1 transition-all ${
-        reacted
-          ? 'bg-orange-500/20 border-orange-500/40 text-orange-500 scale-110'
-          : 'bg-background/80 border-border/50 text-foreground hover:bg-orange-500/10'
-      }`}
-      aria-label={reacted ? 'Remove fire reaction' : 'Add fire reaction'}
-    >
-      <Flame className={`h-3.5 w-3.5 ${reacted ? 'fill-current' : ''}`} />
-      {count > 0 && (
-        <span className="text-[10px] font-bold tabular-nums">
-          {count > 999 ? `${(count / 1000).toFixed(1)}k` : count}
-        </span>
-      )}
-    </button>
-  );
 }
 
 export interface BrowseCardProps {
@@ -478,7 +448,7 @@ export default function BrowseCard({
                 <Send className="h-3 w-3" />
               </button>
             )}
-            <FireReactionButton pollId={poll.id} />
+            <LikeButton pollId={poll.id} variant="browse" />
           </div>
         </div>
 

@@ -41,3 +41,4 @@
 - Gender teasers and the pinned-question gender line read only `fetchGenderTeaser` (`get_gender_teaser`): the server releases two rounded percentages to signed-in voters when both genders have ≥10 genuine votes, and the UI hides the teaser on anything else, so the privacy minimum is never a client-side check.
 
 - AI question-image wording lives in `supabase/functions/_shared/image-standards.ts` (`editorialImageStandard`) and every image path passes the question plus both options to it; per-function prompts add only market, cast, scene brief and dimensions, so the owner-approved pair rules cannot drift between paths.
+- Question likes are read and written only through `src/lib/pollLikes.ts` (`get_poll_likes` batched per screen, `set_poll_like` idempotent on/off) and shown with `LikeButton`; they are `poll_reactions` rows of kind `like`, never votes, so counts stay correct under repeated taps and never open a per-card live connection.

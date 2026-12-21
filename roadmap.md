@@ -1,5 +1,10 @@
 # Consumer Experience 2.0 Preview
 
+## Question Likes — built 21 Dec 2026, awaiting owner review
+- [x] Backend live (read likes in batches, idempotent like on/off, tighter save rule that still accepts the published app's flame); 14 isolated database checks.
+- [x] Heart beside Share on the Home card (all four layouts, English and Arabic), Browse heart replaces the flame, Likes figure and CSV column in admin question analytics.
+- [ ] Owner review, then an approved publish and Capgo update. After that release, the flame can be retired from the save rule (needs owner approval).
+
 ## Ramadan 2027 — development stopped 18 Dec 2026 (owner: priority is validating the Ramadan collection, Calendar, scheduled publishing, importing and reporting)
 - [x] Native iOS freeze recorded: no native app, Capgo, Facebook SDK or push infrastructure changes; Universal Links native part, TikTok SDK, new native tracking and any App Store build deferred until the owner reopens them.
 - [x] Web sharing previews and genuine shared results complete; nothing published, no Capgo upload.

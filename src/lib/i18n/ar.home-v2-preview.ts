@@ -165,6 +165,9 @@ const arHomeV2Preview: Record<string, string> = {
   'Back to Home': 'ارجع للرئيسية',
   'This collection is not open right now.': 'المجموعة دي مش متاحة دلوقتي.',
   'New questions are on the way. Check back soon.': 'أسئلة جديدة جاية قريب. ارجع تاني.',
+  'Like': 'إعجاب',
+  'Unlike': 'إلغاء الإعجاب',
+  'Could not save your like. Try again.': 'ماقدرناش نحفظ إعجابك. جرّب تاني.',
 };
 
 export default arHomeV2Preview;

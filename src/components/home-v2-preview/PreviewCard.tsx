@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import ShareButton from '@/components/poll/ShareButton';
 import Button from './PreviewButton';
 import PreviewShare from './PreviewShare';
+import LikeButton from '@/components/poll/LikeButton';
 import { motion } from 'framer-motion';
 import { BarChart3, Bookmark, Check, ChevronRight, Eye, HandHeart, Maximize2, Radio, Share2, Sparkles, Users } from 'lucide-react';
 import { AGE_BANDS, AGE_SHARES, type LocalizedText, type PreviewLanguage, type PreviewPoll } from './previewData';
@@ -398,6 +399,7 @@ export default function PreviewCard(props: PreviewCardProps) {
           <span className="flex-1" />
           {revealed && poll.format !== 'insight' && <Button type="button" onClick={() => setShowBreakdown(value => !value)} className="flex min-h-11 items-center gap-1 text-[10px] font-bold text-[var(--v2-accent)]"><BarChart3 className="h-3.5 w-3.5" />{showBreakdown ? t('Hide breakdown') : t('Explore the breakdown')}</Button>}
           {!choice && revealed && <span>{t('Result revealed without voting')}</span>}
+          {!isLive && <LikeButton pollId={poll.id} t={t} lang={lang} />}
           {!isLive && <Button type="button" onClick={() => setShowShare(value => !value)} aria-expanded={showShare} aria-label={t('Share')} title={t('Share')} className={`v2-share-toggle grid h-9 w-9 flex-none place-items-center rounded-full ${showShare ? 'bg-[var(--v2-accent-soft)] text-[var(--v2-accent)]' : 'text-[var(--v2-ink)]'}`}><Share2 className="h-[19px] w-[19px]" /></Button>}
         </div>
         {(!revealed || (isDrop && onNext)) && <div className="flex min-h-9 items-center gap-1">

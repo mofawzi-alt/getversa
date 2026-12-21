@@ -5,6 +5,7 @@ import { Loader2, BarChart3, Users, Globe, Calendar, TrendingUp, Eye, Clock, Ima
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
+import { fetchPollLikes } from '@/lib/pollLikes';
 import { 
   Select, 
   SelectContent, 
@@ -85,6 +86,13 @@ export default function PollAnalytics({ initialPollId }: PollAnalyticsProps) {
   });
 
   // Fetch raw votes with demographic fields directly from votes table
+  // Genuine likes for the selected question (count only; independent of votes and filters)
+  const { data: likeCount = 0 } = useQuery({
+    queryKey: ['poll-analytics-likes', selectedPollId],
+    enabled: !!selectedPollId,
+    queryFn: async () => (await fetchPollLikes([selectedPollId as string])).get(selectedPollId as string)?.count ?? 0,
+  });
+
   const { data: analytics, isLoading: analyticsLoading } = useQuery({
     queryKey: ['poll-analytics', selectedPollId],
     queryFn: async (): Promise<PollAnalyticsData | null> => {
@@ -302,7 +310,8 @@ export default function PollAnalytics({ initialPollId }: PollAnalyticsProps) {
       }
       csvContent += `Total Votes,${computed.totalVotes}\n`;
       csvContent += `Votes for A,${computed.overallA} (${computed.totalVotes > 0 ? Math.round((computed.overallA / computed.totalVotes) * 100) : 0}%)\n`;
-      csvContent += `Votes for B,${computed.overallB} (${computed.totalVotes > 0 ? Math.round((computed.overallB / computed.totalVotes) * 100) : 0}%)\n\n`;
+      csvContent += `Votes for B,${computed.overallB} (${computed.totalVotes > 0 ? Math.round((computed.overallB / computed.totalVotes) * 100) : 0}%)\n`;
+      csvContent += `Likes,${likeCount}\n\n`;
 
       csvContent += "Demographics by Gender\nGender,Option A,Option B,Total\n";
       computed.byGender.forEach(g => csvContent += `"${g.label}",${g.optionA},${g.optionB},${g.total}\n`);
@@ -348,11 +357,12 @@ export default function PollAnalytics({ initialPollId }: PollAnalyticsProps) {
         .select('poll_id, choice, created_at, voter_gender, voter_age_range, voter_country, voter_city')
         .in('poll_id', pollIds);
       const { data: results } = await supabase.rpc('get_poll_results', { poll_ids: pollIds });
+      const likes = await fetchPollLikes(pollIds);
 
-      let csvContent = "Poll ID,Question,Option A,Option B,Category,Total Votes,Votes A,Votes B,Percent A,Percent B,Created At\n";
+      let csvContent = "Poll ID,Question,Option A,Option B,Category,Total Votes,Votes A,Votes B,Percent A,Percent B,Created At,Likes\n";
       allPolls.forEach(poll => {
         const result = results?.find(r => r.poll_id === poll.id);
-        csvContent += `"${poll.id}","${poll.question}","${poll.option_a}","${poll.option_b}","${poll.category || ''}","${result?.total_votes || 0}","${result?.votes_a || 0}","${result?.votes_b || 0}","${result?.percent_a || 0}%","${result?.percent_b || 0}%","${poll.created_at}"\n`;
+        csvContent += `"${poll.id}","${poll.question}","${poll.option_a}","${poll.option_b}","${poll.category || ''}","${result?.total_votes || 0}","${result?.votes_a || 0}","${result?.votes_b || 0}","${result?.percent_a || 0}%","${result?.percent_b || 0}%","${poll.created_at}","${likes.get(poll.id)?.count ?? 0}"\n`;
       });
 
       csvContent += "\n\nIndividual Votes\nPoll ID,Choice,Gender,Age Range,Country,City,Voted At\n";
@@ -638,7 +648,7 @@ export default function PollAnalytics({ initialPollId }: PollAnalyticsProps) {
                 )}
 
                 {/* Stats Row */}
-                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-border/50">
+                <div className="grid grid-cols-4 gap-2 pt-2 border-t border-border/50">
                   <div className="text-center">
                     <div className="text-2xl font-bold text-primary">{computed.totalVotes}</div>
                     <div className="text-xs text-muted-foreground">Total Votes</div>
@@ -654,6 +664,10 @@ export default function PollAnalytics({ initialPollId }: PollAnalyticsProps) {
                       {computed.byCountry.length}
                     </div>
                     <div className="text-xs text-muted-foreground">Countries</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold text-primary" data-testid="analytics-likes">{likeCount}</div>
+                    <div className="text-xs text-muted-foreground">Likes</div>
                   </div>
                 </div>
               </div>
