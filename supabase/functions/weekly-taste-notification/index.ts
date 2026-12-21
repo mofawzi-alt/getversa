@@ -1,6 +1,7 @@
 import { authorizePublishRequest } from "../_shared/publish-auth.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
+import { genuineResults } from "../_shared/genuine-results.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -68,9 +69,7 @@ Deno.serve(async (req) => {
 
       // Get poll results for majority/minority calculation
       const pollIds = weekVotes.map((v: any) => v.poll_id);
-      const { data: results } = await supabase.rpc("get_poll_results", {
-        poll_ids: pollIds,
-      });
+      const { data: results } = await genuineResults(supabase, pollIds);
 
       let majorityCount = 0;
       let minorityCount = 0;
@@ -80,7 +79,7 @@ Deno.serve(async (req) => {
 
       for (const vote of weekVotes) {
         const r = resultsMap.get(vote.poll_id) as any;
-        if (!r || r.total_votes < 3) continue;
+        if (!r || r.total_votes < 10) continue; // majority/minority only from 10 real votes
         const userPct =
           vote.choice === "A" ? r.percent_a : r.percent_b;
         if (userPct > 50) majorityCount++;

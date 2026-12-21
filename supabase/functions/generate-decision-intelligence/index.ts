@@ -115,7 +115,7 @@ serve(async (req) => {
       const votesB = pollVotes.filter((v: any) => v.choice === 'B').length;
       const baselineA = poll.baseline_votes_a || 0;
       const baselineB = poll.baseline_votes_b || 0;
-      const totalVotes = votesA + votesB + baselineA + baselineB;
+      const totalVotes = votesA + votesB; // real recorded votes only; starter votes are never added
       const realVotesA = votesA;
       const realVotesB = votesB;
       const totalRealVotes = realVotesA + realVotesB;

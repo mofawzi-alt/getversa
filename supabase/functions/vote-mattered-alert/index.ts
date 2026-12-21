@@ -1,6 +1,7 @@
 import { authorizePublishRequest } from "../_shared/publish-auth.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { genuineResults } from "../_shared/genuine-results.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -38,7 +39,7 @@ serve(async (req: Request): Promise<Response> => {
     }
 
     const uniquePollIds = [...new Set(recentVotedPolls.map(v => v.poll_id))];
-    const { data: currentResults } = await supabase.rpc("get_poll_results", { poll_ids: uniquePollIds });
+    const { data: currentResults } = await genuineResults(supabase, uniquePollIds);
     if (!currentResults) {
       return new Response(
         JSON.stringify({ success: true, alerts: 0 }),

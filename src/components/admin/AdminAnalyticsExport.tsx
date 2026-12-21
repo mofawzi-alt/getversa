@@ -6,6 +6,7 @@ import { Download, FileText, FileSpreadsheet, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { genuineResultsRpc } from '@/lib/genuineCounts';
 
 export default function AdminAnalyticsExport() {
   const [exporting, setExporting] = useState<string | null>(null);
@@ -25,7 +26,7 @@ export default function AdminAnalyticsExport() {
       }
 
       const pollIds = polls.map(p => p.id);
-      const { data: results } = await supabase.rpc('get_poll_results', { poll_ids: pollIds });
+      const { data: results } = await genuineResultsRpc(pollIds);
 
       let csv = "Poll ID,Question,Option A,Option B,Category,Target Gender,Target Age,Target Country,Total Votes,Votes A,Votes B,Percent A,Percent B,Is Active,Is Daily,Created At,Ends At\n";
       

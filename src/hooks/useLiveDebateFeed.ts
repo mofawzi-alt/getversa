@@ -1,4 +1,5 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { orderMainFeed, type FeedCandidate } from '@/lib/feedPriority';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchGenuineCounts, genuineSplit, type GenuineCount } from '@/lib/genuineCounts';
 type PollCard = any;
@@ -17,6 +18,8 @@ const isVideoUrl = (url?: string | null) =>
  * so the feed never repeats — it just loads the next 40 polls.
  */
 export function useLiveDebateFeed(enabled: boolean = true, includeFreshPolls: boolean = false, category?: string, collectionId?: string) {
+  const qc = useQueryClient();
+  const mainFeed = includeFreshPolls && !category && !collectionId;
   return useInfiniteQuery({
     queryKey: collectionId ? ['live-debate-feed-infinite', 'home-v2-collection', collectionId] : category ? ['live-debate-feed-infinite', 'home-v2-category', category] : includeFreshPolls ? ['live-debate-feed-infinite', 'home-v2'] : ['live-debate-feed-infinite'],
     initialPageParam: 0,
@@ -30,7 +33,23 @@ export function useLiveDebateFeed(enabled: boolean = true, includeFreshPolls: bo
       const from = (pageParam as number) * PAGE_SIZE;
       const to = from + PAGE_SIZE - 1;
 
-      let weightedRequest = supabase
+      // Main Home feed: the owner-approved order (questions nearest a result first, then
+      // newest; old low-vote questions left out). If that list cannot be read, the feed
+      // falls back to the weighted order below rather than going empty.
+      const order: string[] | null = mainFeed
+        ? await qc.fetchQuery({ queryKey: ['home-feed-order'], staleTime: 25_000, queryFn: async () => {
+            const { data, error } = await (supabase.rpc as any)('get_home_feed_candidates');
+            if (error) throw error;
+            return orderMainFeed((data || []) as FeedCandidate[]);
+          } }).catch(() => null)
+        : null;
+      const pageIds = order ? order.slice(from, to + 1) : null;
+
+      let weightedRequest: any = pageIds
+        ? (pageIds.length
+          ? supabase.from('polls').select(POLL_SELECT).eq('is_active', true).in('id', pageIds)
+          : Promise.resolve({ data: [], error: null }))
+        : supabase
         .from('polls')
         .select(POLL_SELECT)
         .eq('is_active', true)
@@ -70,6 +89,8 @@ export function useLiveDebateFeed(enabled: boolean = true, includeFreshPolls: bo
         : null;
       const [{ data: sourceRows, error }, { data: freshPolls, error: freshError }] = await Promise.all([collectionRequest ?? weightedRequest, freshRequest]);
       const rawPolls: any[] = collectionRequest ? ((sourceRows as any[]) || []).map(row => row.poll).filter(Boolean) : ((sourceRows as any[]) || []);
+      if (pageIds) { const rank = new Map(pageIds.map((id, i) => [id, i] as [string, number])); rawPolls.sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0)); }
+      const hasMore = order ? order.length > to + 1 : rawPolls.length === PAGE_SIZE;
       if (error) throw error;
       if (freshError) throw freshError;
       const freshIds = new Set((freshPolls || []).map(p => p.id));
@@ -82,7 +103,7 @@ export function useLiveDebateFeed(enabled: boolean = true, includeFreshPolls: bo
       });
 
       if (polls.length === 0) {
-        return { polls: [] as PollCard[], nextPage: (category || collectionId) && (rawPolls || []).length === PAGE_SIZE ? (pageParam as number) + 1 : undefined as number | undefined };
+        return { polls: [] as PollCard[], nextPage: (category || collectionId || order) && hasMore ? (pageParam as number) + 1 : undefined as number | undefined };
       }
 
       const ids = polls.map((p) => p.id);
@@ -106,7 +127,7 @@ export function useLiveDebateFeed(enabled: boolean = true, includeFreshPolls: bo
 
       return {
         polls: enriched,
-        nextPage: (rawPolls || []).length === PAGE_SIZE ? (pageParam as number) + 1 : undefined,
+        nextPage: hasMore ? (pageParam as number) + 1 : undefined,
       };
     },
     getNextPageParam: (last) => last.nextPage,

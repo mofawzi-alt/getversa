@@ -14,6 +14,7 @@ import {
   SelectValue 
 } from '@/components/ui/select';
 import { format } from 'date-fns';
+import { genuineResultsRpc } from '@/lib/genuineCounts';
 
 interface DemographicBreakdown {
   label: string;
@@ -356,7 +357,7 @@ export default function PollAnalytics({ initialPollId }: PollAnalyticsProps) {
         .from('votes')
         .select('poll_id, choice, created_at, voter_gender, voter_age_range, voter_country, voter_city')
         .in('poll_id', pollIds);
-      const { data: results } = await supabase.rpc('get_poll_results', { poll_ids: pollIds });
+      const { data: results } = await genuineResultsRpc(pollIds);
       const likes = await fetchPollLikes(pollIds);
 
       let csvContent = "Poll ID,Question,Option A,Option B,Category,Total Votes,Votes A,Votes B,Percent A,Percent B,Created At,Likes\n";

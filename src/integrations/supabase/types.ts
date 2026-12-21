@@ -4018,6 +4018,14 @@ export type Database = {
           real_votes_b: number
         }[]
       }
+      get_home_feed_candidates: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          poll_id: string
+          real_votes: number
+          released_at: string
+        }[]
+      }
       get_insight_profile: {
         Args: { p_user_id: string }
         Returns: {

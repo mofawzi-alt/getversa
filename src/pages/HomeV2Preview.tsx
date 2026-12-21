@@ -29,6 +29,7 @@ import {
 } from '@/components/home-v2-preview/previewData';
 import '@/components/home-v2-preview/home-v2-preview.css';
 import { VERSA_CATEGORIES, mapToVersaCategory } from '@/lib/categoryMeta';
+import { nearResultFirst } from '@/lib/feedPriority';
 import { categoryLabel } from '@/lib/pollText';
 import CategoryTile from '@/components/category/CategoryTile';
 
@@ -180,12 +181,26 @@ export default function HomeV2Preview() {
     if (activeTab === 'for-you') return Boolean(categoryFilter) || !showDrop || !integration.dropIds.includes(poll.id);
     return poll.tabs.includes(activeTab);
   }).sort((a, b) => activeTab === 'for-you' ? Number(integration.interests.includes(b.category.en)) - Number(integration.interests.includes(a.category.en)) : 0);
-    return activeTab === 'for-you' && !categoryFilter ? variedCategoryOrder(ranked, p => mapToVersaCategory(p.category.en)) : ranked;
+    // Main feed: questions nearest a result (5–9 real votes) lead; the rest keep the existing arrangement.
+    return activeTab === 'for-you' && !categoryFilter ? nearResultFirst(ranked, p => p.sourceKind === 'poll' ? p.votes : 0, rest => variedCategoryOrder(rest, p => mapToVersaCategory(p.category.en))) : ranked;
   }, [allPolls, activeTab, skipped, integration.dropIds, integration.friendsByPoll, integration.interests, categoryFilter, showDrop]);
   const searchResults = useMemo(() => {
     const normalized = query.trim().toLowerCase();
     return allPolls.filter(poll => !normalized || [poll.question, poll.category, poll.optionA, poll.optionB].some(value => `${value.en} ${value.ar}`.toLowerCase().includes(normalized)));
   }, [allPolls, query]);
+  // Questions outside the loaded feed (older low-vote ones included) stay findable: search the full live catalog too.
+  const searchTerm = query.trim().replace(/[,()%*"\\]/g, ' ').trim();
+  const { data: catalogResults = [] } = useUnreadQuery({ queryKey: ['home-v2-catalog-search', searchTerm], enabled: sheet === 'search' && searchTerm.length >= 2, staleTime: 60_000, queryFn: async () => {
+    const like = `%${searchTerm}%`;
+    const nowIso = new Date().toISOString();
+    const { data, error } = await unreadClient.from('polls').select('id, question, question_ar, category, image_a_url')
+      .eq('is_active', true).or(`starts_at.is.null,starts_at.lte.${nowIso}`)
+      .or(['question', 'option_a', 'option_b', 'question_ar', 'option_a_ar', 'option_b_ar'].map(column => `${column}.ilike."${like}"`).join(','))
+      .order('created_at', { ascending: false }).order('id').limit(20);
+    if (error) throw error;
+    return data || [];
+  } });
+  const catalogOnly = useMemo(() => { const shown = new Set(searchResults.map(p => p.id)); return searchTerm.length >= 2 ? catalogResults.filter(row => !shown.has(row.id)) : []; }, [catalogResults, searchResults, searchTerm]);
   const openSearchResult = (poll: PreviewPoll) => {
     setSheet(null);
     setQuery('');
@@ -409,7 +424,14 @@ export default function HomeV2Preview() {
                 <ChevronRight className="v2-rtl-flip h-4 w-4 text-[var(--v2-muted)]" />
               </Button>
             ))}
-            {searchResults.length === 0 && <p className="py-8 text-center text-xs text-[var(--v2-muted)]">{t('No questions match that search.')}</p>}
+            {catalogOnly.map((row) => (
+              <Button key={row.id} type="button" onClick={() => { setSheet(null); setQuery(''); navigate(`/poll/${row.id}`); }} className="flex min-h-[68px] items-center gap-3 rounded-2xl border border-[var(--v2-line)] p-2 text-start">
+                <img src={row.image_a_url || ''} alt="" className="h-14 w-14 rounded-xl object-cover" />
+                <span className="min-w-0 flex-1"><span className="block text-[9px] font-extrabold uppercase tracking-wide text-[var(--v2-accent)]">{categoryLabel(row.category, lang === 'ar' ? 'ar' : 'en')}</span><span className="mt-1 block text-xs font-bold leading-snug">{lang === 'ar' ? row.question_ar || row.question : row.question}</span></span>
+                <ChevronRight className="v2-rtl-flip h-4 w-4 text-[var(--v2-muted)]" />
+              </Button>
+            ))}
+            {searchResults.length + catalogOnly.length === 0 && <p className="py-8 text-center text-xs text-[var(--v2-muted)]">{t('No questions match that search.')}</p>}
           </div>
         </PreviewSheet>
       )}

@@ -196,7 +196,7 @@ export default function DecisionIntelligenceReport() {
           </div>
           <h1 className="text-2xl font-bold leading-tight">{poll?.question || `${report.winner_option} vs ${report.loser_option}`}</h1>
           <p className="text-sm text-muted-foreground">
-            Based on {realVotes.toLocaleString()} real votes · {report.total_votes.toLocaleString()} total · Generated {new Date(report.created_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+            Based on {realVotes.toLocaleString()} real votes{report.total_votes !== realVotes ? ` · ${report.total_votes.toLocaleString()} total` : ''} · Generated {new Date(report.created_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
           </p>
           <div className="flex items-center justify-center gap-3">
             <ConfidenceBadge level={confidenceLevel} />

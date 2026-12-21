@@ -99,6 +99,13 @@
       "when": 1797848902514,
       "tag": "0013_poll_likes",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797881522004,
+      "tag": "0014_home_feed_candidates",
+      "breakpoints": true
     }
   ]
 }

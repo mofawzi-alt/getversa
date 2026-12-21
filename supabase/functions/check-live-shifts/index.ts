@@ -1,6 +1,7 @@
 import { authorizePublishRequest } from "../_shared/publish-auth.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { genuineResults } from "../_shared/genuine-results.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -44,8 +45,7 @@ serve(async (req: Request): Promise<Response> => {
     const pollIds = activePolls.map(p => p.id);
 
     // Get current results
-    const { data: results, error: resultError } = await supabase
-      .rpc("get_poll_results", { poll_ids: pollIds });
+    const { data: results, error: resultError } = await genuineResults(supabase, pollIds);
 
     if (resultError) throw resultError;
 

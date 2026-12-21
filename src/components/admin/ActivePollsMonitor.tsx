@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Loader2, Search, Activity, TrendingUp, ChevronLeft, ChevronRight, ArrowUpDown } from 'lucide-react';
 import { format } from 'date-fns';
+import { genuineResultsRpc } from '@/lib/genuineCounts';
 
 const PAGE_SIZE = 20;
 
@@ -50,7 +51,7 @@ export default function ActivePollsMonitor() {
       // Batch in chunks of 100 to stay safe
       for (let i = 0; i < pollIds.length; i += 100) {
         const batch = pollIds.slice(i, i + 100);
-        const { data } = await supabase.rpc('get_poll_results', { poll_ids: batch });
+        const { data } = await genuineResultsRpc(batch);
         data?.forEach((r: any) => map.set(r.poll_id, r));
       }
       return map;
