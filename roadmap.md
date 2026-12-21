@@ -9,6 +9,8 @@
 - [x] 6. Category read-through of all 1,186 live questions done; proposed corrections saved in Files (live-category-corrections.csv). Change nothing until the owner approves. Older unpublished calendar drafts not reviewed.
 - [x] 8. Reported.
 - [x] 9. Reported: all 18 questions for 22–27 Dec are approved with both photos; photos are not generated at publish time.
+- [x] Seeder tab switched off in admin (code kept); Ask Versa no longer reads starter votes at all.
+- [ ] Starter votes still stored on 1,136 questions (376,984 in total) and still added by: the older totals function used by four notification senders and four admin/creator tools, and the Decision Intelligence report total. 140 vote rows from 4 May–4 Jun 2026 have no account attached; origin unconfirmed. All wait for the owner.
 - [ ] At release: notification senders and admin tools still read the older totals that include starter votes (weekly taste, live shifts, vote mattered, absence digest); needs owner approval because it changes the live backend.
 
 # Consumer Experience 2.0 Preview

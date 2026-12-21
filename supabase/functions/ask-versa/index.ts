@@ -795,7 +795,7 @@ Rules:
     const buildQuery = (useCategory: boolean, useKeywords: boolean) => {
       let q = supabase
         .from("polls")
-        .select("id, question, subtitle, option_a, option_b, image_a_url, image_b_url, category, created_at, baseline_votes_a, baseline_votes_b, target_country, target_countries")
+        .select("id, question, subtitle, option_a, option_b, image_a_url, image_b_url, category, created_at, target_country, target_countries")
         .eq("is_active", true)
         .order("created_at", { ascending: false })
         .limit(80);
@@ -831,7 +831,7 @@ Rules:
     if (queryEntityKeys.length > 0) {
       const { data: entityPolls, error: entityErr } = await supabase
         .from("polls")
-        .select("id, question, subtitle, option_a, option_b, image_a_url, image_b_url, category, created_at, baseline_votes_a, baseline_votes_b, target_country, target_countries")
+        .select("id, question, subtitle, option_a, option_b, image_a_url, image_b_url, category, created_at, target_country, target_countries")
         .eq("is_active", true)
         .overlaps("entities", queryEntityKeys)
         .order("created_at", { ascending: false })
@@ -874,7 +874,7 @@ Rules:
     {
       const wording = question.trim().replace(/[?؟]+\s*$/, "").replace(/[,()"]/g, "%").trim();
       if (wording.length >= 4) {
-        const cols = "id, question, subtitle, option_a, option_b, image_a_url, image_b_url, category, created_at, baseline_votes_a, baseline_votes_b, target_country, target_countries";
+        const cols = "id, question, subtitle, option_a, option_b, image_a_url, image_b_url, category, created_at, target_country, target_countries";
         const [en, ar] = await Promise.all([
           supabase.from("polls").select(cols).eq("is_active", true).ilike("question", `${wording}%`).limit(5),
           supabase.from("polls").select(cols).eq("is_active", true).ilike("question_ar", `${wording}%`).limit(5),
@@ -934,17 +934,8 @@ Rules:
       for (const p of list) {
         const rawStats = statsMap.get(p.id) || { a: 0, b: 0, total: 0, viewerAge: { a: 0, b: 0, total: 0 }, viewerCity: { a: 0, b: 0, total: 0 }, genderM: { a: 0, b: 0, total: 0 }, genderF: { a: 0, b: 0, total: 0 } };
         const realTotal = rawStats.total;
-        const baselineActive = false; // starter votes are never counted in Ask Versa
-        const baseA = baselineActive ? (p.baseline_votes_a || 0) : 0;
-        const baseB = baselineActive ? (p.baseline_votes_b || 0) : 0;
-        const s = {
-          ...rawStats,
-          a: rawStats.a + baseA,
-          b: rawStats.b + baseB,
-          total: rawStats.total + baseA + baseB,
-          realTotal,
-          baselineActive,
-        };
+        // Only stored votes are counted; starter votes are not read at all.
+        const s = { ...rawStats, realTotal, baselineActive: false };
         const split = s.total > 0 ? s.a / s.total : 0.5;
         p._stats = s;
         p._controversyScore = 1 - Math.abs(split - 0.5) * 2;

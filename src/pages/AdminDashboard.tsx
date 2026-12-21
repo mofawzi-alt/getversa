@@ -41,6 +41,9 @@ import EditorialStoriesAdmin from '@/components/admin/EditorialStoriesAdmin';
 import { useBreakdownPendingCount } from '@/hooks/useBreakdownPendingCount';
 import AskVersaAnalytics from '@/components/admin/AskVersaAnalytics';
 import BaselineSeeding from '@/components/admin/BaselineSeeding';
+
+// Owner decision (21 Dec 2026): the starter-vote Seeder is switched off. Its code is kept, but the tab is not reachable.
+const SEEDER_ENABLED: boolean = false;
 import PollSuggestionsAdmin from '@/components/admin/PollSuggestionsAdmin';
 import { usePendingSuggestionsCount } from '@/hooks/usePendingSuggestionsCount';
 import PollCalendarPanel from '@/components/admin/PollCalendarPanel';
@@ -107,7 +110,7 @@ export default function AdminDashboard() {
               </span>
             )}
           </TabsTrigger>
-          <TabsTrigger value="seeding" className="text-xs px-4 py-2">Seeding</TabsTrigger>
+          {SEEDER_ENABLED && <TabsTrigger value="seeding" className="text-xs px-4 py-2">Seeding</TabsTrigger>}
           <TabsTrigger value="users" className="text-xs px-4 py-2">Users</TabsTrigger>
           <TabsTrigger value="decision-intel" className="text-xs px-4 py-2 text-primary font-semibold">Decision Intel</TabsTrigger>
         </TabsList>
@@ -249,9 +252,11 @@ export default function AdminDashboard() {
           <PollSuggestionsAdmin />
         </TabsContent>
 
-        <TabsContent value="seeding" className="space-y-4">
-          <BaselineSeeding />
-        </TabsContent>
+        {SEEDER_ENABLED && (
+          <TabsContent value="seeding" className="space-y-4">
+            <BaselineSeeding />
+          </TabsContent>
+        )}
 
         <TabsContent value="users" className="space-y-4">
           <UserManagement />
