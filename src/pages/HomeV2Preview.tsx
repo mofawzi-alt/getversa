@@ -244,6 +244,10 @@ export default function HomeV2Preview() {
               className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-full bg-[var(--v2-canvas)] px-3 text-[12px] text-[var(--v2-subtle)]">
               <Search className="h-4 w-4 flex-none" /><span className="truncate">{t('Search content')}</span>
             </Button>
+            <Button type="button" onClick={() => navigate('/ask')} aria-label={t('Ask Versa')} data-testid="header-ask-versa"
+              className="flex h-8 flex-none items-center gap-1 rounded-full bg-[var(--v2-accent)] px-2.5 text-[11px] font-extrabold text-[var(--v2-on-accent)]">
+              <Sparkles className="h-3.5 w-3.5" />{t('Ask')}
+            </Button>
             <div className="relative flex-none">
               <Button key={credits} type="button" onClick={() => setSheet('credits')} className="v2-credit-pulse flex h-9 items-center gap-1 rounded-full bg-[var(--v2-accent-soft)] px-2.5 text-[12px] font-extrabold text-[var(--v2-accent)]" aria-label={t('Ask credits')}><Coins className="h-4 w-4" />{credits}</Button>
               {creditBump > 0 && <span key={creditBump} role="status" className="v2-credit-chip pointer-events-none absolute end-full top-1/2 z-50 me-1.5 whitespace-nowrap rounded-full bg-[var(--v2-ink)] px-2 py-0.5 text-[10px] font-extrabold text-[var(--v2-on-accent)]">{t('+{count} credits', { count: creditBump })}</span>}
@@ -395,7 +399,7 @@ export default function HomeV2Preview() {
         <PreviewSheet title={t('Search content')} onClose={() => setSheet(null)} lang={lang} accent={accent} t={t}>
           <label className="flex min-h-12 items-center gap-2 rounded-2xl border border-[var(--v2-line)] bg-[var(--v2-canvas)] px-3">
             <Search className="h-4 w-4 text-[var(--v2-muted)]" />
-            <input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('Try “gold”, “Cairo”, or “phones”')} className="min-w-0 flex-1 border-0 bg-transparent text-sm text-[var(--v2-ink)] outline-none" />
+            <input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('Try “gold”, “Cairo”, or “phones”')} className="min-w-0 flex-1 border-0 bg-transparent text-base text-[var(--v2-ink)] outline-none" />
           </label>
           <div className="mt-3 grid gap-2">
             {searchResults.map((poll) => (

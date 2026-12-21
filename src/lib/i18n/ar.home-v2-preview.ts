@@ -56,6 +56,7 @@ const arHomeV2Preview: Record<string, string> = {
   'Following': 'أتابع',
   'Daily Pulse': 'نبض اليوم',
   'Ask Versa': 'اسأل فيرسا',
+  'Ask': 'اسأل',
   'What do you want to know today?': 'عايز تعرف إيه النهارده؟',
   'Real opinions. Collective intelligence.': 'آراء حقيقية. ذكاء جماعي.',
   'Today’s Drop': 'مجموعة اليوم',
