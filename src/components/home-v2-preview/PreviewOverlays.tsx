@@ -102,7 +102,7 @@ export function StoryViewer({ stories, index, onIndexChange, onClose, lang, acce
   return (
     <PortalBase lang={lang} accent={accent}>
       <div
-        className="relative h-full overflow-hidden bg-[var(--v2-dark)]"
+        className={`relative h-full overflow-hidden bg-[var(--v2-dark)] ${stackedPair ? 'flex flex-col' : ''}`}
         onTouchStart={e => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }}
         onTouchEnd={e => {
           const s = touch.current; touch.current = null;
@@ -113,11 +113,11 @@ export function StoryViewer({ stories, index, onIndexChange, onClose, lang, acce
         }}
       >
         {stackedPair
-          ? <div key={story.id} className="absolute inset-0 flex flex-col" data-testid="story-stacked-pair">
+          ? <div key={story.id} className="relative flex min-h-0 flex-1 flex-col" data-testid="story-stacked-pair">
               {([['A', story.image, story.optionA], ['B', story.imageB, story.optionB]] as const).map(([side, image, label]) => (
-                <div key={side} className="grid min-h-0 w-full flex-1 place-items-center">
-                  <div className="relative w-full">
-                    <img src={image} alt={label ? text(label, lang) : ''} className="block h-auto max-h-[50dvh] w-full object-contain opacity-80" />
+                <div key={side} className="min-h-0 w-full flex-1">
+                  <div className="relative h-full w-full">
+                    <img src={image} alt={label ? text(label, lang) : ''} className={`block h-full w-full object-contain opacity-80 ${side === 'A' ? 'object-bottom' : 'object-top'}`} />
                     {label && <span className={`absolute start-4 z-10 max-w-[calc(100%-5rem)] rounded-full bg-[rgb(var(--v2-dark-rgb)/0.65)] px-3 py-1.5 text-sm font-bold text-[var(--v2-on-accent)] ${side === 'A' ? 'bottom-3' : 'top-3'}`}>{text(label, lang)}</span>}
                   </div>
                 </div>
@@ -127,7 +127,9 @@ export function StoryViewer({ stories, index, onIndexChange, onClose, lang, acce
           : story.imageB && story.imageB !== story.image
           ? <div key={story.id} className="absolute inset-0 flex opacity-80" dir="ltr"><img src={story.image} alt="" className="h-full w-1/2 object-cover" /><img src={story.imageB} alt="" className="h-full w-1/2 object-cover" /></div>
           : <img key={story.id} src={story.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-80" />}
-        <div className="v2-story-shade absolute inset-0" />
+        {stackedPair
+          ? <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[rgb(var(--v2-dark-rgb)/0.65)] to-transparent" />
+          : <div className="v2-story-shade absolute inset-0" />}
         <div className="absolute inset-x-4 top-[calc(0.75rem+env(safe-area-inset-top))] z-10 flex gap-1">
           {groupSlides.map((s, i) => (
             <div key={s.id} className="h-1 flex-1 overflow-hidden rounded-full bg-[rgb(var(--v2-on-accent-rgb)/0.25)]">
@@ -138,9 +140,9 @@ export function StoryViewer({ stories, index, onIndexChange, onClose, lang, acce
         <button type="button" aria-label={t('Previous')} onClick={() => go(rtl ? 1 : -1)} className="absolute inset-y-0 left-0 z-10 w-1/3" />
         <button type="button" aria-label={t('Next')} onClick={() => go(rtl ? -1 : 1)} className="absolute inset-y-0 right-0 z-10 w-2/3" />
         <Button type="button" onClick={onClose} aria-label={t('Close')} className="absolute end-4 top-[calc(1.75rem+env(safe-area-inset-top))] z-20 grid h-11 w-11 place-items-center rounded-full bg-[rgb(var(--v2-dark-rgb)/0.4)] text-[var(--v2-on-accent)]"><X className="h-5 w-5" /></Button>
-        <div className="pointer-events-none absolute inset-x-6 bottom-[calc(2rem+env(safe-area-inset-bottom))] z-20 text-[var(--v2-on-accent)]">
+        <div className={`pointer-events-none z-20 text-[var(--v2-on-accent)] ${stackedPair ? 'relative shrink-0 px-6 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-4' : 'absolute inset-x-6 bottom-[calc(2rem+env(safe-area-inset-bottom))]'}`} data-testid="story-text">
           <span className="text-[10px] font-extrabold uppercase tracking-[.12em]">{text(story.label, lang)}</span>
-          <h2 className={`mb-2 mt-3 font-display font-bold leading-[1.04] tracking-[-0.045em] ${guess ? 'text-[28px]' : 'text-4xl'}`}>{text(story.title, lang)}</h2>
+          <h2 className={`mb-2 mt-3 font-display font-bold leading-[1.04] tracking-[-0.045em] ${guess || stackedPair ? 'text-[28px]' : 'text-4xl'}`}>{text(story.title, lang)}</h2>
           <p className={`max-w-md leading-relaxed ${guess ? 'text-base font-semibold' : 'text-sm opacity-80'}`}>{text(story.body, lang)}</p>
           {guess && story.optionA && story.optionB && (() => {
             const names = { A: text(story.optionA, lang), B: text(story.optionB, lang) };
