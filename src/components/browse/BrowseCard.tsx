@@ -9,6 +9,7 @@ import { getNativeSafeImageSrc } from '@/lib/pollImages';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { pollText } from '@/lib/pollText';
 import { useT } from '@/hooks/useT';
+import { useVoteGesture } from '@/hooks/useVoteGesture';
 
 export interface DemoTag {
   icon: LucideIcon;
@@ -134,6 +135,8 @@ export default function BrowseCard({
   const imgLoading: 'eager' | 'lazy' = eagerImages ? 'eager' : 'lazy';
   const { lang } = useLanguage();
   const { t } = useT();
+  // Browse is a results viewer: moving the card must never submit a vote.
+  const gestureRef = useVoteGesture(() => {}, true, true);
   const pt = pollText(poll, lang);
   const winnerLabel = poll.winner === 'A' ? pt.optionA : pt.optionB;
   const winnerImg = poll.winner === 'A' ? poll.image_a_url : poll.image_b_url;
@@ -177,6 +180,8 @@ export default function BrowseCard({
 
   return (
     <div
+      ref={gestureRef}
+      data-testid={`browse-card-${poll.id}`}
       className={`h-full w-full flex flex-col relative overflow-hidden`}
       style={{
         WebkitFontSmoothing: 'antialiased',

@@ -31,6 +31,29 @@ function touch(element: HTMLElement, type: 'touchStart' | 'touchMove' | 'touchEn
 beforeEach(() => vi.clearAllMocks());
 
 describe('Home answer gestures and feedback', () => {
+  it('moves and tilts the whole card with a sideways finger drag, then settles on lift', () => {
+    const { card, onVote } = mount();
+    touch(card, 'touchStart', 190, 150);
+    touch(card, 'touchMove', 250, 154);
+    expect(card.style.transform).toBe('translate3d(60px, 0px, 0px) rotate(3deg)');
+    expect(onVote).not.toHaveBeenCalled();
+    touch(card, 'touchEnd', 250, 154);
+    expect(card.style.transform).toBe('');
+    expect(onVote).toHaveBeenCalledExactlyOnceWith(previewPolls[0].id, 'B');
+  });
+  it('does not move the card during vertical scrolling, and settles a cancelled drag without voting', () => {
+    const { card, onVote } = mount();
+    touch(card, 'touchStart', 190, 150);
+    touch(card, 'touchMove', 192, 200);
+    expect(card.style.transform).toBe('');
+    touch(card, 'touchEnd', 192, 200);
+    touch(card, 'touchStart', 190, 150);
+    touch(card, 'touchMove', 130, 152);
+    expect(card.style.transform).toContain('translate3d(-60px');
+    touch(card, 'touchCancel', 130, 152);
+    expect(card.style.transform).toBe('');
+    expect(onVote).not.toHaveBeenCalled();
+  });
   for (const format of ['split', 'cinematic', 'bold', 'color', 'insight'] as PreviewFormat[]) {
     it(`never answers on finger contact; a ${format} tap answers once when the finger lifts`, () => {
       const { getByRole, onVote } = mount(format);

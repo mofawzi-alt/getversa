@@ -272,7 +272,7 @@ export default function PreviewCard(props: PreviewCardProps) {
   };
   const abandon = () => { if (gesture.current) { gesture.current = null; suppressClick.current = true; } };
   // Fingers: tap an option or swipe (shared rule, decided when the finger lifts).
-  const gestureRef = useVoteGesture((side, how) => { if (how === 'swipe') playSwipeSound(); voteChoice(side); }, !revealed && !props.pending);
+  const gestureRef = useVoteGesture((side, how) => { if (how === 'swipe') playSwipeSound(); voteChoice(side); }, !revealed && !props.pending, true);
   const swipe = isLive ? {} : {
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
       if (event.pointerType === 'mouse' && event.button === 0) begin(MOUSE_GESTURE, event.clientX, event.clientY);

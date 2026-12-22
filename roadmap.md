@@ -165,3 +165,7 @@
 - [ ] Owner Safari check before any release or Capgo upload.
 - [x] Tap and swipe both answer on every question card; one-time "Swipe or tap to choose" hint. Phone-sized preview checks and 143 tests pass.
 - [ ] Owner Safari check on iPhone before any release or Capgo upload.
+
+## Whole-card swipe — 22 Dec
+- [x] Restore finger-following whole-card movement on Home and Browse without changing voting or vertical scrolling.
+- [x] Test gesture safeguards and both running screens: 147 tests pass; whole-card tilt, settling and vertical gestures checked in preview. No publish, native changes or Capgo upload.
