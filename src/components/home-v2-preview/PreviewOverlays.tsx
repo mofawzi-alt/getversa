@@ -11,8 +11,10 @@ export interface PreviewStory {
   title: LocalizedText;
   body: LocalizedText;
   image: string;
-  /** Second option's photo; shown beside the first so neither option is favoured. */
+  /** Second option's photo; Daily Pulse and Closing Soon stack the pair. */
   imageB?: string;
+  optionA?: LocalizedText;
+  optionB?: LocalizedText;
   /** Circle this slide belongs to; the progress bars show that circle's slides. */
   group?: string;
   action?: { label: string; onSelect: () => void };
@@ -89,6 +91,7 @@ export function StoryViewer({ stories, index, onIndexChange, onClose, lang, acce
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index]);
   if (!story) return null;
+  const stackedPair = Boolean(story.imageB && story.imageB !== story.image && (story.group === 'pulse' || story.group === 'closing'));
   return (
     <PortalBase lang={lang} accent={accent}>
       <div
@@ -102,7 +105,19 @@ export function StoryViewer({ stories, index, onIndexChange, onClose, lang, acce
           if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) go((dx < 0) !== rtl ? 1 : -1);
         }}
       >
-        {story.imageB && story.imageB !== story.image
+        {stackedPair
+          ? <div key={story.id} className="absolute inset-0 flex flex-col" data-testid="story-stacked-pair">
+              {([['A', story.image, story.optionA], ['B', story.imageB, story.optionB]] as const).map(([side, image, label]) => (
+                <div key={side} className="grid min-h-0 w-full flex-1 place-items-center">
+                  <div className="relative w-full">
+                    <img src={image} alt={label ? text(label, lang) : ''} className="block h-auto max-h-[50dvh] w-full object-contain opacity-80" />
+                    {label && <span className={`absolute start-4 z-10 max-w-[calc(100%-5rem)] rounded-full bg-[rgb(var(--v2-dark-rgb)/0.65)] px-3 py-1.5 text-sm font-bold text-[var(--v2-on-accent)] ${side === 'A' ? 'bottom-3' : 'top-3'}`}>{text(label, lang)}</span>}
+                  </div>
+                </div>
+              ))}
+              <span className="pointer-events-none absolute left-1/2 top-1/2 z-10 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[var(--v2-on-accent)] text-[10px] font-extrabold text-[var(--v2-dark)]">{t('VS')}</span>
+            </div>
+          : story.imageB && story.imageB !== story.image
           ? <div key={story.id} className="absolute inset-0 flex opacity-80" dir="ltr"><img src={story.image} alt="" className="h-full w-1/2 object-cover" /><img src={story.imageB} alt="" className="h-full w-1/2 object-cover" /></div>
           : <img key={story.id} src={story.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-80" />}
         <div className="v2-story-shade absolute inset-0" />

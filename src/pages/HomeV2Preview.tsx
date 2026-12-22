@@ -97,7 +97,7 @@ export default function HomeV2Preview() {
     return circleOf(story.id).map(poll => {
       const voted = Boolean(votes[poll.id]);
       const body = storyBody(story.id as StoryCircleId, poll, voted, integration.now, lang, t);
-      return { ...base, id: `${story.id}:${poll.id}`, image: poll.heroImage || story.image, imageB: poll.sourceKind === 'live' ? undefined : poll.imageB || undefined, title: poll.question, body: { en: body, ar: body },
+      return { ...base, id: `${story.id}:${poll.id}`, image: poll.heroImage || story.image, imageB: poll.sourceKind === 'live' ? undefined : poll.imageB || undefined, optionA: poll.optionA, optionB: poll.optionB, title: poll.question, body: { en: body, ar: body },
         action: { label: t(voted ? 'Open this question' : 'Answer this question'),
           onSelect: () => { setStoryId(null); if (poll.sourceKind === 'live') navigate(`/live-ask/${poll.id}`); else setImmersive(poll.id); } } };
     });
