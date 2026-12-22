@@ -178,6 +178,7 @@ const arHomeV2Preview: Record<string, string> = {
   'Ask your own question': 'اسأل سؤالك',
   'Take a photo, add two choices and get real answers from members.': 'صوّر، اكتب اختيارين، وخد إجابات حقيقية من الأعضاء.',
   'Create a Live Ask': 'اعمل سؤال مباشر',
+  'Swipe or tap to choose': 'اسحب أو دوس عشان تختار',
 };
 
 export default arHomeV2Preview;

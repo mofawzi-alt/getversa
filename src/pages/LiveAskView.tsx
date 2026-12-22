@@ -1,3 +1,4 @@
+import VoteGestureArea from '@/components/poll/VoteGestureArea';
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -375,10 +376,10 @@ function AskPage({
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-2 mt-3">
-        <VoteButton label={ask.option_a} pct={revealed ? pctA : null} selected={voted === "A"} disabled={voting || !!voted || isAsker || isClosed} onClick={() => vote("A")} />
-        <VoteButton label={ask.option_b} pct={revealed ? pctB : null} selected={voted === "B"} disabled={voting || !!voted || isAsker || isClosed} onClick={() => vote("B")} />
-      </div>
+      <VoteGestureArea onVote={vote} enabled={!(voting || !!voted || isAsker || isClosed)} className="grid grid-cols-2 gap-2 mt-3">
+        <VoteButton side="A" label={ask.option_a} pct={revealed ? pctA : null} selected={voted === "A"} disabled={voting || !!voted || isAsker || isClosed} onClick={() => vote("A")} />
+        <VoteButton side="B" label={ask.option_b} pct={revealed ? pctB : null} selected={voted === "B"} disabled={voting || !!voted || isAsker || isClosed} onClick={() => vote("B")} />
+      </VoteGestureArea>
 
       <p className="text-[11px] text-center text-muted-foreground mt-2">
         {isAsker
@@ -392,12 +393,13 @@ function AskPage({
   );
 }
 
-function VoteButton({ label, pct, selected, disabled, onClick }: {
-  label: string; pct: number | null; selected: boolean; disabled: boolean; onClick: () => void;
+function VoteButton({ side, label, pct, selected, disabled, onClick }: {
+  side: "A" | "B"; label: string; pct: number | null; selected: boolean; disabled: boolean; onClick: () => void;
 }) {
   const isWinner = pct !== null && pct >= 50;
   return (
     <button
+      data-vote-side={side}
       onClick={onClick}
       aria-disabled={disabled}
       className={`group relative min-h-[72px] rounded-2xl px-4 py-3 text-left overflow-hidden transition-all duration-300 ${

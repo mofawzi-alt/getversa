@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useRef, useState, type PointerEvent } from 'react';
+import { useVoteGesture } from '@/hooks/useVoteGesture';
+import VoteHint from '@/components/poll/VoteHint';
 import { useNavigate } from 'react-router-dom';
 import { lowVoteLabel } from '@/lib/resultGate';
 import { canShowPercentages, demoBreakdownVisible, isEarlyResult, previewSwipeChoice } from './previewState';
@@ -118,7 +120,7 @@ function ImageOption({ poll, side, lang, choice, revealed, cinematic, onVote }: 
 
   if (cinematic) {
     return (
-      <Button type="button" onClick={onVote} disabled={revealed} data-chosen={chosen}
+      <Button type="button" onClick={onVote} disabled={revealed} data-chosen={chosen} data-vote-side={side}
         className={`v2-overlay-option relative min-h-[78px] rounded-xl border p-3 text-start text-[15px] font-extrabold leading-snug text-[var(--v2-on-accent)] disabled:cursor-default ${chosen ? 'border-transparent bg-[rgb(var(--v2-dark-rgb)/0.48)]' : 'border-[rgb(var(--v2-on-accent-rgb)/0.3)] bg-[rgb(var(--v2-dark-rgb)/0.5)]'}`}>
         {chosen && <PickBadge lang={lang} solid={false} />}
         {revealed && canShowPercentages(poll.votes, poll.evidenceKind) && <span className="mb-1 block font-display text-[30px] leading-none tabular-nums">{percent}%</span>}
@@ -128,7 +130,7 @@ function ImageOption({ poll, side, lang, choice, revealed, cinematic, onVote }: 
   }
 
   return (
-    <Button type="button" onClick={onVote} disabled={revealed} data-chosen={chosen} aria-label={label}
+    <Button type="button" onClick={onVote} disabled={revealed} data-chosen={chosen} data-vote-side={side} aria-label={label}
       className={`relative block h-36 w-full min-w-0 overflow-hidden rounded-xl border text-start disabled:cursor-default ${chosen ? 'border-transparent' : 'border-[rgb(var(--v2-on-accent-rgb)/0.25)]'}`}>
       <img src={image} alt={label} className="absolute inset-0 h-full w-full object-cover" />
       <div className="v2-option-shade absolute inset-0" />
@@ -156,7 +158,7 @@ function SplitHalf({ poll, side, lang, choice, revealed, onVote }: {
   const chosen = choice === side;
   const dimmed = !!choice && !chosen;
   return (
-    <Button type="button" onClick={onVote} disabled={revealed} data-chosen={chosen} aria-label={label}
+    <Button type="button" onClick={onVote} disabled={revealed} data-chosen={chosen} data-vote-side={side} aria-label={label}
       className="relative block h-full w-full min-w-0 overflow-hidden text-start disabled:cursor-default">
       <img src={isA ? poll.imageA : poll.imageB} alt={label} className={`absolute inset-0 h-full w-full object-cover transition-[filter] ${dimmed ? 'saturate-[.75] brightness-[.88]' : ''}`} />
       <div className="v2-option-shade absolute inset-0" />
@@ -184,7 +186,7 @@ function TextOption({ poll, side, lang, choice, revealed, onVote }: {
   const percent = isA ? poll.percentA : 100 - poll.percentA;
   const chosen = choice === side;
   return (
-    <Button type="button" onClick={onVote} disabled={revealed} data-chosen={chosen}
+    <Button type="button" onClick={onVote} disabled={revealed} data-chosen={chosen} data-vote-side={side}
       className={`v2-text-option relative min-h-[72px] rounded-xl border p-3 text-start text-[15px] font-bold leading-snug disabled:cursor-default ${chosen ? 'border-[var(--v2-accent)] bg-[var(--v2-accent-soft)] text-[var(--v2-accent)]' : 'border-[var(--v2-line)] bg-[var(--v2-accent-softer)] text-[var(--v2-ink)]'}`}>
       {revealed && canShowPercentages(poll.votes, poll.evidenceKind) && <span className="v2-option-percent mb-1 block font-display text-[28px] font-extrabold leading-none tabular-nums text-[var(--v2-accent)]">{percent}%</span>}
       {chosen && <PickBadge lang={lang} />}
@@ -226,7 +228,6 @@ export default function PreviewCard(props: PreviewCardProps) {
   const isLive = poll.format === 'live';
   const gesture = useRef<{ id: number; x: number; y: number; axis: 'x' | 'y' | null } | null>(null);
   const suppressClick = useRef(false);
-  const cardRef = useRef<HTMLElement>(null);
   const voteChoice = (side: Choice) => {
     if (revealed || props.pending) return;
     void hapticVote();
@@ -247,8 +248,7 @@ export default function PreviewCard(props: PreviewCardProps) {
     </div>
   );
 
-  // Fingers must swipe to vote (left = A, right = B); mouse and keyboard clicks remain available.
-  // Native touch listeners: iOS cancels pointer gestures mid-drag, touch events keep arriving.
+  // Mouse drag (desktop preview); fingers are handled by useVoteGesture below.
   const begin = (id: number, x: number, y: number) => {
     suppressClick.current = id !== MOUSE_GESTURE;
     gesture.current = revealed || props.pending ? null : { id, x, y, axis: null };
@@ -271,43 +271,9 @@ export default function PreviewCard(props: PreviewCardProps) {
     if (side && !revealed && !props.pending) { playSwipeSound(); voteChoice(side); }
   };
   const abandon = () => { if (gesture.current) { gesture.current = null; suppressClick.current = true; } };
-  // Attach to the card itself: React's delegated touchmove listener is passive on browsers.
-  // Prevent the browser taking over a horizontal drag, but keep vertical scrolling native.
-  useEffect(() => {
-    const card = cardRef.current;
-    if (!card || isLive) return;
-    const tracked = (touches: TouchList) => Array.from(touches).find(touch => touch.identifier === gesture.current?.id);
-    const start = (event: TouchEvent) => {
-      const target = event.target instanceof Element ? event.target : null;
-      // Header/footer controls must never initiate an answer swipe.
-      if (target?.closest('button') && !target.closest('[data-chosen]')) return;
-      if (event.touches.length !== 1) { abandon(); return; }
-      const touch = event.touches[0];
-      begin(touch.identifier, touch.clientX, touch.clientY);
-    };
-    const move = (event: TouchEvent) => {
-      const touch = tracked(event.touches);
-      if (!touch) return;
-      track(touch.clientX, touch.clientY);
-      if (gesture.current?.axis === 'x' && event.cancelable) event.preventDefault();
-    };
-    const end = (event: TouchEvent) => {
-      const touch = tracked(event.changedTouches);
-      if (touch) finish(touch.clientX, touch.clientY);
-    };
-    card.addEventListener('touchstart', start, { passive: true });
-    card.addEventListener('touchmove', move, { passive: false });
-    card.addEventListener('touchend', end);
-    card.addEventListener('touchcancel', abandon);
-    return () => {
-      card.removeEventListener('touchstart', start);
-      card.removeEventListener('touchmove', move);
-      card.removeEventListener('touchend', end);
-      card.removeEventListener('touchcancel', abandon);
-    };
-  });
+  // Fingers: tap an option or swipe (shared rule, decided when the finger lifts).
+  const gestureRef = useVoteGesture((side, how) => { if (how === 'swipe') playSwipeSound(); voteChoice(side); }, !revealed && !props.pending);
   const swipe = isLive ? {} : {
-    // Mouse only (desktop preview); fingers are handled by the touch listeners above.
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
       if (event.pointerType === 'mouse' && event.button === 0) begin(MOUSE_GESTURE, event.clientX, event.clientY);
     },
@@ -327,7 +293,8 @@ export default function PreviewCard(props: PreviewCardProps) {
   };
 
   return (
-    <article ref={cardRef} data-testid={`vote-card-${poll.id}`} id={`preview-${poll.id}`} {...swipe} aria-busy={props.pending || false} style={{ touchAction: 'pan-y' }} className={`${props.pending ? 'pointer-events-none' : ''} touch-pan-y v2-card-shadow v2-feed-card overflow-hidden bg-[var(--v2-surface)] ${immersive ? 'flex min-h-full w-full flex-col' : ''}`}>
+    <article ref={gestureRef} data-testid={`vote-card-${poll.id}`} id={`preview-${poll.id}`} {...swipe} aria-busy={props.pending || false} style={{ touchAction: 'pan-y' }} className={`${props.pending ? 'pointer-events-none' : ''} relative touch-pan-y v2-card-shadow v2-feed-card overflow-hidden bg-[var(--v2-surface)] ${immersive ? 'flex min-h-full w-full flex-col' : ''}`}>
+      {!revealed && <VoteHint label={t('Swipe or tap to choose')} />}
       {isLive && (
         <div className={`p-3.5 ${immersive ? 'flex flex-1 flex-col' : ''}`}>
           <p className="m-0 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[var(--v2-live)]"><HandHeart className="h-3.5 w-3.5" />{t('Help someone decide')}<span className="ms-auto text-[var(--v2-muted)]">{t('Live Ask')}</span></p>

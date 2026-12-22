@@ -1,3 +1,4 @@
+import VoteGestureArea from '@/components/poll/VoteGestureArea';
 import { useEffect, useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -193,8 +194,9 @@ export default function BrandCampaign() {
             {currentPoll.subtitle && (
               <p className="text-xs text-muted-foreground mb-3">{currentPoll.subtitle}</p>
             )}
-            <div className="grid grid-cols-2 gap-2 mt-3">
+            <VoteGestureArea onVote={handleVote} enabled={!voting} className="grid grid-cols-2 gap-2 mt-3">
               <button
+                data-vote-side="A"
                 onClick={() => handleVote('A')}
                 disabled={voting}
                 className="w-full aspect-[3/4] rounded-2xl overflow-hidden bg-muted relative active:scale-[0.98] transition-transform disabled:opacity-50"
@@ -211,6 +213,7 @@ export default function BrandCampaign() {
                 </div>
               </button>
               <button
+                data-vote-side="B"
                 onClick={() => handleVote('B')}
                 disabled={voting}
                 className="w-full aspect-[3/4] rounded-2xl overflow-hidden bg-muted relative active:scale-[0.98] transition-transform disabled:opacity-50"
@@ -226,7 +229,7 @@ export default function BrandCampaign() {
                   <div className="text-white text-sm font-semibold text-center line-clamp-2">{currentPoll.option_b}</div>
                 </div>
               </button>
-            </div>
+            </VoteGestureArea>
             <div className="mt-4 text-center">
               <p className="text-xs text-muted-foreground inline-flex items-center gap-1.5">
                 <Sparkles className="w-3 h-3" />

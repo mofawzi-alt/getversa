@@ -1,3 +1,4 @@
+import VoteGestureArea from '@/components/poll/VoteGestureArea';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -304,8 +305,9 @@ export default function FocusGroup() {
           >
             <h2 className="text-lg font-bold mb-4 text-center">{currentPoll.question}</h2>
 
-            <div className="grid grid-cols-2 gap-2 mb-4">
+            <VoteGestureArea onVote={handleVote} enabled={!submitting} className="grid grid-cols-2 gap-2 mb-4">
               <button
+                data-vote-side="A"
                 onClick={() => handleVote('A')}
                 disabled={submitting}
                 className="aspect-[3/4] rounded-2xl border border-border bg-muted/40 overflow-hidden flex flex-col active:scale-95 transition disabled:opacity-50"
@@ -319,6 +321,7 @@ export default function FocusGroup() {
               </button>
 
               <button
+                data-vote-side="B"
                 onClick={() => handleVote('B')}
                 disabled={submitting}
                 className="aspect-[3/4] rounded-2xl border border-border bg-muted/40 overflow-hidden flex flex-col active:scale-95 transition disabled:opacity-50"
@@ -330,7 +333,7 @@ export default function FocusGroup() {
                 )}
                 <div className="p-2 text-sm font-semibold text-center truncate">{currentPoll.option_b}</div>
               </button>
-            </div>
+            </VoteGestureArea>
 
             <div className="space-y-2">
               <label className="text-xs text-muted-foreground">

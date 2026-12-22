@@ -1,3 +1,4 @@
+import VoteGestureArea from '@/components/poll/VoteGestureArea';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -41,6 +42,7 @@ function OptionSide({
 
   return (
     <button
+      data-vote-side={side}
       onClick={onVote}
       className="relative flex-1 min-h-0 overflow-hidden text-left active:opacity-95"
     >
@@ -269,7 +271,7 @@ export default function Shorts() {
               </div>
 
               {/* Two stacked halves */}
-              <div className="flex-1 min-h-0 flex flex-col">
+              <VoteGestureArea onVote={side => handleVote(poll, side)} enabled={!choice} className="flex-1 min-h-0 flex flex-col">
                 <OptionSide
                   label={pt.optionA}
                   image={poll.image_a_url}
@@ -290,7 +292,7 @@ export default function Shorts() {
                   chosen={choice === 'B'}
                   onVote={() => handleVote(poll, 'B')}
                 />
-              </div>
+              </VoteGestureArea>
 
               {/* % split bar — same red/blue bar used on Browse cards */}
               {choice && (

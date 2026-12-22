@@ -1,3 +1,4 @@
+import VoteGestureArea from '@/components/poll/VoteGestureArea';
 import { resultsReady } from '@/lib/resultGate';
 import { genuineResultsRpc } from '@/lib/genuineCounts';
 import { notifySocialEvent } from '@/lib/socialNotify';
@@ -618,13 +619,14 @@ export default function PlayDuel() {
           {current.question}
         </h2>
 
-        <div className="grid grid-cols-2 gap-3">
+        <VoteGestureArea onVote={submitChoice} enabled={!submitting} className="grid grid-cols-2 gap-3">
           {(['A', 'B'] as const).map((side) => {
             const label = side === 'A' ? current.option_a : current.option_b;
             const img = side === 'A' ? current.image_a_url : current.image_b_url;
             return (
               <button
                 key={side}
+                data-vote-side={side}
                 onClick={() => submitChoice(side)}
                 disabled={submitting}
                 className="relative aspect-[3/4] rounded-2xl overflow-hidden bg-muted disabled:opacity-60 active:scale-[0.98] transition-transform"
@@ -643,7 +645,7 @@ export default function PlayDuel() {
               </button>
             );
           })}
-        </div>
+        </VoteGestureArea>
 
         <div className="mt-5 flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
           <Sparkles className="h-3 w-3" />

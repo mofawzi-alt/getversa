@@ -163,3 +163,5 @@
 - [x] Prevent finger taps from answering on Home; preserve mouse/keyboard and other controls.
 - [x] Verify horizontal swipes, short touches and vertical scrolling in phone-sized preview; 135 tests pass.
 - [ ] Owner Safari check before any release or Capgo upload.
+- [x] Tap and swipe both answer on every question card; one-time "Swipe or tap to choose" hint. Phone-sized preview checks and 143 tests pass.
+- [ ] Owner Safari check on iPhone before any release or Capgo upload.

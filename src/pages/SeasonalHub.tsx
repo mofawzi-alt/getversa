@@ -1,3 +1,4 @@
+import { classifyGesture, dismissVoteHint, sideForSwipe, type VoteSide } from '@/lib/voteGesture';
 import { genuineResultsRpc } from '@/lib/genuineCounts';
 import { resultsReady } from '@/lib/resultGate';
 import LowVotes from '@/components/poll/LowVotes';
@@ -64,7 +65,7 @@ interface VoteResult {
   totalVotes: number;
 }
 
-const SWIPE_THRESHOLD = 80;
+const SWIPE_THRESHOLD = 45;
 
 export default function SeasonalHub() {
   const { t } = useT();
@@ -247,6 +248,7 @@ function SectionSwipeView({
   const [dragX, setDragX] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const startXRef = useRef(0);
+  const pressRef = useRef<{ y: number; dy: number; at: number; tap: VoteSide | null; card: Element | null }>({ y: 0, dy: 0, at: 0, tap: null, card: null });
   const queryClient = useQueryClient();
 
   const poll = polls[currentIndex];
@@ -303,20 +305,26 @@ function SectionSwipeView({
   };
 
   // Swipe handlers
-  const handleStart = (clientX: number) => {
+  // Tap a side or swipe to answer; decided only when the finger or mouse lifts.
+  const handleStart = (clientX: number, clientY: number, event: { target: EventTarget; currentTarget: Element }) => {
     if (phase !== 'swipe' || isVoted) return;
     setIsDragging(true);
     startXRef.current = clientX;
+    const side = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-vote-side]')?.dataset.voteSide : undefined;
+    pressRef.current = { y: clientY, dy: 0, at: Date.now(), tap: side === 'A' || side === 'B' ? side : null, card: event.currentTarget };
   };
-  const handleMove = (clientX: number) => {
+  const handleMove = (clientX: number, clientY: number) => {
     if (!isDragging) return;
+    pressRef.current.dy = clientY - pressRef.current.y;
     setDragX(clientX - startXRef.current);
   };
   const handleEnd = () => {
     if (!isDragging) return;
     setIsDragging(false);
-    if (dragX < -SWIPE_THRESHOLD) handleVote('A');
-    else if (dragX > SWIPE_THRESHOLD) handleVote('B');
+    const began = pressRef.current;
+    const verdict = classifyGesture(dragX, began.dy, Date.now() - began.at);
+    const side = verdict === 'tap' ? began.tap : verdict ? sideForSwipe(began.card, verdict) : null;
+    if (side) { dismissVoteHint(); handleVote(side); }
     setDragX(0);
   };
 
@@ -420,17 +428,17 @@ function SectionSwipeView({
               : 'none',
             transition: isDragging ? 'none' : 'transform 0.3s ease-out',
           }}
-          onTouchStart={e => handleStart(e.touches[0].clientX)}
-          onTouchMove={e => { handleMove(e.touches[0].clientX); if (Math.abs(dragX) > 10) e.preventDefault(); }}
+          onTouchStart={e => handleStart(e.touches[0].clientX, e.touches[0].clientY, e)}
+          onTouchMove={e => { handleMove(e.touches[0].clientX, e.touches[0].clientY); if (Math.abs(dragX) > 10) e.preventDefault(); }}
           onTouchEnd={handleEnd}
-          onMouseDown={e => { e.preventDefault(); handleStart(e.clientX); }}
-          onMouseMove={e => handleMove(e.clientX)}
+          onMouseDown={e => { e.preventDefault(); handleStart(e.clientX, e.clientY, e); }}
+          onMouseMove={e => handleMove(e.clientX, e.clientY)}
           onMouseUp={handleEnd}
           onMouseLeave={() => isDragging && handleEnd()}
         >
           <div className="flex h-full w-full relative">
             {/* Option A */}
-            <div className="w-1/2 h-full relative overflow-hidden">
+            <div data-vote-side="A" className="w-1/2 h-full relative overflow-hidden">
               {poll.image_a_url ? (
                 <img src={getPollDisplayImageSrc({ imageUrl: poll.image_a_url, option: poll.option_a, question: poll.question, side: 'A' })} alt={poll.option_a} className="w-full h-full object-contain bg-black" draggable={false} onError={(e) => { e.currentTarget.style.display = 'none'; e.currentTarget.parentElement!.classList.add('bg-gradient-to-br', 'from-amber-900/40', 'to-black'); }} />
               ) : (
@@ -450,7 +458,7 @@ function SectionSwipeView({
             <div className="absolute inset-y-0 left-1/2 w-[2px] bg-amber-500/20 z-10" />
 
             {/* Option B */}
-            <div className="w-1/2 h-full relative overflow-hidden">
+            <div data-vote-side="B" className="w-1/2 h-full relative overflow-hidden">
               {poll.image_b_url ? (
                 <img src={getPollDisplayImageSrc({ imageUrl: poll.image_b_url, option: poll.option_b, question: poll.question, side: 'B' })} alt={poll.option_b} className="w-full h-full object-contain bg-black" draggable={false} onError={(e) => { e.currentTarget.style.display = 'none'; e.currentTarget.parentElement!.classList.add('bg-gradient-to-br', 'from-amber-900/40', 'to-black'); }} />
               ) : (

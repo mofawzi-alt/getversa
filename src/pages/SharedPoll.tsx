@@ -1,3 +1,5 @@
+import VoteGestureArea from '@/components/poll/VoteGestureArea';
+import VoteHint from '@/components/poll/VoteHint';
 import { resultsReady } from '@/lib/resultGate';
 import LowVotes from '@/components/poll/LowVotes';
 import { useState, useEffect, useCallback } from 'react';
@@ -242,12 +244,14 @@ function SharedPollPage() {
         </div>
 
         {/* Options */}
-        <div className="flex-1 flex flex-col justify-center px-4 gap-4 pb-8">
+        <VoteGestureArea onVote={handleVote} enabled={!isVoting} className="relative flex-1 flex flex-col justify-center px-4 gap-4 pb-8">
+          <VoteHint label={t('Swipe or tap to choose')} />
           {/* Option A */}
           <motion.button
             whileTap={{ scale: 0.97 }}
             onClick={() => handleVote('A')}
             disabled={isVoting}
+            data-vote-side="A"
             className="relative rounded-2xl overflow-hidden aspect-[16/10] w-full"
           >
             <img src={imgA} alt={pt.optionA} className="w-full h-full object-cover" />
@@ -264,6 +268,7 @@ function SharedPollPage() {
             whileTap={{ scale: 0.97 }}
             onClick={() => handleVote('B')}
             disabled={isVoting}
+            data-vote-side="B"
             className="relative rounded-2xl overflow-hidden aspect-[16/10] w-full"
           >
             <img src={imgB} alt={pt.optionB} className="w-full h-full object-cover" />
@@ -272,7 +277,7 @@ function SharedPollPage() {
               <p className="text-white font-bold text-lg text-left" dir="auto">{pt.optionB}</p>
             </div>
           </motion.button>
-        </div>
+        </VoteGestureArea>
 
         {isVoting && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/40 z-50">
@@ -548,11 +553,12 @@ function SharedPollPage() {
         <div className="px-6 py-4 text-center">
           <h1 className="text-xl font-bold text-white leading-tight" dir="auto">{gPt.question}</h1>
         </div>
-        <div className="flex-1 flex flex-col justify-center px-4 gap-4 pb-8">
+        <VoteGestureArea onVote={handleGuestVote} enabled={!isVoting} className="flex-1 flex flex-col justify-center px-4 gap-4 pb-8">
           <motion.button
             whileTap={{ scale: 0.97 }}
             onClick={() => handleGuestVote('A')}
             disabled={isVoting}
+            data-vote-side="A"
             className="relative rounded-2xl overflow-hidden aspect-[16/10] w-full"
           >
             <img src={gImgA} alt={gPt.optionA} className="w-full h-full object-cover" />
@@ -564,13 +570,14 @@ function SharedPollPage() {
             whileTap={{ scale: 0.97 }}
             onClick={() => handleGuestVote('B')}
             disabled={isVoting}
+            data-vote-side="B"
             className="relative rounded-2xl overflow-hidden aspect-[16/10] w-full"
           >
             <img src={gImgB} alt={gPt.optionB} className="w-full h-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
             <div className="absolute bottom-4 left-4"><p className="text-white font-bold text-lg" dir="auto">{gPt.optionB}</p></div>
           </motion.button>
-        </div>
+        </VoteGestureArea>
       </div>
     );
   }

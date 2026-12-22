@@ -1,3 +1,4 @@
+import { classifyGesture, dismissVoteHint, sideForSwipe, type VoteSide } from '@/lib/voteGesture';
 import LowVotes from '@/components/poll/LowVotes';
 import { resultsReady } from '@/lib/resultGate';
 import { fetchGenuineCounts, genuineSplit } from '@/lib/genuineCounts';
@@ -48,7 +49,7 @@ function triggerHaptic(intensity: 'light' | 'medium' = 'light') {
 
 const SUSPENSE_MS = 900;
 const RESULT_MS = 2500;
-const THRESHOLD = 90;
+const THRESHOLD = 45;
 
 interface Poll {
   id: string;
@@ -617,27 +618,31 @@ function FullScreenCard({
 
   const canSwipe = phase === 'swipe' && !disabled && !flyDir && !isVotedPoll;
 
-  const handleStart = (clientX: number) => {
+  // Tap a side or swipe to answer; decided only when the finger or mouse lifts.
+  const press = useRef<{ y: number; dy: number; at: number; tap: VoteSide | null; card: Element | null; left: boolean }>({ y: 0, dy: 0, at: 0, tap: null, card: null, left: true });
+  const handleStart = (clientX: number, clientY: number, event: { target: EventTarget; currentTarget: Element }) => {
     if (!canSwipe) return;
     setIsDragging(true);
     startX.current = clientX;
+    const side = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-vote-side]')?.dataset.voteSide : undefined;
+    const rect = event.currentTarget.getBoundingClientRect();
+    press.current = { y: clientY, dy: 0, at: Date.now(), tap: side === 'A' || side === 'B' ? side : null, card: event.currentTarget, left: clientX < rect.left + rect.width / 2 };
   };
-  const handleMove = (clientX: number) => {
+  const handleMove = (clientX: number, clientY: number) => {
     if (!isDragging) return;
+    press.current.dy = clientY - press.current.y;
     setDragX(clientX - startX.current);
   };
   const handleEnd = () => {
     if (!isDragging) return;
     setIsDragging(false);
-    if (dragX < -THRESHOLD) {
-      setFlyDir('left');
-      setTimeout(() => onVote('A'), 200);
-    } else if (dragX > THRESHOLD) {
-      setFlyDir('right');
-      setTimeout(() => onVote('B'), 200);
-    } else {
-      setDragX(0);
-    }
+    const began = press.current;
+    const verdict = classifyGesture(dragX, began.dy, Date.now() - began.at);
+    const side = verdict === 'tap' ? began.tap : verdict ? sideForSwipe(began.card, verdict) : null;
+    if (!side || !verdict) { setDragX(0); return; }
+    dismissVoteHint();
+    setFlyDir(verdict === 'tap' ? (began.left ? 'left' : 'right') : verdict);
+    setTimeout(() => onVote(side), 200);
   };
 
   // Reset on new poll
@@ -709,18 +714,18 @@ function FullScreenCard({
           transformStyle: 'preserve-3d',
         }}
         {...(canSwipe ? {
-          onTouchStart: (e: React.TouchEvent) => handleStart(e.touches[0].clientX),
-          onTouchMove: (e: React.TouchEvent) => { handleMove(e.touches[0].clientX); if (Math.abs(dragX) > 10) e.preventDefault(); },
+          onTouchStart: (e: React.TouchEvent) => handleStart(e.touches[0].clientX, e.touches[0].clientY, e),
+          onTouchMove: (e: React.TouchEvent) => { handleMove(e.touches[0].clientX, e.touches[0].clientY); if (Math.abs(dragX) > 10) e.preventDefault(); },
           onTouchEnd: handleEnd,
-          onMouseDown: (e: React.MouseEvent) => { e.preventDefault(); handleStart(e.clientX); },
-          onMouseMove: (e: React.MouseEvent) => handleMove(e.clientX),
+          onMouseDown: (e: React.MouseEvent) => { e.preventDefault(); handleStart(e.clientX, e.clientY, e); },
+          onMouseMove: (e: React.MouseEvent) => handleMove(e.clientX, e.clientY),
           onMouseUp: handleEnd,
           onMouseLeave: () => isDragging && handleEnd(),
         } : {})}
       >
         {/* Split images — full screen */}
         <div className="flex h-full w-full">
-          <div className="w-1/2 h-full relative overflow-hidden">
+          <div data-vote-side="A" className="w-1/2 h-full relative overflow-hidden">
             <PollOptionImage
               imageUrl={poll.image_a_url}
               option={poll.option_a}
@@ -736,7 +741,7 @@ function FullScreenCard({
             </div>
           </div>
           <div className="absolute inset-y-0 left-1/2 w-[2px] bg-white/20 z-10" />
-          <div className="w-1/2 h-full relative overflow-hidden">
+          <div data-vote-side="B" className="w-1/2 h-full relative overflow-hidden">
             <PollOptionImage
               imageUrl={poll.image_b_url}
               option={poll.option_b}

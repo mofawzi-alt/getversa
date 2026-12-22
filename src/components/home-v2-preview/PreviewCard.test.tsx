@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import PreviewCard from './PreviewCard';
 import { previewPolls, type PreviewFormat } from './previewData';
+import { resetVoteHintForTests } from '@/lib/voteGesture';
 
 const feedback = vi.hoisted(() => ({ haptic: vi.fn(), sound: vi.fn() }));
 vi.mock('@/lib/haptics', () => ({ hapticVote: feedback.haptic }));
@@ -31,15 +32,16 @@ beforeEach(() => vi.clearAllMocks());
 
 describe('Home answer gestures and feedback', () => {
   for (const format of ['split', 'cinematic', 'bold', 'color', 'insight'] as PreviewFormat[]) {
-    it(`does not answer on finger contact or a ${format} answer tap`, () => {
+    it(`never answers on finger contact; a ${format} tap answers once when the finger lifts`, () => {
       const { getByRole, onVote } = mount(format);
-      const option = getByRole('button', { name: previewPolls[0].optionA.en });
+      const option = getByRole('button', { name: previewPolls[0].optionB.en });
       touch(option, 'touchStart', 100, 150);
       expect(onVote).not.toHaveBeenCalled();
       touch(option, 'touchEnd', 102, 151);
+      // The click iOS fires after the touch must not count a second time.
       fireEvent.click(option, { detail: 1 });
-      expect(onVote).not.toHaveBeenCalled();
-      expect(feedback.haptic).not.toHaveBeenCalled();
+      expect(onVote).toHaveBeenCalledExactlyOnceWith(previewPolls[0].id, 'B');
+      expect(feedback.haptic).toHaveBeenCalledTimes(1);
     });
     for (const [dx, choice] of [[-50, 'A'], [50, 'B']] as const) {
       it(`selects ${choice} once for a 50px swipe that starts on a ${format} answer button`, () => {
@@ -60,8 +62,6 @@ describe('Home answer gestures and feedback', () => {
     fireEvent.click(option, { detail: 1 });
     expect(onVote).toHaveBeenCalledExactlyOnceWith(previewPolls[0].id, 'A');
     onVote.mockClear();
-    touch(option, 'touchStart', 100, 150);
-    touch(option, 'touchEnd', 100, 150);
     fireEvent.click(option, { detail: 0 });
     expect(onVote).toHaveBeenCalledExactlyOnceWith(previewPolls[0].id, 'A');
   });
@@ -111,6 +111,25 @@ describe('Home answer gestures and feedback', () => {
     touch(card, 'touchEnd', 150, 150);
     fireEvent.click(getByRole('button', { name: previewPolls[0].optionA.en }), { detail: 1 });
     expect(onVote).not.toHaveBeenCalled();
+  });
+  it('does not answer when a tap lands on the card outside both answers', () => {
+    const { card, onVote } = mount();
+    touch(card, 'touchStart', 190, 150);
+    touch(card, 'touchEnd', 190, 150);
+    expect(onVote).not.toHaveBeenCalled();
+  });
+  it('shows the one-time hint on the first card only, and hides it on the first answer', () => {
+    window.localStorage.clear();
+    resetVoteHintForTests();
+    const first = mount();
+    expect(first.getByTestId('vote-hint').textContent).toContain('Swipe or tap to choose');
+    const option = first.getByRole('button', { name: previewPolls[0].optionA.en });
+    touch(option, 'touchStart', 100, 150);
+    touch(option, 'touchEnd', 100, 150);
+    expect(first.queryByTestId('vote-hint')).toBeNull();
+    first.unmount();
+    resetVoteHintForTests(); // a later visit: the device already remembers the hint
+    expect(mount().queryByTestId('vote-hint')).toBeNull();
   });
   for (const extra of [{ pending: true }, { revealed: true }]) {
     it(`ignores selection when ${Object.keys(extra)[0]}`, () => {
