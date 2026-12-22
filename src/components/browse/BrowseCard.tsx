@@ -1,6 +1,8 @@
 import { Share2, Check, X, Send, Trophy, Sparkles, MapPin, Zap, Users, type LucideIcon } from 'lucide-react';
 import PollOptionImage from '@/components/poll/PollOptionImage';
 import LikeButton from '@/components/poll/LikeButton';
+import LowVotes from '@/components/poll/LowVotes';
+import { resultsReady } from '@/lib/resultGate';
 import { getCategoryColorClass, mapToVersaCategory } from '@/lib/categoryMeta';
 import ShareToStoryButton from '@/components/stories/ShareToStoryButton';
 import { getNativeSafeImageSrc } from '@/lib/pollImages';
@@ -145,7 +147,8 @@ export default function BrowseCard({
 
   const independentPct = !userPickedWinner && userPct != null ? Math.max(5, Math.round(userPct / 5) * 5) : null;
 
-  const isDivided = poll.winnerPct >= 45 && poll.winnerPct <= 55;
+  const showResults = resultsReady(poll.totalVotes);
+  const isDivided = !showResults || (poll.winnerPct >= 45 && poll.winnerPct <= 55);
   const verdictLabel =
     poll.winnerPct >= 80 ? t('Egypt overwhelmingly chose this')
     : poll.winnerPct >= 65 ? t('Egypt chose this')
@@ -231,7 +234,7 @@ export default function BrowseCard({
             </span>
           )}
           <span className={`ml-auto text-[12px] font-semibold ${subText} tabular-nums`}>
-            {poll.totalVotes.toLocaleString()} {t('votes')}
+            {showResults ? <>{poll.totalVotes.toLocaleString()} {t('votes')}</> : <LowVotes total={poll.totalVotes} />}
           </span>
         </div>
 
@@ -266,9 +269,11 @@ export default function BrowseCard({
                   <p className="text-white font-semibold text-[15px] line-clamp-2 leading-snug" style={{ textShadow: '0 1px 3px rgba(0,0,0,.45)' }} dir="auto">
                     {pt.optionA}
                   </p>
-                  <p className="text-white font-display font-extrabold text-[34px] leading-none mt-1 tabular-nums" style={{ textShadow: '0 2px 6px rgba(0,0,0,.5)' }}>
-                    {poll.percentA}<span className="text-[20px] font-bold">%</span>
-                  </p>
+                  {showResults && (
+                    <p className="text-white font-display font-extrabold text-[34px] leading-none mt-1 tabular-nums" style={{ textShadow: '0 2px 6px rgba(0,0,0,.5)' }}>
+                      {poll.percentA}<span className="text-[20px] font-bold">%</span>
+                    </p>
+                  )}
                 </div>
               </div>
               <div className="w-px bg-white/25 z-10" />
@@ -286,12 +291,15 @@ export default function BrowseCard({
                   <p className="text-white font-semibold text-[15px] line-clamp-2 leading-snug" style={{ textShadow: '0 1px 3px rgba(0,0,0,.45)' }} dir="auto">
                     {pt.optionB}
                   </p>
-                  <p className="text-white font-display font-extrabold text-[34px] leading-none mt-1 tabular-nums" style={{ textShadow: '0 2px 6px rgba(0,0,0,.5)' }}>
-                    {poll.percentB}<span className="text-[20px] font-bold">%</span>
-                  </p>
+                  {showResults && (
+                    <p className="text-white font-display font-extrabold text-[34px] leading-none mt-1 tabular-nums" style={{ textShadow: '0 2px 6px rgba(0,0,0,.5)' }}>
+                      {poll.percentB}<span className="text-[20px] font-bold">%</span>
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
+            {showResults && (
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
               <div className="bg-black/75 backdrop-blur-xl px-5 py-3 rounded-2xl text-center border border-white/20 shadow-2xl flex items-center gap-2.5">
                 <span className="text-2xl">⚖️</span>
@@ -301,6 +309,7 @@ export default function BrowseCard({
                 </div>
               </div>
             </div>
+            )}
           </>
         ) : (
           <>
@@ -372,6 +381,7 @@ export default function BrowseCard({
         )}
 
         {/* % split bar — merged onto the picture itself, edge-to-edge */}
+        {showResults && (
         <div className="absolute inset-x-0 bottom-0 z-20 pointer-events-none">
           <div className="flex items-center justify-between px-3 pb-1.5">
             <span className="text-[13px] font-extrabold tabular-nums text-white" style={{ textShadow: '0 1px 3px rgba(0,0,0,.6)' }}>
@@ -392,13 +402,14 @@ export default function BrowseCard({
             />
           </div>
         </div>
+        )}
       </div>
 
       {/* BOTTOM */}
       <div className={`shrink-0 relative z-10 px-4 pt-2 pb-2 space-y-1.5 border-t ${borderTop}`}>
         <div className="flex items-start justify-between gap-3">
           <div className="flex-1 min-w-0 space-y-2">
-            {poll.demoTags.length > 0 ? (
+            {showResults && poll.demoTags.length > 0 ? (
               <div className="flex flex-wrap gap-x-2.5 gap-y-1.5">
                 {poll.demoTags.map((tag, i) => (
                   <span
@@ -410,17 +421,17 @@ export default function BrowseCard({
                   </span>
                 ))}
               </div>
-            ) : (
+            ) : showResults ? (
               <span className={`inline-flex items-center gap-1.5 text-[14px] font-medium ${isLight ? 'text-foreground/85' : 'text-white/85'}`}>
                 🇪🇬 {t('Egypt chose this')} — <span className="font-bold tabular-nums">{poll.winnerPct}%</span>
               </span>
-            )}
+            ) : null}
 
           </div>
 
           <div className="shrink-0 flex flex-row items-center gap-1.5 pt-0.5">
             {extraSideAction}
-            {isSignedIn && (
+            {isSignedIn && showResults && (
               <ShareToStoryButton
                 variant="icon"
                 storyType="poll_result"
