@@ -1,9 +1,9 @@
-import { lowVoteLabel } from '@/lib/resultGate';
+import { lowVoteLabel, MIN_RESULT_VOTES, resultsReady } from '@/lib/resultGate';
 import { canShowPercentages } from './previewState';
 import type { PreviewLanguage, PreviewPoll } from './previewData';
 
 /** Story circles are a presentation of questions Home already loaded: no extra requests, no results beyond the card's own rules. */
-export type StoryCircleId = 'pulse' | 'hot' | 'closing' | 'live';
+export type StoryCircleId = 'pulse' | 'hot' | 'closing' | 'live' | 'guess';
 export const STORY_SLIDES = 5;
 export const HOT_TAKE_MIN_VOTES = 10;
 export const CLOSING_SOON_MS = 24 * 60 * 60 * 1000;
@@ -11,8 +11,8 @@ export const CLOSING_SOON_MS = 24 * 60 * 60 * 1000;
 const localDay = (date: Date, timeZone?: string) =>
   new Intl.DateTimeFormat('en-CA', { timeZone: timeZone || undefined, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
 
-export function storyCircles({ polls, dropPolls, livePolls, now, timeZone }: {
-  polls: PreviewPoll[]; dropPolls: PreviewPoll[]; livePolls: PreviewPoll[]; now: Date; timeZone?: string;
+export function storyCircles({ polls, dropPolls, livePolls, now, timeZone, votedIds }: {
+  polls: PreviewPoll[]; dropPolls: PreviewPoll[]; livePolls: PreviewPoll[]; now: Date; timeZone?: string; votedIds?: Set<string>;
 }): Record<StoryCircleId, PreviewPoll[]> {
   const today = localDay(now, timeZone);
   const fresh = polls.filter(p => p.releasedAt && localDay(new Date(p.releasedAt), timeZone) === today);
@@ -24,7 +24,17 @@ export function storyCircles({ polls, dropPolls, livePolls, now, timeZone }: {
   // Genuine engagement only; without enough of it, the editors' own hot-take flag decides.
   const engaged = polls.filter(p => p.evidenceKind === 'recorded' && p.votes >= HOT_TAKE_MIN_VOTES).sort((a, b) => b.votes - a.votes);
   const hot = engaged.length ? engaged : polls.filter(p => p.hotTake);
-  return { pulse: pulse.slice(0, STORY_SLIDES), hot: hot.slice(0, STORY_SLIDES), closing: closing.slice(0, STORY_SLIDES), live: livePolls.slice(0, STORY_SLIDES) };
+  const shown = { pulse: pulse.slice(0, STORY_SLIDES), hot: hot.slice(0, STORY_SLIDES), closing: closing.slice(0, STORY_SLIDES), live: livePolls.slice(0, STORY_SLIDES) };
+  // Guess the Result: genuine counts only, never a question another circle already shows, never one whose result the person has already seen.
+  const taken = new Set([...shown.pulse, ...shown.hot, ...shown.closing, ...shown.live].map(p => p.id));
+  const guess: PreviewPoll[] = [];
+  for (const p of [...polls].sort((a, b) => b.votes - a.votes)) {
+    if (p.evidenceKind !== 'recorded' || p.sourceKind === 'live' || taken.has(p.id)) continue;
+    if (votedIds?.has(p.id) && resultsReady(p.votes)) continue;
+    taken.add(p.id);
+    guess.push(p);
+  }
+  return { ...shown, guess: guess.slice(0, STORY_SLIDES) };
 }
 
 type StoryT = (key: string, vars?: Record<string, string | number>) => string;
@@ -45,4 +55,18 @@ export function storyBody(circle: StoryCircleId, poll: PreviewPoll, voted: boole
   if (circle === 'hot') return t('{a} or {b}? This one divides people. Pick your side.', { a, b });
   if (circle === 'live') return t('{a} or {b}? A member is waiting for answers right now.', { a, b });
   return t("{a} or {b}? One of today's questions. Add your answer.", { a, b });
+}
+
+export type GuessOutcome =
+  | { state: 'locked'; votes: number; needed: number; progress: number }
+  | { state: 'revealed'; votes: number; percentA: number; percentB: number; winner: 'A' | 'B' | null; correct: boolean | null };
+
+/** A guess is never a vote. Results unlock from ten genuine votes; below that only the count and what is still needed. */
+export function guessOutcome(poll: PreviewPoll, predicted?: 'A' | 'B'): GuessOutcome {
+  const votes = poll.evidenceKind === 'recorded' && Number.isInteger(poll.votes) && poll.votes > 0 ? poll.votes : 0;
+  if (!resultsReady(votes)) return { state: 'locked', votes, needed: MIN_RESULT_VOTES - votes, progress: votes / MIN_RESULT_VOTES };
+  const percentA = poll.percentA;
+  const percentB = 100 - percentA;
+  const winner = percentA === percentB ? null : percentA > percentB ? 'A' : 'B';
+  return { state: 'revealed', votes, percentA, percentB, winner, correct: predicted && winner ? predicted === winner : null };
 }

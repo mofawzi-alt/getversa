@@ -217,6 +217,7 @@ export const previewStories = [
   { id: 'friends', label: { en: 'Friends', ar: 'الأصحاب' }, title: { en: 'Your circle chose a night in', ar: 'دايرتك اختارت سهرة في البيت' }, body: { en: 'A simulated friends-only result shows how social context can stay useful.', ar: 'نتيجة تجريبية للأصدقاء بتوضح إزاي السياق الاجتماعي يبقى مفيد.' }, image: img('photo-1529156069898-49953e39b3ac') },
   { id: 'closing', label: { en: 'Closing Soon', ar: 'ينتهي قريباً' }, title: { en: 'Three decisions close tonight', ar: 'تلات قرارات بتقفل النهارده' }, body: { en: 'Closing deadlines are grouped here instead of competing for space on Home.', ar: 'مواعيد الإغلاق متجمعة هنا بدل ما تزاحم بعضها في الرئيسية.' }, image: img('photo-1504674900247-0877df9cc836') },
   { id: 'live', label: { en: 'Live Ask', ar: 'سؤال مباشر' }, title: { en: 'New Cairo needs a study spot', ar: 'التجمع محتاجة مكان للمذاكرة' }, body: { en: 'A community member is comparing a quiet café with a lively group spot.', ar: 'واحدة من المجتمع بتقارن بين كافيه هادي ومكان حيوي للأصحاب.' }, image: img('photo-1495474472287-4d71bcdd2085') },
+  { id: 'guess', label: { en: 'Guess the Result', ar: 'خمّن النتيجة' }, title: { en: 'What do you think most people picked?', ar: 'تفتكر أغلب الناس اختاروا إيه؟' }, body: { en: 'Guess first, then see what people really chose.', ar: 'خمّن الأول وبعدين شوف الناس اختارت إيه فعلاً.' }, image: img('photo-1529156069898-49953e39b3ac') },
 ];
 
 export const AGE_BANDS: LocalizedText[] = [

@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { ChevronLeft, X } from 'lucide-react';
 import PreviewCard, { type PreviewT } from './PreviewCard';
 import { type LocalizedText, type PreviewLanguage, type PreviewPoll } from './previewData';
+import type { GuessOutcome } from './previewStories';
 
 export interface PreviewStory {
   id: string;
@@ -18,6 +19,8 @@ export interface PreviewStory {
   /** Circle this slide belongs to; the progress bars show that circle's slides. */
   group?: string;
   action?: { label: string; onSelect: () => void };
+  /** Guess the Result: a prediction kept apart from votes; the outcome carries only what the result rules allow. */
+  guess?: { predicted?: 'A' | 'B'; outcome: GuessOutcome; onPredict: (choice: 'A' | 'B') => void };
 }
 
 const text = (value: LocalizedText, lang: PreviewLanguage) => value[lang];
@@ -80,8 +83,12 @@ export function StoryViewer({ stories, index, onIndexChange, onClose, lang, acce
     if (next >= stories.length) { onClose(); return; }
     onIndexChange(next);
   };
+  const guess = story?.guess;
+  // A guess slide waits for the person's guess, then gives time to read the outcome.
+  const waitingForGuess = Boolean(guess && !guess.predicted);
   useEffect(() => {
     setProgress(0);
+    if (waitingForGuess) return;
     const start = Date.now();
     const id = window.setInterval(() => {
       const p = (Date.now() - start) / STORY_MS;
@@ -89,7 +96,7 @@ export function StoryViewer({ stories, index, onIndexChange, onClose, lang, acce
     }, 50);
     return () => window.clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index]);
+  }, [index, waitingForGuess]);
   if (!story) return null;
   const stackedPair = Boolean(story.imageB && story.imageB !== story.image && (story.group === 'pulse' || story.group === 'closing'));
   return (
@@ -133,8 +140,52 @@ export function StoryViewer({ stories, index, onIndexChange, onClose, lang, acce
         <Button type="button" onClick={onClose} aria-label={t('Close')} className="absolute end-4 top-[calc(1.75rem+env(safe-area-inset-top))] z-20 grid h-11 w-11 place-items-center rounded-full bg-[rgb(var(--v2-dark-rgb)/0.4)] text-[var(--v2-on-accent)]"><X className="h-5 w-5" /></Button>
         <div className="pointer-events-none absolute inset-x-6 bottom-[calc(2rem+env(safe-area-inset-bottom))] z-20 text-[var(--v2-on-accent)]">
           <span className="text-[10px] font-extrabold uppercase tracking-[.12em]">{text(story.label, lang)}</span>
-          <h2 className="mb-2 mt-3 font-display text-4xl font-bold leading-[1.04] tracking-[-0.045em]">{text(story.title, lang)}</h2>
-          <p className="max-w-md text-sm leading-relaxed opacity-80">{text(story.body, lang)}</p>
+          <h2 className={`mb-2 mt-3 font-display font-bold leading-[1.04] tracking-[-0.045em] ${guess ? 'text-[28px]' : 'text-4xl'}`}>{text(story.title, lang)}</h2>
+          <p className={`max-w-md leading-relaxed ${guess ? 'text-base font-semibold' : 'text-sm opacity-80'}`}>{text(story.body, lang)}</p>
+          {guess && story.optionA && story.optionB && (() => {
+            const names = { A: text(story.optionA, lang), B: text(story.optionB, lang) };
+            const { outcome, predicted } = guess;
+            if (!predicted) return (
+              <div className="pointer-events-auto mt-4 max-w-md" data-testid="story-guess-choices">
+                <div className="grid grid-cols-2 gap-2">
+                  {(['A', 'B'] as const).map(side => (
+                    <Button key={side} type="button" onClick={() => guess.onPredict(side)} className="min-h-12 rounded-2xl border border-[rgb(var(--v2-on-accent-rgb)/0.45)] bg-[rgb(var(--v2-on-accent-rgb)/0.16)] px-3 py-2 text-sm font-bold leading-tight text-[var(--v2-on-accent)] backdrop-blur-sm">{names[side]}</Button>
+                  ))}
+                </div>
+                <p className="mt-2 text-[11px] opacity-70">{t('Your guess is not a vote.')}</p>
+              </div>
+            );
+            return (
+              <div className="mt-4 max-w-md" data-testid="story-guess-outcome" data-state={outcome.state}>
+                <p className="text-sm font-semibold">
+                  {t('You guessed {option}.', { option: names[predicted] })}{' '}
+                  {outcome.state === 'revealed' && (outcome.winner === null ? t('It is an even split.')
+                    : t(outcome.correct ? 'Spot on. Most people picked {option}.' : 'Not this time. Most people picked {option}.', { option: names[outcome.winner] }))}
+                </p>
+                {outcome.state === 'revealed' ? (
+                  <>
+                    <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-[rgb(var(--v2-on-accent-rgb)/0.3)]" role="img" aria-label={`${names.A} ${outcome.percentA}% · ${names.B} ${outcome.percentB}%`}>
+                      <div className="h-full bg-[var(--v2-accent)]" style={{ width: `${outcome.percentA}%` }} />
+                    </div>
+                    <div className="mt-1.5 flex justify-between gap-3 text-[12px] font-bold">
+                      <span className="min-w-0 truncate">{names.A} {outcome.percentA}%</span>
+                      <span className="min-w-0 truncate">{names.B} {outcome.percentB}%</span>
+                    </div>
+                    <p className="mt-1 text-[11px] opacity-70">{t(outcome.votes === 1 ? '{count} recorded vote' : '{count} recorded votes', { count: outcome.votes })}</p>
+                  </>
+                ) : (
+                  <>
+                    <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-[rgb(var(--v2-on-accent-rgb)/0.3)]" role="progressbar" aria-valuemin={0} aria-valuemax={10} aria-valuenow={outcome.votes}>
+                      <div className="h-full rounded-full bg-[var(--v2-on-accent)]" style={{ width: `${outcome.progress * 100}%` }} />
+                    </div>
+                    <p className="mt-1.5 text-[12px] font-bold">
+                      {t('{votes} of 10 votes', { votes: outcome.votes })} · {outcome.needed === 1 ? t('1 more vote unlocks the results') : t('{count} more votes unlock the results', { count: outcome.needed })}
+                    </p>
+                  </>
+                )}
+              </div>
+            );
+          })()}
           {story.action && <Button type="button" onClick={story.action.onSelect} className="pointer-events-auto mt-5 inline-flex min-h-11 items-center rounded-full bg-[var(--v2-on-accent)] px-5 text-[12px] font-extrabold text-[var(--v2-dark)]">{story.action.label}</Button>}
         </div>
       </div>

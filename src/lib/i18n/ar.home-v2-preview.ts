@@ -180,6 +180,18 @@ const arHomeV2Preview: Record<string, string> = {
   'Take a photo, add two choices and get real answers from members.': 'صوّر، اكتب اختيارين، وخد إجابات حقيقية من الأعضاء.',
   'Create a Live Ask': 'اعمل سؤال مباشر',
   'Swipe or tap to choose': 'اسحب أو دوس عشان تختار',
+  'Guess the Result': 'خمّن النتيجة',
+  'What do you think most people picked?': 'تفتكر أغلب الناس اختاروا إيه؟',
+  'Your guess is not a vote.': 'تخمينك مش تصويت.',
+  'You guessed {option}.': 'خمّنت {option}.',
+  'Spot on. Most people picked {option}.': 'صح! أغلب الناس اختاروا {option}.',
+  'Not this time. Most people picked {option}.': 'مش المرة دي. أغلب الناس اختاروا {option}.',
+  'Most people picked {option}.': 'أغلب الناس اختاروا {option}.',
+  'It is an even split.': 'النتيجة متعادلة بالظبط.',
+  '{votes} of 10 votes': '{votes} من 10 أصوات',
+  '{count} more votes unlock the results': 'باقي {count} أصوات والنتيجة تظهر',
+  '1 more vote unlocks the results': 'باقي صوت واحد والنتيجة تظهر',
+  'Cast your vote': 'صوّت دلوقتي',
 };
 
 export default arHomeV2Preview;

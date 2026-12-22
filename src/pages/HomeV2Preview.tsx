@@ -22,7 +22,7 @@ import PreviewCard from '@/components/home-v2-preview/PreviewCard';
 import EditorialStrip from '@/components/home-v2-preview/EditorialStrip';
 import BrandPackBanner from '@/components/home/BrandPackBanner';
 import { ImmersiveViewer, PreviewSheet, StoryViewer, type PreviewStory } from '@/components/home-v2-preview/PreviewOverlays';
-import { storyBody, storyCircles, type StoryCircleId } from '@/components/home-v2-preview/previewStories';
+import { guessOutcome, storyBody, storyCircles, type StoryCircleId } from '@/components/home-v2-preview/previewStories';
 import {
   previewStories,
   type PreviewPoll, type PreviewTab,
@@ -44,6 +44,7 @@ const tabs: { id: PreviewTab; label: string }[] = [
   { id: 'following', label: 'Following' },
 ];
 
+const GUESS_STORAGE_KEY = 'versa:home-v2:story-guesses:v1';
 export default function HomeV2Preview() {
   const navigate = useNavigate();
   const { user, isAdmin } = useAuth();
@@ -82,7 +83,17 @@ export default function HomeV2Preview() {
   const creditBump = integration.award;
   const nextRelease = nextDropAt(integration.now, settings);
   // Story circles present questions Home already loaded; a circle with nothing real to show is hidden (Friends and Live Ask always stay).
-  const circles = storyCircles({ polls, dropPolls, livePolls, now: integration.now, timeZone: settings.timeZone });
+  // Guesses are a story game kept on this device only: never votes, never counted anywhere.
+  const [guesses, setGuesses] = useState<Record<string, 'A' | 'B'>>(() => {
+    try { const saved = JSON.parse(localStorage.getItem(GUESS_STORAGE_KEY) || '{}'); return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {}; } catch { return {}; }
+  });
+  const predict = (pollId: string, choice: 'A' | 'B') => setGuesses(previous => {
+    if (previous[pollId]) return previous;
+    const next = Object.fromEntries([...Object.entries(previous).slice(-199), [pollId, choice]]) as Record<string, 'A' | 'B'>;
+    try { localStorage.setItem(GUESS_STORAGE_KEY, JSON.stringify(next)); } catch { /* the guess still shows for this visit */ }
+    return next;
+  });
+  const circles = storyCircles({ polls, dropPolls, livePolls, now: integration.now, timeZone: settings.timeZone, votedIds: new Set(Object.keys(votes)) });
   const circleOf = (id: string) => circles[id as StoryCircleId] ?? [];
   const stories = previewStories.filter(story => story.id === 'friends' || story.id === 'live' || circleOf(story.id).length > 0)
     .map(story => ({ ...story, image: circleOf(story.id)[0]?.heroImage || story.image, imageB: circleOf(story.id)[0]?.imageB || undefined }));
@@ -93,6 +104,16 @@ export default function HomeV2Preview() {
       const body = t('Take a photo, add two choices and get real answers from members.');
       return [{ ...base, id: 'live:invite', image: story.image, title: { en: t('Ask your own question'), ar: t('Ask your own question') }, body: { en: body, ar: body },
         action: { label: t('Create a Live Ask'), onSelect: createLiveAsk } }];
+    }
+    if (story.id === 'guess') {
+      const headline = t('What do you think most people picked?');
+      return circles.guess.map(poll => {
+        const voted = Boolean(votes[poll.id]);
+        return { ...base, id: `guess:${poll.id}`, image: poll.heroImage || story.image, imageB: poll.imageB || undefined, optionA: poll.optionA, optionB: poll.optionB,
+          title: { en: headline, ar: headline }, body: poll.question,
+          guess: { predicted: guesses[poll.id], outcome: guessOutcome(poll, guesses[poll.id]), onPredict: (choice: 'A' | 'B') => predict(poll.id, choice) },
+          action: { label: t(voted ? 'Open this question' : 'Cast your vote'), onSelect: () => { setStoryId(null); setImmersive(poll.id); } } };
+      });
     }
     return circleOf(story.id).map(poll => {
       const voted = Boolean(votes[poll.id]);
@@ -297,7 +318,7 @@ export default function HomeV2Preview() {
           })}
           {stories.map((story, index) => (
             <Button key={story.id} type="button" onClick={() => story.id === 'friends' ? navigate('/friends') : setStoryId(viewerStories.find(slide => slide.group === story.id)?.id ?? null)} className="v2-story flex-none text-center">
-              <span className={`v2-story-ring relative mx-auto mb-1 block rounded-full p-[3px] ${index > 2 ? 'v2-ring-seen' : 'v2-ring'}`}>
+              <span className={`v2-story-ring relative mx-auto mb-1 block rounded-full p-[3px] ${index > 2 && story.id !== 'guess' ? 'v2-ring-seen' : 'v2-ring'}`}>
                 <span className="block h-full w-full overflow-hidden rounded-full border-[3px] border-[var(--v2-surface)] bg-[var(--v2-line)]">
                   {story.imageB && story.imageB !== story.image
                     ? <span className="flex h-full w-full" dir="ltr"><img src={story.image} alt="" className="h-full w-1/2 object-cover" /><img src={story.imageB} alt="" className="h-full w-1/2 object-cover" /></span>
