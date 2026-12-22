@@ -158,3 +158,8 @@
 - [ ] Waiting on owner: the remaining 139 logo/packaging photos, left for later on the owner's word.
 - [ ] Waiting on owner: iPhone test, then approval for publish and Capgo upload.
 - [x] Starter votes stay stored and excluded (owner decision); CSV backup saved in Files.
+
+## iPhone swipe — 22 Dec
+- [x] Prevent finger taps from answering on Home; preserve mouse/keyboard and other controls.
+- [x] Verify horizontal swipes, short touches and vertical scrolling in phone-sized preview; 135 tests pass.
+- [ ] Owner Safari check before any release or Capgo upload.

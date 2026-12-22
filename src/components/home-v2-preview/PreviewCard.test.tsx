@@ -31,14 +31,15 @@ beforeEach(() => vi.clearAllMocks());
 
 describe('Home answer gestures and feedback', () => {
   for (const format of ['split', 'cinematic', 'bold', 'color', 'insight'] as PreviewFormat[]) {
-    it(`gives one haptic on a ${format} answer tap`, () => {
+    it(`does not answer on finger contact or a ${format} answer tap`, () => {
       const { getByRole, onVote } = mount(format);
       const option = getByRole('button', { name: previewPolls[0].optionA.en });
       touch(option, 'touchStart', 100, 150);
+      expect(onVote).not.toHaveBeenCalled();
       touch(option, 'touchEnd', 102, 151);
-      fireEvent.click(option);
-      expect(onVote).toHaveBeenCalledExactlyOnceWith(previewPolls[0].id, 'A');
-      expect(feedback.haptic).toHaveBeenCalledTimes(1);
+      fireEvent.click(option, { detail: 1 });
+      expect(onVote).not.toHaveBeenCalled();
+      expect(feedback.haptic).not.toHaveBeenCalled();
     });
     for (const [dx, choice] of [[-50, 'A'], [50, 'B']] as const) {
       it(`selects ${choice} once for a 50px swipe that starts on a ${format} answer button`, () => {
@@ -47,12 +48,41 @@ describe('Home answer gestures and feedback', () => {
         touch(option, 'touchStart', 190, 150);
         touch(option, 'touchMove', 190 + dx / 2, 153);
         touch(option, 'touchEnd', 190 + dx, 156);
-        fireEvent.click(option);
+        fireEvent.click(option, { detail: 1 });
         expect(onVote).toHaveBeenCalledExactlyOnceWith(previewPolls[0].id, choice);
         expect(feedback.haptic).toHaveBeenCalledTimes(1);
       });
     }
   }
+  it('keeps mouse clicks and keyboard activation available', () => {
+    const { getByRole, onVote } = mount();
+    const option = getByRole('button', { name: previewPolls[0].optionA.en });
+    fireEvent.click(option, { detail: 1 });
+    expect(onVote).toHaveBeenCalledExactlyOnceWith(previewPolls[0].id, 'A');
+    onVote.mockClear();
+    touch(option, 'touchStart', 100, 150);
+    touch(option, 'touchEnd', 100, 150);
+    fireEvent.click(option, { detail: 0 });
+    expect(onVote).toHaveBeenCalledExactlyOnceWith(previewPolls[0].id, 'A');
+  });
+  it('blocks browser takeover only for horizontal movement', () => {
+    const { card } = mount();
+    touch(card, 'touchStart', 190, 150);
+    const point = { identifier: 1, clientX: 160, clientY: 152 };
+    const move = new Event('touchmove', { bubbles: true, cancelable: true });
+    Object.defineProperty(move, 'touches', { value: [point] });
+    fireEvent(card, move);
+    expect(move.defaultPrevented).toBe(true);
+  });
+  it('keeps Share usable after a touch', () => {
+    const { getByRole } = mount();
+    const option = getByRole('button', { name: previewPolls[0].optionA.en });
+    touch(option, 'touchStart', 100, 150);
+    touch(option, 'touchEnd', 100, 150);
+    const share = getByRole('button', { name: /^Share$/ });
+    fireEvent.click(share, { detail: 1 });
+    expect(share.getAttribute('aria-expanded')).toBe('true');
+  });
   it('has touch-action pan-y on the swipe card', () => {
     expect(mount().card.style.touchAction).toBe('pan-y');
   });
@@ -62,7 +92,7 @@ describe('Home answer gestures and feedback', () => {
     touch(card, 'touchMove', 192, 180);
     touch(card, 'touchMove', 260, 300);
     touch(card, 'touchEnd', 320, 310);
-    fireEvent.click(getByRole('button', { name: previewPolls[0].optionA.en }));
+    fireEvent.click(getByRole('button', { name: previewPolls[0].optionA.en }), { detail: 1 });
     expect(onVote).not.toHaveBeenCalled();
     expect(feedback.haptic).not.toHaveBeenCalled();
   });
@@ -71,7 +101,7 @@ describe('Home answer gestures and feedback', () => {
     touch(card, 'touchStart', 190, 150);
     touch(card, 'touchMove', 130, 150);
     touch(card, 'touchCancel', 100, 150);
-    fireEvent.click(getByRole('button', { name: previewPolls[0].optionA.en }));
+    fireEvent.click(getByRole('button', { name: previewPolls[0].optionA.en }), { detail: 1 });
     expect(onVote).not.toHaveBeenCalled();
   });
   it('does not vote for a short horizontal drag', () => {
@@ -79,7 +109,7 @@ describe('Home answer gestures and feedback', () => {
     touch(card, 'touchStart', 190, 150);
     touch(card, 'touchMove', 170, 150);
     touch(card, 'touchEnd', 150, 150);
-    fireEvent.click(getByRole('button', { name: previewPolls[0].optionA.en }));
+    fireEvent.click(getByRole('button', { name: previewPolls[0].optionA.en }), { detail: 1 });
     expect(onVote).not.toHaveBeenCalled();
   });
   for (const extra of [{ pending: true }, { revealed: true }]) {
