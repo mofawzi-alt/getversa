@@ -38,21 +38,31 @@ export function storyCircles({ polls, dropPolls, livePolls, now, timeZone }: {
 
 type StoryT = (key: string, vars?: Record<string, string | number>) => string;
 
+/** The short name of an option: what comes before the dash ("Sahel — glamorous…" → "Sahel"). */
+export function shortOption(label: string): string {
+  return label.split(/\s+[—–-]\s+/)[0].trim() || label;
+}
+
 /** Results follow the card's rule (after the person's own answer, genuine counts only); otherwise a participation prompt. */
 export function storyBody(circle: StoryCircleId, poll: PreviewPoll, voted: boolean, now: Date, lang: PreviewLanguage, t: StoryT): string {
-  const a = poll.optionA[lang];
-  const b = poll.optionB[lang];
+  // Daily Pulse and Closing Soon name the options on the photos, so their line stays short.
+  const brief = circle === 'pulse' || circle === 'closing';
+  const a = brief ? shortOption(poll.optionA[lang]) : poll.optionA[lang];
+  const b = brief ? shortOption(poll.optionB[lang]) : poll.optionB[lang];
   if (voted && canShowPercentages(poll.votes, poll.evidenceKind)) {
     const count = t(poll.votes === 1 ? '{count} recorded vote' : '{count} recorded votes', { count: poll.votes });
     return `${a} ${poll.percentA}% · ${b} ${100 - poll.percentA}% — ${count}`;
   }
+  if (voted && brief) return `${t('Your answer is in.')} ${lowVoteLabel(poll.votes, lang)}`;
   if (voted) return `${t('{a} or {b}? Your answer is in.', { a, b })} ${lowVoteLabel(poll.votes, lang)}`;
   if (circle === 'closing' && poll.endsAt) {
     const hours = Math.max(1, Math.ceil((new Date(poll.endsAt).getTime() - now.getTime()) / 3_600_000));
+    return t('Closes in {count}h.', { count: hours });
     return t('{a} or {b}? Closes in {count}h. Answer before it ends.', { a, b, count: hours });
   }
   if (circle === 'hot') return t('{a} or {b}? This one divides people. Pick your side.', { a, b });
   if (circle === 'live') return t('{a} or {b}? A member is waiting for answers right now.', { a, b });
+  if (brief) return t("One of today's questions.");
   return t("{a} or {b}? One of today's questions. Add your answer.", { a, b });
 }
 

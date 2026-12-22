@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import Button from './PreviewButton';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, X } from 'lucide-react';
 import PreviewCard, { type PreviewT } from './PreviewCard';
 import { type LocalizedText, type PreviewLanguage, type PreviewPoll } from './previewData';
-import type { GuessOutcome } from './previewStories';
+import { shortOption, type GuessOutcome } from './previewStories';
 
 export interface PreviewStory {
   id: string;
@@ -97,8 +97,30 @@ export function StoryViewer({ stories, index, onIndexChange, onClose, lang, acce
     return () => window.clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index, waitingForGuess]);
+  const stackedPair = Boolean(story && story.imageB && story.imageB !== story.image && (story.group === 'pulse' || story.group === 'closing'));
+  const textRef = useRef<HTMLDivElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  // Stacked stories: shrink the question until it fits in three lines inside its own area.
+  useLayoutEffect(() => {
+    const title = titleRef.current; const box = textRef.current; const inner = innerRef.current;
+    if (!title || !box || !inner) return;
+    title.style.fontSize = '';
+    if (!stackedPair) return;
+    const fit = () => {
+      for (let size = 28; size >= 14; size -= 1) {
+        title.style.fontSize = `${size}px`;
+        const lines = title.scrollHeight / parseFloat(getComputedStyle(title).lineHeight);
+        const style = getComputedStyle(box);
+        const room = box.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+        if (lines <= 3.2 && inner.offsetHeight <= room) break;
+      }
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [stackedPair, story?.id, lang]);
   if (!story) return null;
-  const stackedPair = Boolean(story.imageB && story.imageB !== story.image && (story.group === 'pulse' || story.group === 'closing'));
   return (
     <PortalBase lang={lang} accent={accent}>
       <div
@@ -113,15 +135,17 @@ export function StoryViewer({ stories, index, onIndexChange, onClose, lang, acce
         }}
       >
         {stackedPair
-          ? <div key={story.id} className="relative flex min-h-0 flex-1 flex-col" data-testid="story-stacked-pair">
-              {([['A', story.image, story.optionA], ['B', story.imageB, story.optionB]] as const).map(([side, image, label]) => (
-                <div key={side} className="min-h-0 w-full flex-1">
-                  <div className="relative h-full w-full">
-                    <img src={image} alt={label ? text(label, lang) : ''} className={`block h-full w-full object-contain opacity-80 ${side === 'A' ? 'object-bottom' : 'object-top'}`} />
-                    {label && <span className={`absolute start-4 z-10 max-w-[calc(100%-5rem)] rounded-full bg-[rgb(var(--v2-dark-rgb)/0.65)] px-3 py-1.5 text-sm font-bold text-[var(--v2-on-accent)] ${side === 'A' ? 'bottom-3' : 'top-3'}`}>{text(label, lang)}</span>}
+          ? <div key={story.id} className="relative h-[60%] w-full shrink-0" data-testid="story-stacked-pair">
+              {([['A', story.image, story.optionA], ['B', story.imageB, story.optionB]] as const).map(([side, image, label]) => {
+                const name = label ? shortOption(text(label, lang)) : '';
+                return (
+                  <div key={side} className="relative h-1/2 w-full overflow-hidden" data-testid={`story-photo-${side}`}>
+                    <img src={image} alt={name} className="block h-full w-full object-cover object-[center_30%]" />
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[rgb(var(--v2-dark-rgb)/0.85)] to-transparent" />
+                    {name && <span data-testid={`story-option-${side}`} className={`absolute start-4 z-10 max-w-[calc(100%-2rem)] truncate text-base font-bold text-[var(--v2-on-accent)] ${side === 'A' ? 'bottom-6' : 'bottom-3'}`}>{name}</span>}
                   </div>
-                </div>
-              ))}
+                );
+              })}
               <span className="pointer-events-none absolute left-1/2 top-1/2 z-10 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[var(--v2-on-accent)] text-[10px] font-extrabold text-[var(--v2-dark)]">{t('VS')}</span>
             </div>
           : story.imageB && story.imageB !== story.image
@@ -140,10 +164,11 @@ export function StoryViewer({ stories, index, onIndexChange, onClose, lang, acce
         <button type="button" aria-label={t('Previous')} onClick={() => go(rtl ? 1 : -1)} className="absolute inset-y-0 left-0 z-10 w-1/3" />
         <button type="button" aria-label={t('Next')} onClick={() => go(rtl ? -1 : 1)} className="absolute inset-y-0 right-0 z-10 w-2/3" />
         <Button type="button" onClick={onClose} aria-label={t('Close')} className="absolute end-4 top-[calc(1.75rem+env(safe-area-inset-top))] z-20 grid h-11 w-11 place-items-center rounded-full bg-[rgb(var(--v2-dark-rgb)/0.4)] text-[var(--v2-on-accent)]"><X className="h-5 w-5" /></Button>
-        <div className={`pointer-events-none z-20 text-[var(--v2-on-accent)] ${stackedPair ? 'relative shrink-0 px-6 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-4' : 'absolute inset-x-6 bottom-[calc(2rem+env(safe-area-inset-bottom))]'}`} data-testid="story-text">
+        <div className={`pointer-events-none z-20 text-[var(--v2-on-accent)] ${stackedPair ? 'relative flex min-h-0 flex-1 flex-col justify-center overflow-hidden px-6 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3' : 'absolute inset-x-6 bottom-[calc(2rem+env(safe-area-inset-bottom))]'}`} data-testid="story-text" ref={textRef}>
+          <div ref={innerRef}>
           <span className="text-[10px] font-extrabold uppercase tracking-[.12em]">{text(story.label, lang)}</span>
-          <h2 className={`mb-2 mt-3 font-display font-bold leading-[1.04] tracking-[-0.045em] ${guess || stackedPair ? 'text-[28px]' : 'text-4xl'}`}>{text(story.title, lang)}</h2>
-          <p className={`max-w-md leading-relaxed ${guess ? 'text-base font-semibold' : 'text-sm opacity-80'}`}>{text(story.body, lang)}</p>
+          <h2 ref={titleRef} data-testid="story-title" className={`mb-2 mt-3 font-display font-bold tracking-[-0.045em] ${stackedPair ? 'line-clamp-3 leading-[1.12]' : 'leading-[1.04]'} ${guess || stackedPair ? 'text-[28px]' : 'text-4xl'}`}>{text(story.title, lang)}</h2>
+          <p data-testid="story-body" className={`max-w-md leading-relaxed ${guess ? 'text-base font-semibold' : 'text-sm opacity-80'}`}>{text(story.body, lang)}</p>
           {guess && story.optionA && story.optionB && (() => {
             const names = { A: text(story.optionA, lang), B: text(story.optionB, lang) };
             const { outcome, predicted } = guess;
@@ -190,7 +215,8 @@ export function StoryViewer({ stories, index, onIndexChange, onClose, lang, acce
               </div>
             );
           })()}
-          {story.action && <Button type="button" onClick={story.action.onSelect} className="pointer-events-auto mt-5 inline-flex min-h-11 items-center rounded-full bg-[var(--v2-on-accent)] px-5 text-[12px] font-extrabold text-[var(--v2-dark)]">{story.action.label}</Button>}
+          {story.action && <Button type="button" onClick={story.action.onSelect} data-testid="story-action" className={`pointer-events-auto inline-flex min-h-11 ${stackedPair ? 'mt-4' : 'mt-5'} items-center rounded-full bg-[var(--v2-on-accent)] px-5 text-[12px] font-extrabold text-[var(--v2-dark)]`}>{story.action.label}</Button>}
+          </div>
         </div>
       </div>
     </PortalBase>

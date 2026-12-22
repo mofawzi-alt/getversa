@@ -44,7 +44,7 @@ describe('Home story circles', () => {
   it('shows results only after the person answered and only from ten votes', () => {
     const p = poll('r', { votes: 4, percentA: 75 });
     expect(storyBody('pulse', p, false, now, 'en', t)).not.toMatch(/%/);
-    expect(storyBody('pulse', p, true, now, 'en', t)).toBe('Mango or Pistachio? Your answer is in. 4 people voted, results at 10 votes');
+    expect(storyBody('pulse', p, true, now, 'en', t)).toBe('Your answer is in. 4 people voted, results at 10 votes');
     expect(storyBody('hot', poll('big', { votes: 40, percentA: 60 }), true, now, 'en', t)).toBe('Mango 60% · Pistachio 40% — 40 recorded votes');
   });
   it('never shows percentages without genuine evidence, even after answering', () => {
