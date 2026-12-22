@@ -93,7 +93,7 @@ export default function HomeV2Preview() {
     try { localStorage.setItem(GUESS_STORAGE_KEY, JSON.stringify(next)); } catch { /* the guess still shows for this visit */ }
     return next;
   });
-  const circles = storyCircles({ polls, dropPolls, livePolls, now: integration.now, timeZone: settings.timeZone, votedIds: new Set(Object.keys(votes)) });
+  const circles = storyCircles({ polls, dropPolls, livePolls, now: integration.now, timeZone: settings.timeZone });
   const circleOf = (id: string) => circles[id as StoryCircleId] ?? [];
   const stories = previewStories.filter(story => story.id === 'friends' || story.id === 'live' || circleOf(story.id).length > 0)
     .map(story => ({ ...story, image: circleOf(story.id)[0]?.heroImage || story.image, imageB: circleOf(story.id)[0]?.imageB || undefined }));
@@ -111,7 +111,7 @@ export default function HomeV2Preview() {
         const voted = Boolean(votes[poll.id]);
         return { ...base, id: `guess:${poll.id}`, image: poll.heroImage || story.image, imageB: poll.imageB || undefined, optionA: poll.optionA, optionB: poll.optionB,
           title: { en: headline, ar: headline }, body: poll.question,
-          guess: { predicted: guesses[poll.id], outcome: guessOutcome(poll, guesses[poll.id]), onPredict: (choice: 'A' | 'B') => predict(poll.id, choice) },
+          guess: { predicted: guesses[poll.id], outcome: guessOutcome(poll, guesses[poll.id], voted), onPredict: (choice: 'A' | 'B') => predict(poll.id, choice) },
           action: { label: t(voted ? 'Open this question' : 'Cast your vote'), onSelect: () => { setStoryId(null); setImmersive(poll.id); } } };
       });
     }
@@ -318,7 +318,7 @@ export default function HomeV2Preview() {
           })}
           {stories.map((story, index) => (
             <Button key={story.id} type="button" onClick={() => story.id === 'friends' ? navigate('/friends') : setStoryId(viewerStories.find(slide => slide.group === story.id)?.id ?? null)} className="v2-story flex-none text-center">
-              <span className={`v2-story-ring relative mx-auto mb-1 block rounded-full p-[3px] ${index > 2 && story.id !== 'guess' ? 'v2-ring-seen' : 'v2-ring'}`}>
+              <span className={`v2-story-ring relative mx-auto mb-1 block rounded-full p-[3px] ${story.id !== 'guess' && stories.filter(s => s.id !== 'guess').indexOf(story) > 2 ? 'v2-ring-seen' : 'v2-ring'}`}>
                 <span className="block h-full w-full overflow-hidden rounded-full border-[3px] border-[var(--v2-surface)] bg-[var(--v2-line)]">
                   {story.imageB && story.imageB !== story.image
                     ? <span className="flex h-full w-full" dir="ltr"><img src={story.image} alt="" className="h-full w-1/2 object-cover" /><img src={story.imageB} alt="" className="h-full w-1/2 object-cover" /></span>

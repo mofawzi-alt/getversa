@@ -192,6 +192,7 @@ const arHomeV2Preview: Record<string, string> = {
   '{count} more votes unlock the results': 'باقي {count} أصوات والنتيجة تظهر',
   '1 more vote unlocks the results': 'باقي صوت واحد والنتيجة تظهر',
   'Cast your vote': 'صوّت دلوقتي',
+  'Cast your vote to see the results': 'صوّت عشان تشوف النتيجة',
 };
 
 export default arHomeV2Preview;

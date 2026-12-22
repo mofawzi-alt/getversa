@@ -162,7 +162,9 @@ export function StoryViewer({ stories, index, onIndexChange, onClose, lang, acce
                   {outcome.state === 'revealed' && (outcome.winner === null ? t('It is an even split.')
                     : t(outcome.correct ? 'Spot on. Most people picked {option}.' : 'Not this time. Most people picked {option}.', { option: names[outcome.winner] }))}
                 </p>
-                {outcome.state === 'revealed' ? (
+                {outcome.state === 'vote-first' ? (
+                  <p className="mt-2 text-sm font-bold" data-testid="story-guess-vote-first">{t('Cast your vote to see the results')}</p>
+                ) : outcome.state === 'revealed' ? (
                   <>
                     <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-[rgb(var(--v2-on-accent-rgb)/0.3)]" role="img" aria-label={`${names.A} ${outcome.percentA}% · ${names.B} ${outcome.percentB}%`}>
                       <div className="h-full bg-[var(--v2-accent)]" style={{ width: `${outcome.percentA}%` }} />

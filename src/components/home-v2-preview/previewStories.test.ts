@@ -54,23 +54,26 @@ describe('Home story circles', () => {
   it('tells how long a closing question has left', () => {
     expect(storyBody('closing', poll('c', { endsAt: '2026-12-21T18:30:00Z' }), false, now, 'en', t)).toContain('Closes in 3h');
   });
-  it('Guess the Result never repeats a question another circle shows, and skips results the person already saw', () => {
-    const polls = [poll('today', { releasedAt: '2026-12-21T06:00:00Z', votes: 30 }), poll('big', { votes: 40 }), poll('seen', { votes: 20 }), poll('six', { votes: 6 }),
-      poll('six', { votes: 6 }), poll('fixture', { votes: 900, evidenceKind: 'example' })];
-    const c = storyCircles({ polls, dropPolls: [], livePolls: [poll('ask', { sourceKind: 'live', votes: 12 })], now, timeZone: 'Africa/Cairo', votedIds: new Set(['seen', 'six']) });
+  it('Guess the Result never repeats a question another circle shows', () => {
+    const polls = [poll('today', { releasedAt: '2026-12-21T06:00:00Z', votes: 30 }), poll('big', { votes: 40 }), poll('six', { votes: 6 }),
+      poll('six', { votes: 6 }), poll('four', { votes: 4 }), poll('fixture', { votes: 900, evidenceKind: 'example' })];
+    const c = storyCircles({ polls, dropPolls: [], livePolls: [poll('ask', { sourceKind: 'live', votes: 12 })], now, timeZone: 'Africa/Cairo' });
     expect(c.pulse.map(p => p.id)).toEqual(['today']);
-    expect(c.hot.map(p => p.id)).toEqual(['big', 'today', 'seen']);
-    expect(c.guess.map(p => p.id)).toEqual(['six']);
+    expect(c.hot.map(p => p.id)).toEqual(['big', 'today']);
+    expect(c.guess.map(p => p.id)).toEqual(['six', 'four']);
   });
-  it('Guess the Result reveals real percentages only from ten genuine votes', () => {
-    expect(guessOutcome(poll('g', { votes: 10, percentA: 70 }), 'A')).toEqual({ state: 'revealed', votes: 10, percentA: 70, percentB: 30, winner: 'A', correct: true });
-    expect(guessOutcome(poll('g', { votes: 25, percentA: 30 }), 'A')).toMatchObject({ winner: 'B', correct: false });
-    expect(guessOutcome(poll('g', { votes: 12, percentA: 50 }), 'B')).toMatchObject({ winner: null, correct: null });
+  it('Guess the Result reveals real percentages from ten genuine votes to someone who has voted', () => {
+    expect(guessOutcome(poll('g', { votes: 10, percentA: 70 }), 'A', true)).toEqual({ state: 'revealed', votes: 10, percentA: 70, percentB: 30, winner: 'A', correct: true });
+    expect(guessOutcome(poll('g', { votes: 25, percentA: 30 }), 'A', true)).toMatchObject({ winner: 'B', correct: false });
+    expect(guessOutcome(poll('g', { votes: 12, percentA: 50 }), 'B', true)).toMatchObject({ winner: null, correct: null });
+  });
+  it('Guess the Result holds the results back until the person has cast their own vote', () => {
+    expect(guessOutcome(poll('g', { votes: 40, percentA: 70 }), 'A', false)).toEqual({ state: 'vote-first' });
   });
   it('Guess the Result stays locked under ten genuine votes and says how many are needed', () => {
-    expect(guessOutcome(poll('g', { votes: 9, percentA: 100 }), 'A')).toEqual({ state: 'locked', votes: 9, needed: 1, progress: 0.9 });
-    expect(guessOutcome(poll('g', { votes: 0 }), 'B')).toEqual({ state: 'locked', votes: 0, needed: 10, progress: 0 });
-    expect(guessOutcome(poll('g', { votes: 500, percentA: 60, evidenceKind: 'unavailable' }), 'A')).toEqual({ state: 'locked', votes: 0, needed: 10, progress: 0 });
-    expect(guessOutcome(poll('g', { votes: 500, percentA: 60, evidenceKind: 'example' }), 'A').state).toBe('locked');
+    expect(guessOutcome(poll('g', { votes: 9, percentA: 100 }), 'A', true)).toEqual({ state: 'locked', votes: 9, needed: 1, progress: 0.9 });
+    expect(guessOutcome(poll('g', { votes: 0 }), 'B', false)).toEqual({ state: 'locked', votes: 0, needed: 10, progress: 0 });
+    expect(guessOutcome(poll('g', { votes: 500, percentA: 60, evidenceKind: 'unavailable' }), 'A', true)).toEqual({ state: 'locked', votes: 0, needed: 10, progress: 0 });
+    expect(guessOutcome(poll('g', { votes: 500, percentA: 60, evidenceKind: 'example' }), 'A', true).state).toBe('locked');
   });
 });

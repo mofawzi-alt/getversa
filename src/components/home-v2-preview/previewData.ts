@@ -213,11 +213,11 @@ export const dailyDropPolls = previewPolls
 
 export const previewStories = [
   { id: 'pulse', label: { en: 'Daily Pulse', ar: 'نبض اليوم' }, title: { en: 'Cairo is choosing local tonight', ar: 'القاهرة بتختار المحلي النهارده' }, body: { en: 'A preview digest of today’s closest votes and useful city decisions.', ar: 'ملخص تجريبي لأقرب تصويتات اليوم وقرارات المدينة المفيدة.' }, image: img('photo-1572252009286-268acec5ca0a') },
+  { id: 'guess', label: { en: 'Guess the Result', ar: 'خمّن النتيجة' }, title: { en: 'What do you think most people picked?', ar: 'تفتكر أغلب الناس اختاروا إيه؟' }, body: { en: 'Guess first, then see what people really chose.', ar: 'خمّن الأول وبعدين شوف الناس اختارت إيه فعلاً.' }, image: img('photo-1529156069898-49953e39b3ac') },
   { id: 'hot', label: { en: 'Hot Takes', ar: 'آراء ساخنة' }, title: { en: 'Experience is pulling ahead', ar: 'الخبرة العملية بتتقدم' }, body: { en: 'See why the education debate is one of today’s most active demo topics.', ar: 'شوف ليه نقاش التعليم والخبرة من أنشط مواضيع العرض النهارده.' }, image: img('photo-1521737711867-e3b97375f902') },
   { id: 'friends', label: { en: 'Friends', ar: 'الأصحاب' }, title: { en: 'Your circle chose a night in', ar: 'دايرتك اختارت سهرة في البيت' }, body: { en: 'A simulated friends-only result shows how social context can stay useful.', ar: 'نتيجة تجريبية للأصدقاء بتوضح إزاي السياق الاجتماعي يبقى مفيد.' }, image: img('photo-1529156069898-49953e39b3ac') },
   { id: 'closing', label: { en: 'Closing Soon', ar: 'ينتهي قريباً' }, title: { en: 'Three decisions close tonight', ar: 'تلات قرارات بتقفل النهارده' }, body: { en: 'Closing deadlines are grouped here instead of competing for space on Home.', ar: 'مواعيد الإغلاق متجمعة هنا بدل ما تزاحم بعضها في الرئيسية.' }, image: img('photo-1504674900247-0877df9cc836') },
   { id: 'live', label: { en: 'Live Ask', ar: 'سؤال مباشر' }, title: { en: 'New Cairo needs a study spot', ar: 'التجمع محتاجة مكان للمذاكرة' }, body: { en: 'A community member is comparing a quiet café with a lively group spot.', ar: 'واحدة من المجتمع بتقارن بين كافيه هادي ومكان حيوي للأصحاب.' }, image: img('photo-1495474472287-4d71bcdd2085') },
-  { id: 'guess', label: { en: 'Guess the Result', ar: 'خمّن النتيجة' }, title: { en: 'What do you think most people picked?', ar: 'تفتكر أغلب الناس اختاروا إيه؟' }, body: { en: 'Guess first, then see what people really chose.', ar: 'خمّن الأول وبعدين شوف الناس اختارت إيه فعلاً.' }, image: img('photo-1529156069898-49953e39b3ac') },
 ];
 
 export const AGE_BANDS: LocalizedText[] = [
