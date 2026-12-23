@@ -1,6 +1,7 @@
 import VoteGestureArea from '@/components/poll/VoteGestureArea';
 import VoteHint from '@/components/poll/VoteHint';
 import { resultsReady } from '@/lib/resultGate';
+import { STANDING_TEXT, pickCountLabel, pickResult } from '@/lib/pickResult';
 import LowVotes from '@/components/poll/LowVotes';
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
@@ -62,6 +63,7 @@ function SharedPollPage() {
   const [percentA, setPercentA] = useState(50);
   const [percentB, setPercentB] = useState(50);
   const [totalVotes, setTotalVotes] = useState(0);
+  const [counts, setCounts] = useState({ a: 0, b: 0 });
   const [isVoting, setIsVoting] = useState(false);
   const [showFriendChoice, setShowFriendChoice] = useState(false);
 
@@ -101,7 +103,7 @@ function SharedPollPage() {
       if (results?.[0]) {
         setPercentA(results[0].percent_a);
         setPercentB(results[0].percent_b);
-        setTotalVotes(results[0].total_votes);
+        setTotalVotes(results[0].total_votes); setCounts({ a: results[0].votes_a, b: results[0].votes_b });
       }
       setPhase('results');
     })();
@@ -127,7 +129,7 @@ function SharedPollPage() {
     if (results?.[0]) {
       setPercentA(results[0].percent_a);
       setPercentB(results[0].percent_b);
-      setTotalVotes(results[0].total_votes);
+      setTotalVotes(results[0].total_votes); setCounts({ a: results[0].votes_a, b: results[0].votes_b });
     }
 
     setPhase('results');
@@ -295,6 +297,7 @@ function SharedPollPage() {
     const imgA = getPollDisplayImageSrc({ imageUrl: poll.image_a_url, option: poll.option_a, question: poll.question, side: 'A' });
     const imgB = getPollDisplayImageSrc({ imageUrl: poll.image_b_url, option: poll.option_b, question: poll.question, side: 'B' });
     const winnerIsA = percentA >= percentB;
+    const instant = pickResult(counts.a, counts.b, myChoice);
 
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#0F172A] px-5 py-8">
@@ -333,6 +336,8 @@ function SharedPollPage() {
                     <div className="absolute bottom-0 left-0 right-0 p-3">
                       <p className="text-white text-[11px] font-semibold leading-tight line-clamp-2 mb-1">{label}</p>
                       {resultsReady(totalVotes) && <span className={`text-2xl font-black ${isWinner ? 'text-white' : 'text-white/70'}`}>{pct}%</span>}
+                      {resultsReady(totalVotes) && <span className="mt-1 block h-1 overflow-hidden rounded-full bg-white/30"><span className="block h-full bg-white" style={{ width: `${pct}%` }} /></span>}
+                      {!resultsReady(totalVotes) && instant && <span data-testid={`shared-count-${side}`} className="text-2xl font-black text-white">{side === 'A' ? instant.votesA : instant.votesB}</span>}
                     </div>
                   </div>
                 );
@@ -346,7 +351,8 @@ function SharedPollPage() {
                 {userPercent}<span className="text-2xl">%</span>
               </p>
               <p className="text-xs text-gray-500 mt-1">{t('of {n} voters', { n: totalVotes.toLocaleString() })}</p>
-              </> : <p className="text-sm font-semibold text-gray-700"><LowVotes total={totalVotes} /></p>}
+              </> : <p className="text-sm font-semibold text-gray-700">{instant ? pickCountLabel(instant, lang) : <LowVotes total={totalVotes} />}</p>}
+              {instant && <p data-testid="shared-standing" className="mt-2 text-sm font-bold text-[#2563EB]">{t(STANDING_TEXT[instant.standing])}</p>}
             </div>
 
             <div className="px-5 pb-5">

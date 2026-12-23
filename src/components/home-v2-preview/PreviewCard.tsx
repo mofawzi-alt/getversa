@@ -3,6 +3,7 @@ import { useVoteGesture } from '@/hooks/useVoteGesture';
 import VoteHint from '@/components/poll/VoteHint';
 import { useNavigate } from 'react-router-dom';
 import { lowVoteLabel } from '@/lib/resultGate';
+import { STANDING_TEXT, pickCountLabel, pickResult } from '@/lib/pickResult';
 import { canShowPercentages, demoBreakdownVisible, isEarlyResult, previewSwipeChoice } from './previewState';
 import { useGenderSplitTeaser } from '@/hooks/useGenderSplitTeaser';
 import { playSwipeSound } from '@/lib/sounds';
@@ -31,6 +32,8 @@ interface PreviewCardProps {
   pending?: boolean;
   isDrop?: boolean;
   immersive?: boolean;
+  /** Inside a swipeable collection: sideways movement belongs to the collection, so answering is by tap only. */
+  inCarousel?: boolean;
   onVote: (pollId: string, choice: Choice) => void;
   onSkip: (pollId: string) => void;
   onReveal: (pollId: string) => void;
@@ -41,6 +44,17 @@ interface PreviewCardProps {
 const text = (value: LocalizedText, lang: PreviewLanguage) => value[lang];
 const formatVotes = (votes: number, lang: PreviewLanguage) =>
   new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-US', { notation: votes > 9999 ? 'compact' : 'standard', maximumFractionDigits: 1 }).format(votes);
+
+/** The number on an option once revealed: a percentage from ten genuine votes, the raw count after the person's own pick below that. */
+function optionFigure(poll: PreviewPoll, side: Choice, choice: Choice | undefined, revealed: boolean, lang: PreviewLanguage): string | null {
+  if (!revealed) return null;
+  if (canShowPercentages(poll.votes, poll.evidenceKind)) return `${side === 'A' ? poll.percentA : 100 - poll.percentA}%`;
+  const result = poll.evidenceKind === 'recorded' ? pickResult(poll.votesA, poll.votesB, choice) : null;
+  return result?.mode === 'early' ? formatVotes(side === 'A' ? result.votesA : result.votesB, lang) : null;
+}
+const OptionBar = ({ percent }: { percent: number }) => (
+  <span className="absolute inset-x-3 bottom-1.5 block h-1 overflow-hidden rounded-full"><span className="absolute inset-0 bg-current opacity-20" /><span className="relative block h-full bg-current" style={{ width: `${percent}%` }} /></span>
+);
 
 function TopRow({ poll, lang, t, onImmersive, dark = true, hideExpand = false }: Pick<PreviewCardProps, 'poll' | 'lang' | 't' | 'onImmersive'> & { dark?: boolean; hideExpand?: boolean }) {
   return (
@@ -114,6 +128,7 @@ function ImageOption({ poll, side, lang, choice, revealed, cinematic, onVote }: 
 }) {
   const isA = side === 'A';
   const percent = isA ? poll.percentA : 100 - poll.percentA;
+  const figure = optionFigure(poll, side, choice, revealed, lang);
   const label = text(isA ? poll.optionA : poll.optionB, lang);
   const image = isA ? poll.imageA : poll.imageB;
   const chosen = choice === side;
@@ -123,8 +138,9 @@ function ImageOption({ poll, side, lang, choice, revealed, cinematic, onVote }: 
       <Button type="button" onClick={onVote} disabled={revealed} data-chosen={chosen} data-vote-side={side}
         className={`v2-overlay-option relative min-h-[78px] rounded-xl border p-3 text-start text-[15px] font-extrabold leading-snug text-[var(--v2-on-accent)] disabled:cursor-default ${chosen ? 'border-transparent bg-[rgb(var(--v2-dark-rgb)/0.48)]' : 'border-[rgb(var(--v2-on-accent-rgb)/0.3)] bg-[rgb(var(--v2-dark-rgb)/0.5)]'}`}>
         {chosen && <PickBadge lang={lang} solid={false} />}
-        {revealed && canShowPercentages(poll.votes, poll.evidenceKind) && <span className="mb-1 block font-display text-[30px] leading-none tabular-nums">{percent}%</span>}
+        {figure && <span data-testid={`option-figure-${side}`} className="mb-1 block font-display text-[30px] leading-none tabular-nums">{figure}</span>}
         {label}
+        {revealed && canShowPercentages(poll.votes, poll.evidenceKind) && <OptionBar percent={percent} />}
       </Button>
     );
   }
@@ -135,7 +151,7 @@ function ImageOption({ poll, side, lang, choice, revealed, cinematic, onVote }: 
       <img src={image} alt={label} className="absolute inset-0 h-full w-full object-cover" />
       <div className="v2-option-shade absolute inset-0" />
       <div className="absolute inset-x-2.5 bottom-3 z-10 text-[var(--v2-on-accent)]">
-        {revealed && canShowPercentages(poll.votes, poll.evidenceKind) && <span className="mb-0.5 block text-xl font-extrabold tabular-nums">{percent}%</span>}
+        {figure && <span data-testid={`option-figure-${side}`} className="mb-0.5 block text-xl font-extrabold tabular-nums">{figure}</span>}
         <span className="block text-[12px] font-extrabold leading-tight">{label}</span>
       </div>
       {chosen && <PickBadge lang={lang} />}
@@ -154,6 +170,7 @@ function SplitHalf({ poll, side, lang, choice, revealed, onVote }: {
 }) {
   const isA = side === 'A';
   const percent = isA ? poll.percentA : 100 - poll.percentA;
+  const figure = optionFigure(poll, side, choice, revealed, lang);
   const label = text(isA ? poll.optionA : poll.optionB, lang);
   const chosen = choice === side;
   const dimmed = !!choice && !chosen;
@@ -166,7 +183,7 @@ function SplitHalf({ poll, side, lang, choice, revealed, onVote }: {
       {/* The pick marker sits with the label so it never collides with the overlaid question. */}
       <div className={`absolute bottom-5 z-10 text-start text-[var(--v2-on-accent)] ${isA ? 'start-3 end-4' : 'start-4 end-3'}`}>
         {chosen && <PickBadge lang={lang} inline />}
-        {revealed && canShowPercentages(poll.votes, poll.evidenceKind) && <span className="mb-1 block font-display text-[38px] font-bold leading-none tabular-nums">{percent}%</span>}
+        {figure && <span data-testid={`option-figure-${side}`} className="mb-1 block font-display text-[38px] font-bold leading-none tabular-nums">{figure}</span>}
         <span className="block text-[20px] font-extrabold leading-tight">{label}</span>
       </div>
       {revealed && canShowPercentages(poll.votes, poll.evidenceKind) && <div className="absolute inset-x-3 bottom-1.5 z-10 h-1 overflow-hidden rounded-full bg-[rgb(var(--v2-on-accent-rgb)/0.3)]"><motion.div initial={{ width: 0 }} animate={{ width: `${percent}%` }} className="h-full bg-[var(--v2-on-accent)]" /></div>}
@@ -184,13 +201,15 @@ function TextOption({ poll, side, lang, choice, revealed, onVote }: {
 }) {
   const isA = side === 'A';
   const percent = isA ? poll.percentA : 100 - poll.percentA;
+  const figure = optionFigure(poll, side, choice, revealed, lang);
   const chosen = choice === side;
   return (
     <Button type="button" onClick={onVote} disabled={revealed} data-chosen={chosen} data-vote-side={side}
       className={`v2-text-option relative min-h-[72px] rounded-xl border p-3 text-start text-[15px] font-bold leading-snug disabled:cursor-default ${chosen ? 'border-[var(--v2-accent)] bg-[var(--v2-accent-soft)] text-[var(--v2-accent)]' : 'border-[var(--v2-line)] bg-[var(--v2-accent-softer)] text-[var(--v2-ink)]'}`}>
-      {revealed && canShowPercentages(poll.votes, poll.evidenceKind) && <span className="v2-option-percent mb-1 block font-display text-[28px] font-extrabold leading-none tabular-nums text-[var(--v2-accent)]">{percent}%</span>}
+      {figure && <span data-testid={`option-figure-${side}`} className="v2-option-percent mb-1 block font-display text-[28px] font-extrabold leading-none tabular-nums text-[var(--v2-accent)]">{figure}</span>}
       {chosen && <PickBadge lang={lang} />}
       {text(isA ? poll.optionA : poll.optionB, lang)}
+      {revealed && canShowPercentages(poll.votes, poll.evidenceKind) && <OptionBar percent={percent} />}
     </Button>
   );
 }
@@ -219,6 +238,8 @@ export default function PreviewCard(props: PreviewCardProps) {
     qc.invalidateQueries({ queryKey: ['home-v2-saved', user.id, poll.id] });
   };
   const question = text(poll.question, lang);
+  // Instant result after the person's own pick, from genuine votes only.
+  const result = choice && poll.evidenceKind === 'recorded' ? pickResult(poll.votesA, poll.votesB, choice) : null;
   const recordedCount = t(poll.votes === 1 ? '{count} recorded vote' : '{count} recorded votes', { count: formatVotes(poll.votes, lang) });
   const context = poll.context ? text(poll.context, lang) : null;
   const [authorName, authorPlace] = poll.author ? text(poll.author, lang).split(' · ') : ['', ''];
@@ -273,7 +294,7 @@ export default function PreviewCard(props: PreviewCardProps) {
   const abandon = () => { if (gesture.current) { gesture.current = null; suppressClick.current = true; } };
   // Fingers: tap an option or swipe (shared rule, decided when the finger lifts).
   const gestureRef = useVoteGesture((side, how) => { if (how === 'swipe') playSwipeSound(); voteChoice(side); }, !revealed && !props.pending, true);
-  const swipe = isLive ? {} : {
+  const swipe = isLive || props.inCarousel ? {} : {
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
       if (event.pointerType === 'mouse' && event.button === 0) begin(MOUSE_GESTURE, event.clientX, event.clientY);
     },
@@ -293,8 +314,8 @@ export default function PreviewCard(props: PreviewCardProps) {
   };
 
   return (
-    <article ref={gestureRef} data-testid={`vote-card-${poll.id}`} id={`preview-${poll.id}`} {...swipe} aria-busy={props.pending || false} style={{ touchAction: 'pan-y' }} className={`${props.pending ? 'pointer-events-none' : ''} relative touch-pan-y v2-card-shadow v2-feed-card overflow-hidden bg-[var(--v2-surface)] ${immersive ? 'flex min-h-full w-full flex-col' : ''}`}>
-      {!revealed && <VoteHint label={t('Swipe or tap to choose')} />}
+    <article ref={props.inCarousel ? undefined : gestureRef} data-testid={`vote-card-${poll.id}`} id={`preview-${poll.id}`} {...swipe} aria-busy={props.pending || false} style={{ touchAction: 'pan-y' }} className={`${props.pending ? 'pointer-events-none' : ''} relative touch-pan-y v2-card-shadow v2-feed-card overflow-hidden bg-[var(--v2-surface)] ${immersive ? 'flex min-h-full w-full flex-col' : ''}`}>
+      {!revealed && !props.inCarousel && <VoteHint label={t('Swipe or tap to choose')} />}
       {isLive && (
         <div className={`p-3.5 ${immersive ? 'flex flex-1 flex-col' : ''}`}>
           <p className="m-0 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[var(--v2-live)]"><HandHeart className="h-3.5 w-3.5" />{t('Help someone decide')}<span className="ms-auto text-[var(--v2-muted)]">{t('Live Ask')}</span></p>
@@ -395,7 +416,7 @@ export default function PreviewCard(props: PreviewCardProps) {
               {canShowPercentages(poll.votes, poll.evidenceKind) ? <>
                 <div className="flex items-end justify-between gap-3"><div><p className="m-0 font-display text-[34px] font-bold leading-none tabular-nums">{poll.percentA}%</p><p className="mb-0 mt-1 text-[10px] opacity-70">{text(poll.optionA, lang)}</p></div><div className="text-end"><p className="m-0 font-display text-[22px] font-bold leading-none tabular-nums opacity-70">{100 - poll.percentA}%</p><p className="mb-0 mt-1 text-[10px] opacity-60">{text(poll.optionB, lang)}</p></div></div>
                 <p className="mb-0 mt-3 text-[10px] opacity-70">{poll.evidenceKind === 'example' ? t('Example data · isolated preview') : t('Recorded votes')}</p>
-              </> : <p className="m-0 text-sm font-semibold">{isEarlyResult(poll.votes, poll.evidenceKind) ? lowVoteLabel(poll.votes, lang) : poll.votes > 0 ? recordedCount : t('No recorded votes yet')}</p>}
+              </> : <p className="m-0 text-sm font-semibold">{result ? pickCountLabel(result, lang) : isEarlyResult(poll.votes, poll.evidenceKind) ? lowVoteLabel(poll.votes, lang) : poll.votes > 0 ? recordedCount : t('No recorded votes yet')}</p>}
               <p className="mb-0 mt-3 text-[11px] leading-relaxed">{t('More evidence is needed for a reliable finding.')}</p>
             </div>
             <div className="mt-3 flex items-center gap-1.5">
@@ -413,13 +434,14 @@ export default function PreviewCard(props: PreviewCardProps) {
       <div className="v2-card-footer bg-[var(--v2-surface)] px-3 py-1">
         <div className="flex items-center gap-1.5 text-[12px] text-[var(--v2-muted)]">
           <Users className="h-3.5 w-3.5" />
-          <span>{poll.format === 'insight' && poll.votes === 0 ? (poll.evidenceKind === 'example' ? t('Example data · isolated preview') : t('Early-stage evidence')) : <>{poll.evidenceKind === 'unavailable' ? t('More evidence is needed for a reliable finding.') : isEarlyResult(poll.votes, poll.evidenceKind) ? lowVoteLabel(poll.votes, lang) : poll.votes === 0 ? t('No recorded votes yet') : recordedCount}{poll.evidenceKind === 'example' ? ` · ${t('Example data')}` : ''}</>}</span>
+          <span data-testid="card-count">{poll.format === 'insight' && poll.votes === 0 ? (poll.evidenceKind === 'example' ? t('Example data · isolated preview') : t('Early-stage evidence')) : <>{poll.evidenceKind === 'unavailable' ? t('More evidence is needed for a reliable finding.') : result ? pickCountLabel(result, lang) : isEarlyResult(poll.votes, poll.evidenceKind) ? lowVoteLabel(poll.votes, lang) : poll.votes === 0 ? t('No recorded votes yet') : recordedCount}{poll.evidenceKind === 'example' ? ` · ${t('Example data')}` : ''}</>}</span>
           <span className="flex-1" />
           {revealed && poll.format !== 'insight' && <Button type="button" onClick={() => setShowBreakdown(value => !value)} className="flex min-h-11 items-center gap-1 text-[10px] font-bold text-[var(--v2-accent)]"><BarChart3 className="h-3.5 w-3.5" />{showBreakdown ? t('Hide breakdown') : t('Explore the breakdown')}</Button>}
           {!choice && revealed && <span>{t('Result revealed without voting')}</span>}
           {!isLive && <LikeButton pollId={poll.id} t={t} lang={lang} />}
           {!isLive && <Button type="button" onClick={() => setShowShare(value => !value)} aria-expanded={showShare} aria-label={t('Share')} title={t('Share')} className={`v2-share-toggle grid h-9 w-9 flex-none place-items-center rounded-full ${showShare ? 'bg-[var(--v2-accent-soft)] text-[var(--v2-accent)]' : 'text-[var(--v2-ink)]'}`}><Share2 className="h-[19px] w-[19px]" /></Button>}
         </div>
+        {result && <p data-testid="pick-standing" data-standing={result.standing} className="m-0 pb-1 text-[12px] font-extrabold text-[var(--v2-accent)]">{t(STANDING_TEXT[result.standing])}</p>}
         {(!revealed || (isDrop && onNext)) && <div className="flex min-h-9 items-center gap-1">
           {!revealed ? (
             <>

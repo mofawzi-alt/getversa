@@ -30,6 +30,8 @@ import {
 import '@/components/home-v2-preview/home-v2-preview.css';
 import { VERSA_CATEGORIES, mapToVersaCategory } from '@/lib/categoryMeta';
 import { nearResultFirst } from '@/lib/feedPriority';
+import { planCarousels, withCarousels, type CarouselPlan } from '@/lib/feedCarousels';
+import PollCarousel from '@/components/home-v2-preview/PollCarousel';
 import { categoryLabel } from '@/lib/pollText';
 import CategoryTile from '@/components/category/CategoryTile';
 
@@ -205,6 +207,13 @@ export default function HomeV2Preview() {
     // Main feed: questions nearest a result (5–9 real votes) lead; the rest keep the existing arrangement.
     return activeTab === 'for-you' && !categoryFilter ? nearResultFirst(ranked, p => p.sourceKind === 'poll' ? p.votes : 0, rest => variedCategoryOrder(rest, p => mapToVersaCategory(p.category.en))) : ranked;
   }, [allPolls, activeTab, skipped, integration.dropIds, integration.friendsByPoll, integration.interests, categoryFilter, showDrop]);
+  // Swipeable category collections in For You: chosen once per visit from questions already in the feed.
+  const carouselPlans = useRef<CarouselPlan[]>([]);
+  const feedEntries = useMemo(() => {
+    if (activeTab !== 'for-you' || categoryFilter) return feed.map(item => ({ kind: 'card' as const, item }));
+    if (!integration.loading) carouselPlans.current = planCarousels(feed, p => p.sourceKind === 'poll' ? mapToVersaCategory(p.category.en) : null, p => p.format !== 'insight' && !votes[p.id] && !revealed.has(p.id), carouselPlans.current);
+    return withCarousels(feed, carouselPlans.current);
+  }, [feed, activeTab, categoryFilter, integration.loading, votes, revealed]);
   const searchResults = useMemo(() => {
     const normalized = query.trim().toLowerCase();
     return allPolls.filter(poll => !normalized || [poll.question, poll.category, poll.optionA, poll.optionB].some(value => `${value.en} ${value.ar}`.toLowerCase().includes(normalized)));
@@ -233,8 +242,9 @@ export default function HomeV2Preview() {
     window.setTimeout(() => document.getElementById(`preview-${poll.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
   };
   const openCategories = () => setSheet('categories');
-  const renderCard = (poll: PreviewPoll, isDrop = false) => (
+  const renderCard = (poll: PreviewPoll, isDrop = false, inCarousel = false) => (
     <PreviewCard
+      inCarousel={inCarousel}
       key={poll.id}
       poll={poll}
       lang={lang}
@@ -384,9 +394,12 @@ export default function HomeV2Preview() {
             {integration.loading && !showDrop && <p role="status" className="m-0 py-8 text-center text-sm">{t('Loading your questions…')}</p>}
             {(integration.error || integration.categoryError) && <p role="alert" className="text-sm text-[var(--v2-muted)]">{t('Questions could not load. Please try again.')}<Button onClick={() => integration.reload()} className="ms-2 underline">{t('Retry')}</Button></p>}
             {activeTab === 'following' && feed.length === 0 && <Button onClick={() => navigate('/friends')} className="min-h-20 text-sm text-[var(--v2-muted)]">{t('Find your friends and their decisions')}</Button>}
-            {feed.map((poll, index) => (
-              <div key={poll.id} className="contents">
-                {renderCard(poll)}
+            {feedEntries.map((entry, index) => (
+              <div key={entry.kind === 'card' ? entry.item.id : `carousel-${entry.category}`} className="contents">
+                {entry.kind === 'card' ? renderCard(entry.item) : (
+                  <PollCarousel polls={entry.items} votes={votes} lang={lang} t={t} renderSlide={poll => renderCard(poll, false, true)}
+                    title={t('{category} debates · {count} questions', { category: categoryLabel(entry.category, lang), count: new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-US').format(entry.items.length) })} />
+                )}
                 {index === 1 && <EditorialStrip lang={lang} t={t} includePersonal={Boolean(user)} polls={allPolls} onOpen={openSearchResult} />}
               </div>
             ))}

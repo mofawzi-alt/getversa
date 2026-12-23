@@ -169,3 +169,10 @@
 ## Whole-card swipe — 22 Dec
 - [x] Restore finger-following whole-card movement on Home and Browse without changing voting or vertical scrolling.
 - [x] Test gesture safeguards and both running screens: 147 tests pass; whole-card tilt, settling and vertical gestures checked in preview. No publish, native changes or Capgo upload.
+
+## Instant results, smaller photos, feed carousels — 23 Dec
+- [x] Instant result after a pick (early counts under 10, bars from 10, majority/minority/tie line) on feed, Drop, collections, shared page.
+- [x] Feed photos about a third shorter; full photo in expanded view.
+- [x] Swipeable category collections in For You (3–5 questions, max 2 per session, no duplicates, summary slide, RTL).
+- [x] Guest phone-size checks in English and Arabic; 160 tests pass. Not published, no Capgo upload.
+- [ ] Owner check on iPhone: finger swipe on a collection, signed-in voting, Today's Drop and a collection page.

@@ -18,6 +18,9 @@ export interface PreviewPoll {
   imageA: string;
   imageB: string;
   votes: number;
+  /** Genuine votes per option, when the count source could be read. */
+  votesA?: number;
+  votesB?: number;
   percentA: number;
   tabs: PreviewTab[];
   dropOrder?: number;

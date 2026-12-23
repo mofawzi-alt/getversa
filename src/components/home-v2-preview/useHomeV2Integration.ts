@@ -122,7 +122,7 @@ export function useHomeV2Integration(categoryFilter: string | null = null, colle
     return { id: p.id, format, sourceKind: 'poll', category: { en: categoryLabel(p.category, 'en'), ar: categoryLabel(p.category, 'ar') },
       question: { en: p.question, ar: p.question_ar || p.question }, optionA: { en: p.option_a, ar: p.option_a_ar || p.option_a }, optionB: { en: p.option_b, ar: p.option_b_ar || p.option_b },
       context: p.subtitle ? { en: p.subtitle, ar: p.subtitle_ar || p.subtitle } : undefined,
-      heroImage: p.image_a_url || '', imageA: p.image_a_url || '', imageB: p.image_b_url || '', votes: evidence.total, percentA: evidence.percentA, evidenceKind: evidence.kind,
+      heroImage: p.image_a_url || '', imageA: p.image_a_url || '', imageB: p.image_b_url || '', votes: evidence.total, votesA: evidence.kind === 'unavailable' ? undefined : counts?.real_votes_a, votesB: evidence.kind === 'unavailable' ? undefined : counts?.real_votes_b, percentA: evidence.percentA, evidenceKind: evidence.kind,
       releasedAt: p.starts_at || p.created_at || undefined, endsAt: p.ends_at || undefined, hotTake: Boolean(p.is_hot_take),
       tabs: ['for-you', 'trending', 'local'], insight: { en: t('More evidence is needed for a reliable finding.'), ar: 'لسه محتاجين أدلة أكتر عشان نعرض نتيجة موثوقة.' } };
   }), [eligible, templates, evidenceQuery.data, t]);

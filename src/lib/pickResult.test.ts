@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+import { pickCountLabel, pickResult } from './pickResult';
+
+describe('instant result after a pick', () => {
+  it('shows raw counts and no percentages under 10 genuine votes', () => {
+    const r = pickResult(6, 3, 'A')!;
+    expect(r).toMatchObject({ mode: 'early', total: 9, votesA: 6, votesB: 3, percentA: 0, percentB: 0, standing: 'majority' });
+    expect(pickCountLabel(r)).toBe('Early result · 9 votes');
+    expect(pickCountLabel(r, 'ar')).toBe('نتيجة مبدئية · ٩ صوت');
+  });
+  it('shows percentages and the total from 10 genuine votes', () => {
+    const r = pickResult(7, 3, 'B')!;
+    expect(r).toMatchObject({ mode: 'full', total: 10, percentA: 70, percentB: 30, standing: 'minority' });
+    expect(pickCountLabel(r)).toBe('10 votes');
+    expect(pickCountLabel(r, 'ar')).toBe('١٠ صوت');
+  });
+  it('calls an equal split a tie, early or not', () => {
+    expect(pickResult(4, 4, 'A')!.standing).toBe('tie');
+    expect(pickResult(6, 6, 'B')!.standing).toBe('tie');
+  });
+  it('shows nothing before a pick, with no votes, or with unreadable counts', () => {
+    expect(pickResult(6, 3, undefined)).toBeNull();
+    expect(pickResult(0, 0, 'A')).toBeNull();
+    expect(pickResult(undefined, 3, 'A')).toBeNull();
+  });
+});

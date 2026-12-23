@@ -196,6 +196,12 @@ const arHomeV2Preview: Record<string, string> = {
   '1 more vote unlocks the results': 'باقي صوت واحد والنتيجة تظهر',
   'Cast your vote': 'صوّت دلوقتي',
   'Cast your vote to see the results': 'صوّت عشان تشوف النتيجة',
+  "You're with the majority": 'انت مع الأغلبية',
+  "You're in the minority": 'انت مع الأقلية',
+  "It's a tie so far": 'لسه متعادلين',
+  '{category} debates · {count} questions': 'خناقات {category} · {count} أسئلة',
+  'You answered {answered} of {count}': 'جاوبت {answered} من {count}',
+  'Back to the feed': 'ارجع للأسئلة',
 };
 
 export default arHomeV2Preview;

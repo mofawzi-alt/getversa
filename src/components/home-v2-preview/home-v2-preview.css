@@ -75,7 +75,7 @@
 .v2-accent-gradient { background: linear-gradient(135deg, var(--v2-accent), var(--v2-accent-glow)); }
 .v2-fab-shadow { box-shadow: 0 10px 24px -6px color-mix(in srgb, var(--v2-accent) 60%, transparent); }
 
-.v2-split-stage { width: 100%; aspect-ratio: 4 / 5; max-height: 86dvh; }
+.v2-split-stage { width: 100%; aspect-ratio: 5 / 4; max-height: 86dvh; }
 @media (max-height: 700px) {
   .v2-hide-short { display: none; }
 }
@@ -176,9 +176,9 @@
 .v2-story { width: min(23.5vw, 170px); }
 .v2-story-ring { width: min(22.5vw, 162px); height: min(22.5vw, 162px); }
 @media (min-width: 721px) { .v2-stories { gap: 18px; } }
-.v2-cinematic-stage { width: 100%; aspect-ratio: 3 / 4; max-height: 86dvh; }
-.v2-bold-stage { width: 100%; aspect-ratio: 4 / 5; max-height: 76dvh; }
-.v2-color-image { width: 100%; aspect-ratio: 1 / 1; max-height: 60dvh; }
+.v2-cinematic-stage { width: 100%; aspect-ratio: 8 / 7; max-height: 86dvh; }
+.v2-bold-stage { width: 100%; aspect-ratio: 5 / 4; max-height: 76dvh; }
+.v2-color-image { width: 100%; aspect-ratio: 3 / 2; max-height: 60dvh; }
 .v2-split-head { background: linear-gradient(to bottom, rgb(var(--v2-dark-rgb) / .82), rgb(var(--v2-dark-rgb) / .5) 62%, transparent); }
 .v2-split-head h2, .v2-cinematic-stage h2, .v2-bold-stage h2 { text-shadow: 0 1px 12px rgb(var(--v2-dark-rgb) / .45); }
 /* Options sit inside the colour panel, keeping the colour-block identity. */
@@ -206,3 +206,10 @@ body:has(.v2-portal.v2-immersive) > [role="dialog"].fixed, body:has(.v2-portal.v
 }
 .v2-discovery-grab { width: 38px; height: 4px; margin: 0 auto 10px; border-radius: 999px; background: var(--v2-line); }
 @keyframes v2-sheet-rise { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Swipeable collections: sideways scrolling belongs to the track, so cards inside must not claim it. */
+.v2-carousel-track { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.v2-carousel-track::-webkit-scrollbar { display: none; }
+.v2-carousel-track .v2-feed-card, .v2-carousel-track .touch-pan-y { touch-action: pan-x pan-y !important; }
+.v2-carousel-track .v2-feed-card { border-top: 0; }
+.v2-carousel-end { display: block; height: 0; scroll-margin-top: 90px; }
