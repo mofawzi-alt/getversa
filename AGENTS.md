@@ -47,11 +47,10 @@
 
 - The main Home V2 feed order comes from `orderMainFeed` (`src/lib/feedPriority.ts`) over `get_home_feed_candidates`; category, collection and classic feeds keep their own order, and a failed read falls back to the weighted order so Home never goes empty.
 - Server-side notification senders read totals through `_shared/genuine-results.ts`, never `get_poll_results`, because the latter can add starter votes.
-- Feed carousels: `planCarousels`/`withCarousels`, chosen once per visit; `inCarousel` cards answer by tap only.
+- Feed carousels: `planCarousels`; `inCarousel` cards tap only.
 - For You order: `extendSession`; shown cards never move.
 
-- Brand packs: `src/lib/campaignPack.ts`; `pack-only` questions stay off Home.
+- Brand packs: `campaignPack.ts`; `pack-only` stays off Home.
 - Morning push: `_shared/morning-drop-copy.ts`.
-- Missing photo: `NEUTRAL_POLL_IMAGE` only, never another picture.
-- Web worker: registered only by `registerAppServiceWorker` (`src/lib/registerServiceWorker.ts`), never in previews, dev, iframes or the phone app.
-- Visit tracking: `src/lib/visitTracking.ts` → `record_visit` only; first-party, admin-read, no ad pixels.
+- Missing photo: `NEUTRAL_POLL_IMAGE` only.
+- SW: `registerAppServiceWorker` only; visits: `record_visit`, first-party.
