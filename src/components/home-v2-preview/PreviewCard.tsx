@@ -35,6 +35,8 @@ interface PreviewCardProps {
   immersive?: boolean;
   /** Inside a swipeable collection: sideways movement belongs to the collection, so answering is by tap only. */
   inCarousel?: boolean;
+  /** Inside a collection: moves to the following slide; shown beside the result line once answered. */
+  onCarouselNext?: () => void;
   onVote: (pollId: string, choice: Choice) => void;
   onSkip: (pollId: string) => void;
   onReveal: (pollId: string) => void;
@@ -141,7 +143,7 @@ function ImageOption({ poll, side, lang, choice, revealed, cinematic, onVote }: 
         className={`v2-overlay-option relative min-h-[78px] rounded-xl border p-3 text-start text-[15px] font-extrabold leading-snug text-[var(--v2-on-accent)] disabled:cursor-default ${chosen ? 'border-transparent bg-[rgb(var(--v2-dark-rgb)/0.48)]' : 'border-[rgb(var(--v2-on-accent-rgb)/0.3)] bg-[rgb(var(--v2-dark-rgb)/0.5)]'}`}>
         {chosen && <PickBadge lang={lang} solid={false} />}
         {figure && <span data-testid={`option-figure-${side}`} className="mb-1 block font-display text-[30px] leading-none tabular-nums">{figure}</span>}
-        {label}
+        <span className="v2-option-label">{label}</span>
         {revealed && canShowPercentages(poll.votes, poll.evidenceKind) && <OptionBar percent={percent} />}
       </Button>
     );
@@ -154,7 +156,7 @@ function ImageOption({ poll, side, lang, choice, revealed, cinematic, onVote }: 
       <div className="v2-option-shade absolute inset-0" />
       <div className="absolute inset-x-2.5 bottom-3 z-10 text-[var(--v2-on-accent)]">
         {figure && <span data-testid={`option-figure-${side}`} className="mb-0.5 block text-xl font-extrabold tabular-nums">{figure}</span>}
-        <span className="block text-[12px] font-extrabold leading-tight">{label}</span>
+        <span className="v2-option-label block text-[12px] font-extrabold leading-tight">{label}</span>
       </div>
       {chosen && <PickBadge lang={lang} />}
       {revealed && canShowPercentages(poll.votes, poll.evidenceKind) && <div className="absolute inset-x-2.5 bottom-1.5 z-10 h-0.5 rounded-full bg-[rgb(var(--v2-on-accent-rgb)/0.3)]"><motion.div initial={{ width: 0 }} animate={{ width: `${percent}%` }} className="h-full bg-[var(--v2-on-accent)]" /></div>}
@@ -186,7 +188,7 @@ function SplitHalf({ poll, side, lang, choice, revealed, onVote }: {
       <div className={`absolute bottom-5 z-10 text-start text-[var(--v2-on-accent)] ${isA ? 'start-3 end-4' : 'start-4 end-3'}`}>
         {chosen && <PickBadge lang={lang} inline />}
         {figure && <span data-testid={`option-figure-${side}`} className="mb-1 block font-display text-[38px] font-bold leading-none tabular-nums">{figure}</span>}
-        <span className="block text-[20px] font-extrabold leading-tight">{label}</span>
+        <span className="v2-option-label block text-[20px] font-extrabold leading-tight">{label}</span>
       </div>
       {revealed && canShowPercentages(poll.votes, poll.evidenceKind) && <div className="absolute inset-x-3 bottom-1.5 z-10 h-1 overflow-hidden rounded-full bg-[rgb(var(--v2-on-accent-rgb)/0.3)]"><motion.div initial={{ width: 0 }} animate={{ width: `${percent}%` }} className="h-full bg-[var(--v2-on-accent)]" /></div>}
     </Button>
@@ -210,7 +212,7 @@ function TextOption({ poll, side, lang, choice, revealed, onVote }: {
       className={`v2-text-option relative min-h-[72px] rounded-xl border p-3 text-start text-[15px] font-bold leading-snug disabled:cursor-default ${chosen ? 'border-[var(--v2-accent)] bg-[var(--v2-accent-soft)] text-[var(--v2-accent)]' : 'border-[var(--v2-line)] bg-[var(--v2-accent-softer)] text-[var(--v2-ink)]'}`}>
       {figure && <span data-testid={`option-figure-${side}`} className="v2-option-percent mb-1 block font-display text-[28px] font-extrabold leading-none tabular-nums text-[var(--v2-accent)]">{figure}</span>}
       {chosen && <PickBadge lang={lang} />}
-      {text(isA ? poll.optionA : poll.optionB, lang)}
+      <span className="v2-option-label">{text(isA ? poll.optionA : poll.optionB, lang)}</span>
       {revealed && canShowPercentages(poll.votes, poll.evidenceKind) && <OptionBar percent={percent} />}
     </Button>
   );
@@ -251,6 +253,8 @@ export default function PreviewCard(props: PreviewCardProps) {
   const isImageLayout = poll.format === 'cinematic';
   const isSplit = poll.format === 'split';
   const isLive = poll.format === 'live';
+  // Full-screen and collection slides share one layout: the photo area takes the height left over.
+  const fill = immersive || Boolean(props.inCarousel);
   const gesture = useRef<{ id: number; x: number; y: number; axis: 'x' | 'y' | null } | null>(null);
   const suppressClick = useRef(false);
   const voteChoice = (side: Choice) => {
@@ -265,6 +269,8 @@ export default function PreviewCard(props: PreviewCardProps) {
       <ImageOption poll={shown} side="B" lang={lang} choice={choice} revealed={revealed} cinematic={cinematic} onVote={() => voteChoice('B')} />
     </div>
   );
+
+  const breakdownToggle = <Button type="button" onClick={() => setShowBreakdown(value => !value)} className="flex min-h-11 items-center gap-1 text-[10px] font-bold text-[var(--v2-accent)]"><BarChart3 className="h-3.5 w-3.5" />{showBreakdown ? t('Hide breakdown') : t('Explore the breakdown')}</Button>;
 
   const textOptions = (
     <div className="mt-2 grid grid-cols-2 gap-2">
@@ -323,7 +329,7 @@ export default function PreviewCard(props: PreviewCardProps) {
   };
 
   return (
-    <article ref={cardRef} data-testid={`vote-card-${poll.id}`} id={`preview-${poll.id}`} {...swipe} aria-busy={props.pending || false} style={{ touchAction: 'pan-y' }} className={`${props.pending ? 'pointer-events-none' : ''} relative touch-pan-y v2-card-shadow v2-feed-card overflow-hidden bg-[var(--v2-surface)] ${immersive ? 'flex min-h-full w-full flex-col' : ''}`}>
+    <article ref={cardRef} data-testid={`vote-card-${poll.id}`} id={`preview-${poll.id}`} {...swipe} aria-busy={props.pending || false} style={{ touchAction: 'pan-y' }} className={`${props.pending ? 'pointer-events-none' : ''} relative touch-pan-y v2-card-shadow v2-feed-card overflow-hidden bg-[var(--v2-surface)] ${fill ? 'flex min-h-full w-full flex-col' : ''}`}>
       {!revealed && !props.inCarousel && <VoteHint label={t('Swipe or tap to choose')} />}
       {isLive && (
         <div className={`p-3.5 ${immersive ? 'flex flex-1 flex-col' : ''}`}>
@@ -345,8 +351,8 @@ export default function PreviewCard(props: PreviewCardProps) {
       )}
 
       {isSplit && (
-        <div className={`v2-split-layout ${immersive ? 'flex flex-1 flex-col' : ''}`}>
-          <div className={`relative grid grid-cols-2 gap-px overflow-hidden bg-[var(--v2-surface)] touch-pan-y ${immersive ? 'min-h-0 flex-1' : 'v2-split-stage'}`}
+        <div className={`v2-split-layout ${fill ? 'flex flex-1 flex-col' : ''}`}>
+          <div className={`relative grid grid-cols-2 gap-px overflow-hidden bg-[var(--v2-surface)] touch-pan-y ${fill ? 'v2-fill-stage min-h-0 flex-1' : 'v2-split-stage'}`}
             >
             <SplitHalf poll={shown} side="A" lang={lang} choice={choice} revealed={revealed} onVote={() => voteChoice('A')} />
             <SplitHalf poll={shown} side="B" lang={lang} choice={choice} revealed={revealed} onVote={() => voteChoice('B')} />
@@ -362,7 +368,7 @@ export default function PreviewCard(props: PreviewCardProps) {
       )}
 
       {isImageLayout && (
-        <div className={`relative isolate overflow-hidden bg-[var(--v2-dark)] ${immersive ? 'flex-1' : 'v2-cinematic-stage'}`} style={immersive ? { minHeight: 0 } : undefined}>
+        <div className={`relative isolate overflow-hidden bg-[var(--v2-dark)] ${fill ? 'v2-fill-stage v2-fill-tall flex-1' : 'v2-cinematic-stage'}`} style={immersive ? { minHeight: 0 } : undefined}>
           <img data-pinch-image src={poll.heroImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
           <div className="v2-cinematic-shade absolute inset-0" />
           <div className="absolute inset-x-3 top-3 z-20"><TopRow poll={poll} lang={lang} t={t} onImmersive={onImmersive} hideExpand={immersive} /></div>
@@ -375,9 +381,9 @@ export default function PreviewCard(props: PreviewCardProps) {
       )}
 
       {poll.format === 'bold' && (
-        <div className={`v2-bold-layout ${immersive ? 'flex flex-1 flex-col justify-center' : ''}`}>
+        <div className={`v2-bold-layout ${fill ? 'flex flex-1 flex-col justify-center' : ''}`}>
           <TopRow poll={poll} lang={lang} t={t} onImmersive={onImmersive} hideExpand={immersive} dark={false} />
-          <div className={`relative overflow-hidden bg-[var(--v2-dark)] ${immersive ? 'min-h-0 flex-1' : 'v2-bold-stage'}`}>
+          <div className={`relative overflow-hidden bg-[var(--v2-dark)] ${fill ? 'v2-fill-stage min-h-0 flex-1' : 'v2-bold-stage'}`}>
             <img data-pinch-image src={poll.heroImage} alt="" className="v2-bold-image absolute inset-0 h-full w-full object-cover" />
             <div className="v2-option-shade absolute inset-0" />
             <div className="absolute inset-x-3 bottom-4 z-10 text-[var(--v2-on-accent)]">
@@ -390,9 +396,9 @@ export default function PreviewCard(props: PreviewCardProps) {
       )}
 
       {poll.format === 'color' && (
-        <div className={immersive ? 'flex flex-1 flex-col' : ''}>
-          <div className={`v2-color-stage flex flex-col ${immersive ? 'min-h-0 flex-1' : ''}`}>
-            <div className={`relative min-w-0 overflow-hidden bg-[var(--v2-dark)] ${immersive ? 'min-h-0 flex-1' : 'v2-color-image'}`}>
+        <div className={fill ? 'flex flex-1 flex-col' : ''}>
+          <div className={`v2-color-stage flex flex-col ${fill ? 'min-h-0 flex-1' : ''}`}>
+            <div className={`relative min-w-0 overflow-hidden bg-[var(--v2-dark)] ${fill ? 'v2-fill-image min-h-0 flex-1' : 'v2-color-image'}`}>
               <img data-pinch-image src={poll.heroImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
               <div className="absolute inset-x-3 top-3 z-10 flex items-start justify-between gap-2 text-[var(--v2-on-accent)]">
                 <span className="rounded-full bg-[rgb(var(--v2-dark-rgb)/0.5)] px-2.5 py-1.5 text-[9px] font-bold">{poll.evidenceKind === 'example' ? t('Example data') : t('Fresh decision')}</span>
@@ -445,12 +451,20 @@ export default function PreviewCard(props: PreviewCardProps) {
           <Users className="h-3.5 w-3.5" />
           <span data-testid="card-count">{poll.format === 'insight' && poll.votes === 0 ? (poll.evidenceKind === 'example' ? t('Example data · isolated preview') : t('Early-stage evidence')) : <>{poll.evidenceKind === 'unavailable' ? t('More evidence is needed for a reliable finding.') : result ? pickCountLabel(result, lang) : isEarlyResult(poll.votes, poll.evidenceKind) ? (choice ? lowVoteLabel(poll.votes, lang) : chooseLabel(poll.votes, lang)) : poll.votes === 0 ? t('No recorded votes yet') : recordedCount}{poll.evidenceKind === 'example' ? ` · ${t('Example data')}` : ''}</>}</span>
           <span className="flex-1" />
-          {revealed && poll.format !== 'insight' && <Button type="button" onClick={() => setShowBreakdown(value => !value)} className="flex min-h-11 items-center gap-1 text-[10px] font-bold text-[var(--v2-accent)]"><BarChart3 className="h-3.5 w-3.5" />{showBreakdown ? t('Hide breakdown') : t('Explore the breakdown')}</Button>}
+          {revealed && poll.format !== 'insight' && !props.inCarousel && breakdownToggle}
           {!choice && revealed && <span>{t('Result revealed without voting')}</span>}
           {!isLive && <LikeButton pollId={poll.id} t={t} lang={lang} />}
           {!isLive && <Button type="button" onClick={() => setShowShare(value => !value)} aria-expanded={showShare} aria-label={t('Share')} title={t('Share')} className={`v2-share-toggle grid h-9 w-9 flex-none place-items-center rounded-full ${showShare ? 'bg-[var(--v2-accent-soft)] text-[var(--v2-accent)]' : 'text-[var(--v2-ink)]'}`}><Share2 className="h-[19px] w-[19px]" /></Button>}
         </div>
-        {result && <p data-testid="pick-standing" data-standing={result.standing} className="m-0 pb-1 text-[12px] font-extrabold text-[var(--v2-accent)]">{t(STANDING_TEXT[result.standing])}</p>}
+        {/* Collections: result line, breakdown and Next share one fixed row, so every slide lines up. */}
+        {props.inCarousel ? revealed && (
+          <div className="flex min-h-9 items-center gap-2">
+            {result && <p data-testid="pick-standing" data-standing={result.standing} className="m-0 min-w-0 truncate text-[12px] font-extrabold text-[var(--v2-accent)]">{t(STANDING_TEXT[result.standing])}</p>}
+            <span className="flex-1" />
+            {poll.format !== 'insight' && breakdownToggle}
+            {choice && props.onCarouselNext && <Button type="button" onClick={props.onCarouselNext} data-testid="carousel-next" className="-me-1.5 flex min-h-9 flex-none items-center gap-1 px-1.5 text-[12px] font-extrabold text-[var(--v2-accent)]">{t('Next')}<ChevronRight className="v2-rtl-flip h-4 w-4" /></Button>}
+          </div>
+        ) : result && <p data-testid="pick-standing" data-standing={result.standing} className="m-0 pb-1 text-[12px] font-extrabold text-[var(--v2-accent)]">{t(STANDING_TEXT[result.standing])}</p>}
         {result && !user && <Button type="button" onClick={() => navigate('/auth')} data-testid="pick-sign-in" className="flex min-h-9 items-center text-[12px] font-bold text-[var(--v2-accent)] underline">{t('Sign in so your pick counts')}</Button>}
         {(!revealed || (isDrop && onNext)) && <div className="flex min-h-9 items-center gap-1">
           {!revealed ? (
@@ -464,7 +478,7 @@ export default function PreviewCard(props: PreviewCardProps) {
             <Button type="button" onClick={onNext} className="flex min-h-10 items-center gap-1 rounded-xl bg-[var(--v2-accent)] px-3 text-[10px] font-extrabold text-[var(--v2-on-accent)]">{t('Next question')}<ChevronRight className="v2-rtl-flip h-3.5 w-3.5" /></Button>
           )}
         </div>}
-        {choice && user && ['bold', 'insight'].includes(poll.format) && <Button onClick={() => navigate('/taste-profile')} className="mt-1 flex min-h-11 w-full items-center gap-2 border-t border-[var(--v2-line)] text-start text-[11px] font-semibold text-[var(--v2-accent)]"><Sparkles className="h-4 w-4" />{t('Explore your Taste Profile & Decision Identity')}<ChevronRight className="v2-rtl-flip ms-auto h-4 w-4" /></Button>}
+        {choice && user && ['bold', 'insight'].includes(poll.format) && <Button onClick={() => navigate('/taste-profile')} className="v2-taste-link mt-1 flex min-h-11 w-full items-center gap-2 border-t border-[var(--v2-line)] text-start text-[11px] font-semibold text-[var(--v2-accent)]"><Sparkles className="h-4 w-4" />{t('Explore your Taste Profile & Decision Identity')}<ChevronRight className="v2-rtl-flip ms-auto h-4 w-4" /></Button>}
         {revealed && showBreakdown && poll.format !== 'insight' && <ResultBreakdown poll={poll} lang={lang} t={t} />}
         {showShare && !isLive && <PreviewShare poll={poll} lang={lang} t={t} choice={choice} resultsVisible={revealed && canShowPercentages(poll.votes, poll.evidenceKind)} />}
       </div>

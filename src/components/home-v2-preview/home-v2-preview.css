@@ -212,4 +212,22 @@ body:has(.v2-portal.v2-immersive) > [role="dialog"].fixed, body:has(.v2-portal.v
 .v2-carousel-track::-webkit-scrollbar { display: none; }
 .v2-carousel-track .v2-feed-card, .v2-carousel-track .touch-pan-y { touch-action: pan-x pan-y !important; }
 .v2-carousel-track .v2-feed-card { border-top: 0; }
+/* Every slide is one height (a standard feed card at phone width); the photo area takes what the text leaves. */
+.v2-carousel-slide { min-height: clamp(410px, 116vw, 500px); }
+.v2-carousel-slide > .v2-feed-card { flex: 1 1 auto; min-height: 0; }
+.v2-carousel-slide .v2-fill-stage { min-height: 170px; }
+.v2-carousel-slide .v2-fill-tall { min-height: 290px; }
+.v2-carousel-slide .v2-fill-image { min-height: 90px; }
+/* Long wording is cut with an ellipsis instead of stretching the slide; the full-screen view shows all of it. */
+.v2-carousel-slide .v2-feed-card h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.v2-carousel-slide .v2-color-panel h2 { -webkit-line-clamp: 2; }
+.v2-carousel-slide .v2-feed-card h2 + p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
+.v2-carousel-slide .v2-option-label { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+/* Result line and Next sit on fixed rows directly under the card content. */
+.v2-carousel-slide .v2-card-footer { display: flex; flex-direction: column; }
+.v2-carousel-slide .v2-card-footer > div { min-height: 44px; }
+.v2-carousel-slide .v2-card-footer > .flex:first-child { flex-wrap: nowrap; }
+.v2-carousel-slide .v2-card-footer [data-testid="card-count"] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v2-carousel-slide .v2-card-footer button { flex: none; }
+.v2-carousel-slide .v2-taste-link { order: -1; margin-top: 0; }
 .v2-carousel-end { display: block; height: 0; scroll-margin-top: 90px; }

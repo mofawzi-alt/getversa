@@ -1,5 +1,4 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { ChevronRight } from 'lucide-react';
 import Button from './PreviewButton';
 import type { PreviewLanguage, PreviewPoll } from './previewData';
 
@@ -9,11 +8,13 @@ const num = (n: number, lang: PreviewLanguage) => new Intl.NumberFormat(lang ===
 /**
  * Swipeable group of existing questions from one category. Sideways movement is the
  * browser's own scrolling, so vertical feed scrolling stays native and RTL mirrors itself.
- * Voting and results belong to the cards it is given.
+ * Voting and results belong to the cards it is given. Every slide is the same height
+ * (see .v2-carousel-slide), so moving between slides never resizes the collection.
  */
 export default function PollCarousel({ title, polls, votes, lang, t, renderSlide, onIndexChange }: {
   title: string; polls: PreviewPoll[]; votes: Record<string, 'A' | 'B'>; lang: PreviewLanguage; t: T;
-  renderSlide: (poll: PreviewPoll) => ReactNode;
+  /** `next` moves to the following slide; the card shows it beside its result line. */
+  renderSlide: (poll: PreviewPoll, next: () => void) => ReactNode;
   /** Slide now in view; `polls.length` is the closing summary. */
   onIndexChange?: (index: number) => void;
 }) {
@@ -44,13 +45,8 @@ export default function PollCarousel({ title, polls, votes, lang, t, renderSlide
         </header>
         <div ref={track} onScroll={onScroll} data-testid="carousel-track" className="v2-carousel-track flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain">
           {polls.map((poll, i) => (
-            <div key={poll.id} data-testid="carousel-slide" className="w-full flex-none snap-start">
-              {renderSlide(poll)}
-              {votes[poll.id] && (
-                <Button type="button" onClick={() => go(i + 1)} data-testid="carousel-next" className="ms-auto flex min-h-10 items-center gap-1 px-3 text-[12px] font-extrabold text-[var(--v2-accent)]">
-                  {t('Next')}<ChevronRight className="v2-rtl-flip h-4 w-4" />
-                </Button>
-              )}
+            <div key={poll.id} data-testid="carousel-slide" className="v2-carousel-slide flex w-full flex-none snap-start flex-col">
+              {renderSlide(poll, () => go(i + 1))}
             </div>
           ))}
           <div data-testid="carousel-summary" className="flex w-full flex-none snap-start flex-col items-center justify-center gap-3 px-6 py-12 text-center">

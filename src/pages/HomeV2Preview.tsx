@@ -303,9 +303,10 @@ export default function HomeV2Preview() {
     window.setTimeout(() => document.getElementById(`preview-${poll.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
   };
   const openCategories = () => setSheet('categories');
-  const renderCard = (poll: PreviewPoll, isDrop = false, inCarousel = false) => (
+  const renderCard = (poll: PreviewPoll, isDrop = false, inCarousel = false, carouselNext?: () => void) => (
     <PreviewCard
       inCarousel={inCarousel}
+      onCarouselNext={carouselNext}
       key={poll.id}
       poll={poll}
       lang={lang}
@@ -429,7 +430,7 @@ export default function HomeV2Preview() {
                 </Button>
               ) : (
                 <div data-testid="yesterday-results" className="mb-3">
-                  <PollCarousel title={t("Yesterday's results")} polls={yesterdayPolls} votes={votes} lang={lang} t={t} onIndexChange={onYesterdaySlide} renderSlide={poll => renderCard(poll, false, true)} />
+                  <PollCarousel title={t("Yesterday's results")} polls={yesterdayPolls} votes={votes} lang={lang} t={t} onIndexChange={onYesterdaySlide} renderSlide={(poll, next) => renderCard(poll, false, true, next)} />
                 </div>
               ))}
               <div className="mb-1 flex items-center justify-between gap-3 px-3">
@@ -467,7 +468,7 @@ export default function HomeV2Preview() {
             {feedEntries.map((entry, index) => (
               <div key={entry.kind === 'card' ? entry.item.id : `carousel-${entry.category}`} className="contents">
                 {entry.kind === 'card' ? renderCard(entry.item) : (
-                  <PollCarousel polls={entry.items} votes={votes} lang={lang} t={t} renderSlide={poll => renderCard(poll, false, true)}
+                  <PollCarousel polls={entry.items} votes={votes} lang={lang} t={t} renderSlide={(poll, next) => renderCard(poll, false, true, next)}
                     title={t('{category} — {count} questions', { category: categoryLabel(entry.category, lang), count: new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-US').format(entry.items.length) })} />
                 )}
                 {index === 1 && <EditorialStrip lang={lang} t={t} includePersonal={Boolean(user)} polls={allPolls} onOpen={openSearchResult} />}
