@@ -52,3 +52,4 @@
 
 - Brand packs: `src/lib/campaignPack.ts`; `pack-only` questions stay off Home.
 - Morning push: `_shared/morning-drop-copy.ts`.
+- Photo stand-ins: `NEUTRAL_POLL_IMAGE` (`src/lib/pollImages.ts`) only; no stock or bundled picture, so a question never shows another's photo.

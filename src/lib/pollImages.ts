@@ -29,28 +29,17 @@ export function getPublicPollImageUrl(fileName: string) {
   return `${POLL_IMAGE_BASE_PATH}/${encodeURIComponent(fileName.toLowerCase())}`;
 }
 
-const NATIVE_SAFE_FALLBACK_IMAGE = '/polls/lipton-office-fix.png';
+// The only stand-in for a missing or unusable photo: a plain neutral surface.
+// Never another question's, option's or brand's picture.
+export const NEUTRAL_POLL_IMAGE =
+  "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='10'%3E%3Crect width='8' height='10' fill='%2352525b'/%3E%3C/svg%3E";
 
-export function getNativeSafeImageSrc(url?: string | null, fallback: string | null = NATIVE_SAFE_FALLBACK_IMAGE) {
+export function getNativeSafeImageSrc(url?: string | null, fallback: string | null = NEUTRAL_POLL_IMAGE) {
   const resolvedUrl = resolvePollMediaUrl(url);
   if (isNativeWebView() && isWebpImageUrl(resolvedUrl)) return fallback;
   return resolvedUrl || fallback;
 }
 
-// Reliable Unsplash fallback images that always load in browsers. In the iOS
-// native WebView we avoid remote fallbacks because CDNs can still negotiate
-// WebP/AVIF even when the URL does not end in .webp.
-const UNSPLASH_FALLBACKS = [
-  'https://images.unsplash.com/photo-1506748686214-e9df14d4d9d0?w=600&h=600&fit=crop', // nature
-  'https://images.unsplash.com/photo-1495195134817-aeb325a55b65?w=600&h=600&fit=crop', // coffee
-  'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=600&h=600&fit=crop', // books
-  'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=600&h=600&fit=crop', // beach
-  'https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b?w=600&h=600&fit=crop', // city
-  'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=600&h=600&fit=crop', // pizza
-  'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=600&h=600&fit=crop', // sunrise
-  'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&h=600&fit=crop', // sneakers
-  'https://images.unsplash.com/photo-1473496169904-658ba7c44d8a?w=600&h=600&fit=crop', // summer
-];
 
 // ═══════════════════════════════════════════════════════════════
 // LOCKED A/B IMAGE MAP — Rule 5
@@ -1007,10 +996,9 @@ const GENERIC_FALLBACK_IMAGE_FILES = [
 ];
 
 export function getStablePollFallbackImage(seed?: string | null, index = 0): string {
-  // Use reliable Unsplash URLs instead of missing local files
-  if (UNSPLASH_FALLBACKS.length === 0) return '';
-  const hash = (seed || 'x').split('').reduce((a, c) => a + c.charCodeAt(0), 0);
-  return UNSPLASH_FALLBACKS[(hash + index) % UNSPLASH_FALLBACKS.length];
+  // A question without a photo gets the plain surface, not a stock picture.
+  void seed; void index;
+  return NEUTRAL_POLL_IMAGE;
 }
 
 interface PollImageParams {
@@ -1106,17 +1094,10 @@ function getPreferredLocalImage({ question, option, side }: PollImageParams) {
 
 // Deterministic generic fallback from local assets pool
 function getGenericFallback(seed?: string | null): string {
-  if (isNativeWebView()) return NATIVE_SAFE_FALLBACK_IMAGE;
   return getStablePollFallbackImage(seed);
 }
 
 export function getPollImageFallbackSrc(params: PollImageParams) {
-  const preferredLocal = getPreferredLocalImage(params);
-  if (preferredLocal) return preferredLocal;
-
-  const sourceLocal = getLocalImageByName(extractFilename(params.imageUrl));
-  if (sourceLocal) return sourceLocal;
-
   return params.genericFallback || getGenericFallback(params.option || params.question);
 }
 
@@ -1141,28 +1122,12 @@ export function getPollDisplayImageSrc(params: PollImageParams) {
   return params.genericFallback || getGenericFallback(params.option || params.question);
 }
 
-/** onError handler for img tags — swaps to reliable Unsplash fallback */
+/** onError handler for img tags: retry the question's own photo, then the plain surface. */
 export function handlePollImageError(
   e: React.SyntheticEvent<HTMLImageElement>,
-  params: Omit<PollImageParams, 'imageUrl'>
+  _params: Omit<PollImageParams, 'imageUrl'>
 ) {
   const target = e.currentTarget;
-  if (isNativeWebView()) {
-    // First retry the poll's real (full-size) picture instead of jumping to an
-    // unrelated placeholder. Only if that also fails, hide the broken image so
-    // the plain card background shows — never an off-topic photo.
-    const originalSrc = target.dataset.originalSrc;
-    if (originalSrc && !target.dataset.originalApplied && target.src !== originalSrc) {
-      target.dataset.originalApplied = 'true';
-      target.src = originalSrc;
-      return;
-    }
-    if (target.dataset.fallbackApplied) return;
-    target.dataset.fallbackApplied = 'true';
-    target.style.visibility = 'hidden';
-    return;
-  }
-
   const originalSrc = target.dataset.originalSrc;
   if (originalSrc && !target.dataset.originalApplied && target.src !== originalSrc) {
     target.dataset.originalApplied = 'true';
@@ -1171,10 +1136,5 @@ export function handlePollImageError(
   }
   if (target.dataset.fallbackApplied) return; // prevent infinite loop
   target.dataset.fallbackApplied = 'true';
-  // Use Unsplash fallback which always loads
-  const hash = (params.option || params.question || 'x').split('').reduce((a: number, c: string) => a + c.charCodeAt(0), 0);
-  const fallback = UNSPLASH_FALLBACKS[hash % UNSPLASH_FALLBACKS.length];
-  if (fallback) {
-    target.src = fallback;
-  }
+  target.src = NEUTRAL_POLL_IMAGE;
 }
