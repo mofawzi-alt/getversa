@@ -22,7 +22,8 @@ import PreviewCard from '@/components/home-v2-preview/PreviewCard';
 import EditorialStrip from '@/components/home-v2-preview/EditorialStrip';
 import BrandPackBanner from '@/components/home/BrandPackBanner';
 import { ImmersiveViewer, PreviewSheet, StoryViewer, type PreviewStory } from '@/components/home-v2-preview/PreviewOverlays';
-import { guessOutcome, storyBody, storyCircles, type StoryCircleId } from '@/components/home-v2-preview/previewStories';
+import { guessOutcome, storyBody, storyAnswered, storyCircles, type StoryCircleId } from '@/components/home-v2-preview/previewStories';
+import { pickResult } from '@/lib/pickResult';
 import {
   previewStories,
   type PreviewPoll, type PreviewTab,
@@ -113,14 +114,18 @@ export default function HomeV2Preview() {
         const voted = Boolean(votes[poll.id]);
         return { ...base, id: `guess:${poll.id}`, image: poll.heroImage || story.image, imageB: poll.imageB || undefined, optionA: poll.optionA, optionB: poll.optionB,
           title: { en: headline, ar: headline }, body: poll.question,
-          guess: { predicted: guesses[poll.id], outcome: guessOutcome(poll, guesses[poll.id], voted), onPredict: (choice: 'A' | 'B') => predict(poll.id, choice) },
+          guess: { predicted: guesses[poll.id], outcome: guessOutcome(poll, guesses[poll.id]),
+            result: guesses[poll.id] && poll.evidenceKind === 'recorded' ? pickResult(poll.votesA, poll.votesB, guesses[poll.id]) : null, onPredict: (choice: 'A' | 'B') => predict(poll.id, choice) },
           action: { label: t(voted ? 'Open this question' : 'Cast your vote'), onSelect: () => { setStoryId(null); setImmersive(poll.id); } } };
       });
     }
     return circleOf(story.id).map(poll => {
       const voted = Boolean(votes[poll.id]);
-      const body = storyBody(story.id as StoryCircleId, poll, voted, integration.now, lang, t);
+      // Same instant result as the card, after the person's own pick only.
+      const result = voted && poll.evidenceKind === 'recorded' ? pickResult(poll.votesA, poll.votesB, votes[poll.id], { uncountedPick: !user }) : null;
+      const body = result ? storyAnswered(story.id as StoryCircleId, poll, lang, t) : storyBody(story.id as StoryCircleId, poll, voted, integration.now, lang, t);
       return { ...base, id: `${story.id}:${poll.id}`, image: poll.heroImage || story.image, imageB: poll.sourceKind === 'live' ? undefined : poll.imageB || undefined, optionA: poll.optionA, optionB: poll.optionB, title: poll.question, body: { en: body, ar: body },
+        result: result ? { outcome: result, onSignIn: user ? undefined : () => { setStoryId(null); navigate('/auth'); } } : undefined,
         action: { label: t(voted ? 'Open this question' : 'Answer this question'),
           onSelect: () => { setStoryId(null); if (poll.sourceKind === 'live') navigate(`/live-ask/${poll.id}`); else setImmersive(poll.id); } } };
     });
@@ -398,7 +403,7 @@ export default function HomeV2Preview() {
               <div key={entry.kind === 'card' ? entry.item.id : `carousel-${entry.category}`} className="contents">
                 {entry.kind === 'card' ? renderCard(entry.item) : (
                   <PollCarousel polls={entry.items} votes={votes} lang={lang} t={t} renderSlide={poll => renderCard(poll, false, true)}
-                    title={t('{category} debates · {count} questions', { category: categoryLabel(entry.category, lang), count: new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-US').format(entry.items.length) })} />
+                    title={t('{category} — {count} questions', { category: categoryLabel(entry.category, lang), count: new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-US').format(entry.items.length) })} />
                 )}
                 {index === 1 && <EditorialStrip lang={lang} t={t} includePersonal={Boolean(user)} polls={allPolls} onOpen={openSearchResult} />}
               </div>

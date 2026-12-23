@@ -199,7 +199,8 @@ const arHomeV2Preview: Record<string, string> = {
   "You're with the majority": 'انت مع الأغلبية',
   "You're in the minority": 'انت مع الأقلية',
   "It's a tie so far": 'لسه متعادلين',
-  '{category} debates · {count} questions': 'خناقات {category} · {count} أسئلة',
+  '{category} — {count} questions': '{category} — {count} أسئلة',
+  'Sign in so your pick counts': 'سجّل دخولك عشان اختيارك يتحسب',
   'You answered {answered} of {count}': 'جاوبت {answered} من {count}',
   'Back to the feed': 'ارجع للأسئلة',
 };

@@ -297,7 +297,10 @@ function SharedPollPage() {
     const imgA = getPollDisplayImageSrc({ imageUrl: poll.image_a_url, option: poll.option_a, question: poll.question, side: 'A' });
     const imgB = getPollDisplayImageSrc({ imageUrl: poll.image_b_url, option: poll.option_b, question: poll.question, side: 'B' });
     const winnerIsA = percentA >= percentB;
-    const instant = pickResult(counts.a, counts.b, myChoice);
+    // A guest's pick is shown on their own screen only; it is never saved or counted.
+    const instant = pickResult(counts.a, counts.b, myChoice, { uncountedPick: !user });
+    const shownA = instant?.mode === 'full' ? instant.percentA : percentA;
+    const shownB = instant?.mode === 'full' ? instant.percentB : percentB;
 
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#0F172A] px-5 py-8">
@@ -320,7 +323,7 @@ function SharedPollPage() {
               {(['A', 'B'] as const).map((side) => {
                 const isMine = myChoice === side;
                 const isWinner = side === 'A' ? winnerIsA : !winnerIsA;
-                const pct = side === 'A' ? percentA : percentB;
+                const pct = side === 'A' ? shownA : shownB;
                 const label = side === 'A' ? pt.optionA : pt.optionB;
                 const img = side === 'A' ? imgA : imgB;
                 return (
@@ -348,11 +351,12 @@ function SharedPollPage() {
               {resultsReady(totalVotes) ? <>
               <p className="text-xs uppercase tracking-wider text-gray-400 font-semibold mb-1">{t("You're with")}</p>
               <p className="text-4xl font-black text-gray-900 leading-none">
-                {userPercent}<span className="text-2xl">%</span>
+                {myChoice === 'A' ? shownA : shownB}<span className="text-2xl">%</span>
               </p>
-              <p className="text-xs text-gray-500 mt-1">{t('of {n} voters', { n: totalVotes.toLocaleString() })}</p>
+              <p className="text-xs text-gray-500 mt-1">{t('of {n} voters', { n: (instant?.total ?? totalVotes).toLocaleString() })}</p>
               </> : <p className="text-sm font-semibold text-gray-700">{instant ? pickCountLabel(instant, lang) : <LowVotes total={totalVotes} />}</p>}
               {instant && <p data-testid="shared-standing" className="mt-2 text-sm font-bold text-[#2563EB]">{t(STANDING_TEXT[instant.standing])}</p>}
+              {instant && !user && <button type="button" onClick={() => navigate('/auth')} data-testid="shared-sign-in" className="mt-2 text-sm font-semibold text-[#2563EB] underline">{t('Sign in so your pick counts')}</button>}
             </div>
 
             <div className="px-5 pb-5">

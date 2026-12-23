@@ -49,8 +49,9 @@ const formatVotes = (votes: number, lang: PreviewLanguage) =>
 function optionFigure(poll: PreviewPoll, side: Choice, choice: Choice | undefined, revealed: boolean, lang: PreviewLanguage): string | null {
   if (!revealed) return null;
   if (canShowPercentages(poll.votes, poll.evidenceKind)) return `${side === 'A' ? poll.percentA : 100 - poll.percentA}%`;
-  const result = poll.evidenceKind === 'recorded' ? pickResult(poll.votesA, poll.votesB, choice) : null;
-  return result?.mode === 'early' ? formatVotes(side === 'A' ? result.votesA : result.votesB, lang) : null;
+  const a = poll.votesA, b = poll.votesB;
+  if (!choice || poll.evidenceKind !== 'recorded' || !Number.isInteger(a) || !Number.isInteger(b) || a! + b! === 0) return null;
+  return formatVotes(side === 'A' ? a! : b!, lang);
 }
 const OptionBar = ({ percent }: { percent: number }) => (
   <span className="absolute inset-x-3 bottom-1.5 block h-1 overflow-hidden rounded-full"><span className="absolute inset-0 bg-current opacity-20" /><span className="relative block h-full bg-current" style={{ width: `${percent}%` }} /></span>
@@ -239,7 +240,9 @@ export default function PreviewCard(props: PreviewCardProps) {
   };
   const question = text(poll.question, lang);
   // Instant result after the person's own pick, from genuine votes only.
-  const result = choice && poll.evidenceKind === 'recorded' ? pickResult(poll.votesA, poll.votesB, choice) : null;
+  const result = choice && poll.evidenceKind === 'recorded' ? pickResult(poll.votesA, poll.votesB, choice, { uncountedPick: !user }) : null;
+  // What the options display: a guest's own pick is included on their screen only; poll.votes stays the genuine total that gates percentages.
+  const shown: PreviewPoll = result ? { ...poll, votesA: result.votesA, votesB: result.votesB, percentA: result.mode === 'full' ? result.percentA : poll.percentA } : poll;
   const recordedCount = t(poll.votes === 1 ? '{count} recorded vote' : '{count} recorded votes', { count: formatVotes(poll.votes, lang) });
   const context = poll.context ? text(poll.context, lang) : null;
   const [authorName, authorPlace] = poll.author ? text(poll.author, lang).split(' · ') : ['', ''];
@@ -257,15 +260,15 @@ export default function PreviewCard(props: PreviewCardProps) {
 
   const options = (cinematic = false) => (
     <div className="grid grid-cols-2 gap-2">
-      <ImageOption poll={poll} side="A" lang={lang} choice={choice} revealed={revealed} cinematic={cinematic} onVote={() => voteChoice('A')} />
-      <ImageOption poll={poll} side="B" lang={lang} choice={choice} revealed={revealed} cinematic={cinematic} onVote={() => voteChoice('B')} />
+      <ImageOption poll={shown} side="A" lang={lang} choice={choice} revealed={revealed} cinematic={cinematic} onVote={() => voteChoice('A')} />
+      <ImageOption poll={shown} side="B" lang={lang} choice={choice} revealed={revealed} cinematic={cinematic} onVote={() => voteChoice('B')} />
     </div>
   );
 
   const textOptions = (
     <div className="mt-2 grid grid-cols-2 gap-2">
-      <TextOption poll={poll} side="A" lang={lang} choice={choice} revealed={revealed} onVote={() => voteChoice('A')} />
-      <TextOption poll={poll} side="B" lang={lang} choice={choice} revealed={revealed} onVote={() => voteChoice('B')} />
+      <TextOption poll={shown} side="A" lang={lang} choice={choice} revealed={revealed} onVote={() => voteChoice('A')} />
+      <TextOption poll={shown} side="B" lang={lang} choice={choice} revealed={revealed} onVote={() => voteChoice('B')} />
     </div>
   );
 
@@ -339,8 +342,8 @@ export default function PreviewCard(props: PreviewCardProps) {
         <div className={`v2-split-layout ${immersive ? 'flex flex-1 flex-col' : ''}`}>
           <div className={`relative grid grid-cols-2 gap-px overflow-hidden bg-[var(--v2-surface)] touch-pan-y ${immersive ? 'min-h-0 flex-1' : 'v2-split-stage'}`}
             >
-            <SplitHalf poll={poll} side="A" lang={lang} choice={choice} revealed={revealed} onVote={() => voteChoice('A')} />
-            <SplitHalf poll={poll} side="B" lang={lang} choice={choice} revealed={revealed} onVote={() => voteChoice('B')} />
+            <SplitHalf poll={shown} side="A" lang={lang} choice={choice} revealed={revealed} onVote={() => voteChoice('A')} />
+            <SplitHalf poll={shown} side="B" lang={lang} choice={choice} revealed={revealed} onVote={() => voteChoice('B')} />
             {/* Question sits on the imagery; taps and swipes pass through to the two sides. */}
             <div className="v2-split-head pointer-events-none absolute inset-x-0 top-0 z-20 px-3 pb-12 pt-3 text-[var(--v2-on-accent)]">
               <div className="pointer-events-auto"><TopRow poll={poll} lang={lang} t={t} onImmersive={onImmersive} hideExpand={immersive} /></div>
@@ -442,6 +445,7 @@ export default function PreviewCard(props: PreviewCardProps) {
           {!isLive && <Button type="button" onClick={() => setShowShare(value => !value)} aria-expanded={showShare} aria-label={t('Share')} title={t('Share')} className={`v2-share-toggle grid h-9 w-9 flex-none place-items-center rounded-full ${showShare ? 'bg-[var(--v2-accent-soft)] text-[var(--v2-accent)]' : 'text-[var(--v2-ink)]'}`}><Share2 className="h-[19px] w-[19px]" /></Button>}
         </div>
         {result && <p data-testid="pick-standing" data-standing={result.standing} className="m-0 pb-1 text-[12px] font-extrabold text-[var(--v2-accent)]">{t(STANDING_TEXT[result.standing])}</p>}
+        {result && !user && <Button type="button" onClick={() => navigate('/auth')} data-testid="pick-sign-in" className="flex min-h-9 items-center text-[12px] font-bold text-[var(--v2-accent)] underline">{t('Sign in so your pick counts')}</Button>}
         {(!revealed || (isDrop && onNext)) && <div className="flex min-h-9 items-center gap-1">
           {!revealed ? (
             <>

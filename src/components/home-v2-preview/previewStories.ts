@@ -66,16 +66,20 @@ export function storyBody(circle: StoryCircleId, poll: PreviewPoll, voted: boole
   return t("{a} or {b}? One of today's questions. Add your answer.", { a, b });
 }
 
+/** Line above a story's instant result once the person has answered. */
+export function storyAnswered(circle: StoryCircleId, poll: PreviewPoll, lang: PreviewLanguage, t: StoryT): string {
+  if (circle === 'pulse' || circle === 'closing') return t('Your answer is in.');
+  return t('{a} or {b}? Your answer is in.', { a: poll.optionA[lang], b: poll.optionB[lang] });
+}
+
 export type GuessOutcome =
   | { state: 'locked'; votes: number; needed: number; progress: number }
-  | { state: 'vote-first' }
   | { state: 'revealed'; votes: number; percentA: number; percentB: number; winner: 'A' | 'B' | null; correct: boolean | null };
 
-/** A guess is never a vote. Results unlock from ten genuine votes, and only for someone who has cast their own vote; below ten only the count and what is still needed. */
-export function guessOutcome(poll: PreviewPoll, predicted: 'A' | 'B' | undefined, voted: boolean): GuessOutcome {
+/** A guess is never a vote. Percentages and the winner unlock from ten genuine votes; below ten only counts. */
+export function guessOutcome(poll: PreviewPoll, predicted: 'A' | 'B' | undefined): GuessOutcome {
   const votes = poll.evidenceKind === 'recorded' && Number.isInteger(poll.votes) && poll.votes > 0 ? poll.votes : 0;
   if (!resultsReady(votes)) return { state: 'locked', votes, needed: MIN_RESULT_VOTES - votes, progress: votes / MIN_RESULT_VOTES };
-  if (!voted) return { state: 'vote-first' };
   const percentA = poll.percentA;
   const percentB = 100 - percentA;
   const winner = percentA === percentB ? null : percentA > percentB ? 'A' : 'B';

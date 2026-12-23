@@ -5,6 +5,7 @@ import { ChevronLeft, X } from 'lucide-react';
 import PreviewCard, { type PreviewT } from './PreviewCard';
 import { type LocalizedText, type PreviewLanguage, type PreviewPoll } from './previewData';
 import { shortOption, type GuessOutcome } from './previewStories';
+import { STANDING_TEXT, pickCountLabel, type PickResult } from '@/lib/pickResult';
 
 export interface PreviewStory {
   id: string;
@@ -20,7 +21,9 @@ export interface PreviewStory {
   group?: string;
   action?: { label: string; onSelect: () => void };
   /** Guess the Result: a prediction kept apart from votes; the outcome carries only what the result rules allow. */
-  guess?: { predicted?: 'A' | 'B'; outcome: GuessOutcome; onPredict: (choice: 'A' | 'B') => void };
+  guess?: { predicted?: 'A' | 'B'; outcome: GuessOutcome; result?: PickResult | null; onPredict: (choice: 'A' | 'B') => void };
+  /** Instant result after the person's own pick (genuine votes; a guest's pick shown on their screen only). */
+  result?: { outcome: PickResult; onSignIn?: () => void };
 }
 
 const text = (value: LocalizedText, lang: PreviewLanguage) => value[lang];
@@ -30,6 +33,27 @@ interface PortalBaseProps {
   lang: PreviewLanguage;
   accent: 'blue' | 'red';
   className?: string;
+}
+
+/** Instant result inside a story: raw counts under ten genuine votes, a percentage bar from ten, then the majority/minority/tie line. */
+function StoryResult({ result, a, b, lang, t, onSignIn }: { result: PickResult; a: string; b: string; lang: PreviewLanguage; t: PreviewT; onSignIn?: () => void }) {
+  const full = result.mode === 'full';
+  const num = (value: number) => new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-US').format(value);
+  return (
+    <div className="mt-3 max-w-md" data-testid="story-result" data-mode={result.mode}>
+      {full && (
+        <div className="flex h-2.5 overflow-hidden rounded-full bg-[rgb(var(--v2-on-accent-rgb)/0.3)]" role="img" aria-label={`${a} ${result.percentA}% · ${b} ${result.percentB}%`}>
+          <div className="h-full bg-[var(--v2-accent)]" style={{ width: `${result.percentA}%` }} />
+        </div>
+      )}
+      <div className="mt-1.5 flex justify-between gap-3 text-[13px] font-bold">
+        <span className="min-w-0 truncate">{a} {full ? `${result.percentA}%` : num(result.votesA)}</span>
+        <span className="min-w-0 truncate">{b} {full ? `${result.percentB}%` : num(result.votesB)}</span>
+      </div>
+      <p className="mb-0 mt-1 text-[12px] leading-snug"><span className="opacity-80" data-testid="story-result-count">{pickCountLabel(result, lang)}</span> — <strong data-testid="story-result-standing">{t(STANDING_TEXT[result.standing])}</strong></p>
+      {onSignIn && <Button type="button" onClick={onSignIn} data-testid="story-sign-in" className="pointer-events-auto mt-0.5 flex min-h-6 items-center text-[12px] font-bold underline">{t('Sign in so your pick counts')}</Button>}
+    </div>
+  );
 }
 
 function PortalBase({ children, lang, accent, className = '' }: PortalBaseProps) {
@@ -166,9 +190,9 @@ export function StoryViewer({ stories, index, onIndexChange, onClose, lang, acce
         <Button type="button" onClick={onClose} aria-label={t('Close')} className="absolute end-4 top-[calc(1.75rem+env(safe-area-inset-top))] z-20 grid h-11 w-11 place-items-center rounded-full bg-[rgb(var(--v2-dark-rgb)/0.4)] text-[var(--v2-on-accent)]"><X className="h-5 w-5" /></Button>
         <div className={`pointer-events-none z-20 text-[var(--v2-on-accent)] ${stackedPair ? 'relative flex min-h-0 flex-1 flex-col justify-center overflow-hidden px-6 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3' : 'absolute inset-x-6 bottom-[calc(2rem+env(safe-area-inset-bottom))]'}`} data-testid="story-text" ref={textRef}>
           <div ref={innerRef}>
-          <span className="text-[10px] font-extrabold uppercase tracking-[.12em]">{text(story.label, lang)}</span>
+          <span className={`text-[10px] font-extrabold uppercase tracking-[.12em] ${story.result && stackedPair ? 'v2-hide-short' : ''}`}>{text(story.label, lang)}</span>
           <h2 ref={titleRef} data-testid="story-title" className={`mb-2 mt-3 font-display font-bold tracking-[-0.045em] ${stackedPair ? 'line-clamp-3 leading-[1.12]' : 'leading-[1.04]'} ${guess || stackedPair ? 'text-[28px]' : 'text-4xl'}`}>{text(story.title, lang)}</h2>
-          <p data-testid="story-body" className={`max-w-md leading-relaxed ${guess ? 'text-base font-semibold' : 'text-sm opacity-80'}`}>{text(story.body, lang)}</p>
+          {!(story.result && stackedPair) && <p data-testid="story-body" className={`max-w-md leading-relaxed ${guess ? 'text-base font-semibold' : 'text-sm opacity-80'}`}>{text(story.body, lang)}</p>}
           {guess && story.optionA && story.optionB && (() => {
             const names = { A: text(story.optionA, lang), B: text(story.optionB, lang) };
             const { outcome, predicted } = guess;
@@ -189,20 +213,7 @@ export function StoryViewer({ stories, index, onIndexChange, onClose, lang, acce
                   {outcome.state === 'revealed' && (outcome.winner === null ? t('It is an even split.')
                     : t(outcome.correct ? 'Spot on. Most people picked {option}.' : 'Not this time. Most people picked {option}.', { option: names[outcome.winner] }))}
                 </p>
-                {outcome.state === 'vote-first' ? (
-                  <p className="mt-2 text-sm font-bold" data-testid="story-guess-vote-first">{t('Cast your vote to see the results')}</p>
-                ) : outcome.state === 'revealed' ? (
-                  <>
-                    <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-[rgb(var(--v2-on-accent-rgb)/0.3)]" role="img" aria-label={`${names.A} ${outcome.percentA}% · ${names.B} ${outcome.percentB}%`}>
-                      <div className="h-full bg-[var(--v2-accent)]" style={{ width: `${outcome.percentA}%` }} />
-                    </div>
-                    <div className="mt-1.5 flex justify-between gap-3 text-[12px] font-bold">
-                      <span className="min-w-0 truncate">{names.A} {outcome.percentA}%</span>
-                      <span className="min-w-0 truncate">{names.B} {outcome.percentB}%</span>
-                    </div>
-                    <p className="mt-1 text-[11px] opacity-70">{t(outcome.votes === 1 ? '{count} recorded vote' : '{count} recorded votes', { count: outcome.votes })}</p>
-                  </>
-                ) : (
+                {guess.result ? <StoryResult result={guess.result} a={names.A} b={names.B} lang={lang} t={t} /> : outcome.state === 'locked' ? (
                   <>
                     <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-[rgb(var(--v2-on-accent-rgb)/0.3)]" role="progressbar" aria-valuemin={0} aria-valuemax={10} aria-valuenow={outcome.votes}>
                       <div className="h-full rounded-full bg-[var(--v2-on-accent)]" style={{ width: `${outcome.progress * 100}%` }} />
@@ -211,11 +222,12 @@ export function StoryViewer({ stories, index, onIndexChange, onClose, lang, acce
                       {t('{votes} of 10 votes', { votes: outcome.votes })} · {outcome.needed === 1 ? t('1 more vote unlocks the results') : t('{count} more votes unlock the results', { count: outcome.needed })}
                     </p>
                   </>
-                )}
+                ) : null}
               </div>
             );
           })()}
-          {story.action && <Button type="button" onClick={story.action.onSelect} data-testid="story-action" className={`pointer-events-auto inline-flex min-h-11 ${stackedPair ? 'mt-4' : 'mt-5'} items-center rounded-full bg-[var(--v2-on-accent)] px-5 text-[12px] font-extrabold text-[var(--v2-dark)]`}>{story.action.label}</Button>}
+          {story.result && story.optionA && story.optionB && <StoryResult result={story.result.outcome} a={shortOption(text(story.optionA, lang))} b={shortOption(text(story.optionB, lang))} lang={lang} t={t} onSignIn={story.result.onSignIn} />}
+          {story.action && <Button type="button" onClick={story.action.onSelect} data-testid="story-action" className={`pointer-events-auto inline-flex min-h-11 ${stackedPair ? (story.result ? 'mt-2' : 'mt-4') : 'mt-5'} items-center rounded-full bg-[var(--v2-on-accent)] px-5 text-[12px] font-extrabold text-[var(--v2-dark)]`}>{story.action.label}</Button>}
           </div>
         </div>
       </div>

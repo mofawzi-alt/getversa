@@ -14,14 +14,19 @@ const count = (value: unknown) => typeof value === 'number' && Number.isInteger(
 
 /**
  * What a person sees right after their own pick, from genuine votes only. Nothing is shown
- * to someone who has not picked, or when no genuine vote exists yet.
+ * to someone who has not picked, or when there is nothing to count.
  */
-export function pickResult(votesA: unknown, votesB: unknown, choice: 'A' | 'B' | null | undefined): PickResult | null {
-  const a = count(votesA), b = count(votesB);
-  if (a === null || b === null || (choice !== 'A' && choice !== 'B') || a + b === 0) return null;
+export function pickResult(votesA: unknown, votesB: unknown, choice: 'A' | 'B' | null | undefined, options: { uncountedPick?: boolean } = {}): PickResult | null {
+  const genuineA = count(votesA), genuineB = count(votesB);
+  if (genuineA === null || genuineB === null || (choice !== 'A' && choice !== 'B')) return null;
+  // A guest's pick is never saved or counted; it is added here for their own screen only.
+  const extra = options.uncountedPick ? 1 : 0;
+  const a = genuineA + (choice === 'A' ? extra : 0), b = genuineB + (choice === 'B' ? extra : 0);
   const total = a + b;
+  if (total === 0) return null;
   const mine = choice === 'A' ? a : b, other = total - mine;
-  const full = resultsReady(total);
+  // Percentages still wait for ten genuine votes, whatever the guest's own pick adds on screen.
+  const full = resultsReady(genuineA + genuineB);
   const percentA = full ? Math.round((a / total) * 100) : 0;
   return { mode: full ? 'full' : 'early', total, votesA: a, votesB: b, percentA, percentB: full ? 100 - percentA : 0,
     standing: mine === other ? 'tie' : mine > other ? 'majority' : 'minority' };
