@@ -239,7 +239,7 @@ export default function BrowseCard({
             </span>
           )}
           <span className={`ml-auto text-[12px] font-semibold ${subText} tabular-nums`}>
-            {showResults ? <>{poll.totalVotes.toLocaleString()} {t('votes')}</> : <LowVotes total={poll.totalVotes} />}
+            {showResults ? <>{poll.totalVotes.toLocaleString()} {t('votes')}</> : <LowVotes total={poll.totalVotes} chosen={userVoted} />}
           </span>
         </div>
 

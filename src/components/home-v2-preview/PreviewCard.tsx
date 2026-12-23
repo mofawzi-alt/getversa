@@ -3,7 +3,7 @@ import { useImagePinch } from '@/hooks/useImagePinch';
 import { useVoteGesture } from '@/hooks/useVoteGesture';
 import VoteHint from '@/components/poll/VoteHint';
 import { useNavigate } from 'react-router-dom';
-import { lowVoteLabel } from '@/lib/resultGate';
+import { chooseLabel, lowVoteLabel } from '@/lib/resultGate';
 import { STANDING_TEXT, pickCountLabel, pickResult } from '@/lib/pickResult';
 import { canShowPercentages, demoBreakdownVisible, isEarlyResult, previewSwipeChoice } from './previewState';
 import { useGenderSplitTeaser } from '@/hooks/useGenderSplitTeaser';
@@ -425,7 +425,7 @@ export default function PreviewCard(props: PreviewCardProps) {
               {canShowPercentages(poll.votes, poll.evidenceKind) ? <>
                 <div className="flex items-end justify-between gap-3"><div><p className="m-0 font-display text-[34px] font-bold leading-none tabular-nums">{poll.percentA}%</p><p className="mb-0 mt-1 text-[10px] opacity-70">{text(poll.optionA, lang)}</p></div><div className="text-end"><p className="m-0 font-display text-[22px] font-bold leading-none tabular-nums opacity-70">{100 - poll.percentA}%</p><p className="mb-0 mt-1 text-[10px] opacity-60">{text(poll.optionB, lang)}</p></div></div>
                 <p className="mb-0 mt-3 text-[10px] opacity-70">{poll.evidenceKind === 'example' ? t('Example data · isolated preview') : t('Recorded votes')}</p>
-              </> : <p className="m-0 text-sm font-semibold">{result ? pickCountLabel(result, lang) : isEarlyResult(poll.votes, poll.evidenceKind) ? lowVoteLabel(poll.votes, lang) : poll.votes > 0 ? recordedCount : t('No recorded votes yet')}</p>}
+              </> : <p className="m-0 text-sm font-semibold">{result ? pickCountLabel(result, lang) : isEarlyResult(poll.votes, poll.evidenceKind) ? (choice ? lowVoteLabel(poll.votes, lang) : chooseLabel(poll.votes, lang)) : poll.votes > 0 ? recordedCount : t('No recorded votes yet')}</p>}
               <p className="mb-0 mt-3 text-[11px] leading-relaxed">{t('More evidence is needed for a reliable finding.')}</p>
             </div>
             <div className="mt-3 flex items-center gap-1.5">
@@ -443,7 +443,7 @@ export default function PreviewCard(props: PreviewCardProps) {
       <div className="v2-card-footer bg-[var(--v2-surface)] px-3 py-1">
         <div className="flex items-center gap-1.5 text-[12px] text-[var(--v2-muted)]">
           <Users className="h-3.5 w-3.5" />
-          <span data-testid="card-count">{poll.format === 'insight' && poll.votes === 0 ? (poll.evidenceKind === 'example' ? t('Example data · isolated preview') : t('Early-stage evidence')) : <>{poll.evidenceKind === 'unavailable' ? t('More evidence is needed for a reliable finding.') : result ? pickCountLabel(result, lang) : isEarlyResult(poll.votes, poll.evidenceKind) ? lowVoteLabel(poll.votes, lang) : poll.votes === 0 ? t('No recorded votes yet') : recordedCount}{poll.evidenceKind === 'example' ? ` · ${t('Example data')}` : ''}</>}</span>
+          <span data-testid="card-count">{poll.format === 'insight' && poll.votes === 0 ? (poll.evidenceKind === 'example' ? t('Example data · isolated preview') : t('Early-stage evidence')) : <>{poll.evidenceKind === 'unavailable' ? t('More evidence is needed for a reliable finding.') : result ? pickCountLabel(result, lang) : isEarlyResult(poll.votes, poll.evidenceKind) ? (choice ? lowVoteLabel(poll.votes, lang) : chooseLabel(poll.votes, lang)) : poll.votes === 0 ? t('No recorded votes yet') : recordedCount}{poll.evidenceKind === 'example' ? ` · ${t('Example data')}` : ''}</>}</span>
           <span className="flex-1" />
           {revealed && poll.format !== 'insight' && <Button type="button" onClick={() => setShowBreakdown(value => !value)} className="flex min-h-11 items-center gap-1 text-[10px] font-bold text-[var(--v2-accent)]"><BarChart3 className="h-3.5 w-3.5" />{showBreakdown ? t('Hide breakdown') : t('Explore the breakdown')}</Button>}
           {!choice && revealed && <span>{t('Result revealed without voting')}</span>}

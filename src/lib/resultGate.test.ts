@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lowVoteLabel, resultsReady } from './resultGate';
+import { chooseLabel, lowVoteLabel, resultsReady } from './resultGate';
 import { pickAskSuggestions } from './askSuggestions';
 
 describe('results need ten genuine votes', () => {
@@ -13,6 +13,17 @@ describe('results need ten genuine votes', () => {
     expect(lowVoteLabel(7)).toBe('7 people voted, results at 10 votes');
     expect(lowVoteLabel(1)).toBe('1 person voted, results at 10 votes');
     expect(lowVoteLabel(7, 'ar')).toBe('٧ صوّتوا، النتيجة عند ١٠ أصوات');
+  });
+  it('invites a person who has not chosen yet, with the vote count', () => {
+    expect(chooseLabel(7)).toBe('7 votes · choose to see the result');
+    expect(chooseLabel(1)).toBe('1 vote · choose to see the result');
+  });
+  it('uses Arabic number agreement before choosing: 1, 2, 3–10, 11+', () => {
+    expect(chooseLabel(1, 'ar')).toBe('صوت واحد · اختار وشوف النتيجة');
+    expect(chooseLabel(2, 'ar')).toBe('صوتين · اختار وشوف النتيجة');
+    expect(chooseLabel(3, 'ar')).toBe('٣ أصوات · اختار وشوف النتيجة');
+    expect(chooseLabel(10, 'ar')).toBe('١٠ أصوات · اختار وشوف النتيجة');
+    expect(chooseLabel(11, 'ar')).toBe('١١ صوت · اختار وشوف النتيجة');
   });
 });
 

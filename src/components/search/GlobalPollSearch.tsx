@@ -177,7 +177,7 @@ export default function GlobalPollSearch({ open, onClose }: GlobalPollSearchProp
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
                       <span className="flex items-center gap-1">
                         <Users className="h-3 w-3" />
-                        {resultsReady(poll.totalVotes) ? poll.totalVotes.toLocaleString() : <LowVotes total={poll.totalVotes} />}
+                        {resultsReady(poll.totalVotes) ? poll.totalVotes.toLocaleString() : <LowVotes total={poll.totalVotes} chosen={poll.userVoted} />}
                       </span>
                       {poll.category && (
                         <span className="px-1.5 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-medium">

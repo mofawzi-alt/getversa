@@ -388,6 +388,7 @@ export default function Explore() {
                 <PollCard
                   key={poll.id}
                   poll={poll}
+                  chosen={votedPollIds?.has(poll.id) ?? false}
                   index={i}
                   votes24hMap={votes24hMap}
                   onTap={setModalPoll}
@@ -450,7 +451,7 @@ export default function Explore() {
             </div>
             <div className="space-y-2.5">
               {searchResults.map((poll, i) => (
-                <PollCard key={poll.id} poll={poll} index={i} votes24hMap={votes24hMap} onTap={setModalPoll} celebrityNames={celebrityPresence[poll.id]} showVerdict />
+                <PollCard key={poll.id} poll={poll} chosen={votedPollIds?.has(poll.id) ?? false} index={i} votes24hMap={votes24hMap} onTap={setModalPoll} celebrityNames={celebrityPresence[poll.id]} showVerdict />
               ))}
             </div>
           </section>
@@ -569,9 +570,11 @@ export default function Explore() {
 // ── Extracted Poll Card with Verdict Badges ──
 function PollCard({
   poll, index, votes24hMap, onTap, celebrityNames, showVerdict = false,
-  peopleLikeYou = false, demoResult, userProfile,
+  peopleLikeYou = false, demoResult, userProfile, chosen = false,
 }: {
   poll: PollItem;
+  /** The person already chose on this question. */
+  chosen?: boolean;
   index: number;
   votes24hMap: Map<string, number>;
   onTap: (p: PollItem) => void;
@@ -602,7 +605,7 @@ function PollCard({
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
           <div className="absolute bottom-3 left-3">
             <p className="text-white text-base font-extrabold drop-shadow-lg">{poll.option_a}</p>
-            {resultsReady(poll.totalVotes) ? <span className="text-lg font-extrabold text-option-a drop-shadow-lg">{pctA}%</span> : <LowVotes total={poll.totalVotes} className="block max-w-[9rem] text-[10px] font-semibold leading-tight text-white/90 drop-shadow" />}
+            {resultsReady(poll.totalVotes) ? <span className="text-lg font-extrabold text-option-a drop-shadow-lg">{pctA}%</span> : <LowVotes total={poll.totalVotes} chosen={chosen} className="block max-w-[9rem] text-[10px] font-semibold leading-tight text-white/90 drop-shadow" />}
           </div>
         </div>
         <div className="absolute inset-y-0 left-1/2 w-px bg-white/15 z-10" />
