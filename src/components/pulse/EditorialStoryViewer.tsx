@@ -10,6 +10,7 @@ import { EDITORIAL_STORY_META } from '@/lib/editorialStoryTypes';
 import type { EditorialStory } from '@/hooks/useEditorialStories';
 import { trackEditorialEvent } from '@/hooks/useEditorialStories';
 import { markSeenLocally } from '@/lib/pulseTime';
+import { useImagePinch } from '@/hooks/useImagePinch';
 
 const DURATION = 4000; // user chose: keep 4s auto-advance everywhere
 
@@ -29,6 +30,14 @@ export default function EditorialStoryViewer({ open, story, onClose, onComplete,
   const [paused, setPaused] = useState(false);
   const startedAt = useRef(Date.now());
   const rafRef = useRef<number>();
+  const pinching = useRef(false);
+  const pinchBlockUntil = useRef(0);
+  const pinchRef = useImagePinch(active => {
+    pinching.current = active;
+    pinchBlockUntil.current = Date.now() + 800;
+    if (!active) startedAt.current = Date.now() - progress * DURATION;
+    setPaused(active);
+  });
 
   const meta = story ? EDITORIAL_STORY_META[story.story_type] : null;
   const cards = story?.cards || {};
@@ -149,19 +158,20 @@ export default function EditorialStoryViewer({ open, story, onClose, onComplete,
   const content = (
     <AnimatePresence>
       <motion.div
+        ref={pinchRef}
         key="editorial-backdrop"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         className="fixed inset-0 z-[300] bg-black/95 flex items-center justify-center p-2 sm:p-4"
         onPointerDown={() => setPaused(true)}
-        onPointerUp={() => { setPaused(false); startedAt.current = Date.now() - progress * DURATION; }}
-        onPointerCancel={() => setPaused(false)}
+        onPointerUp={() => { if (!pinching.current) { setPaused(false); startedAt.current = Date.now() - progress * DURATION; } }}
+        onPointerCancel={() => { if (!pinching.current) setPaused(false); }}
         onClick={handleTap}
         drag="y"
         dragConstraints={{ top: 0, bottom: 0 }}
         dragElastic={0.4}
-        onDragEnd={(_, info) => { if (info.offset.y > 100) onClose(); }}
+        onDragEnd={(_, info) => { if (Date.now() >= pinchBlockUntil.current && info.offset.y > 100) onClose(); }}
       >
         <div
           className="relative rounded-2xl sm:rounded-3xl overflow-hidden bg-[#0a0a0a] shadow-2xl"
@@ -449,7 +459,7 @@ function PollSide({ label, img, chosen }: { label: string; img?: string | null; 
   return (
     <div className={`relative aspect-[4/5] rounded-xl overflow-hidden ${chosen ? 'ring-2 ring-[#2563EB]' : 'ring-1 ring-white/10'}`}>
       {img ? (
-        <img src={img} alt={label} className="w-full h-full object-cover" />
+        <img data-pinch-image src={img} alt={label} className="w-full h-full object-cover" />
       ) : (
         <div className="w-full h-full bg-white/5" />
       )}

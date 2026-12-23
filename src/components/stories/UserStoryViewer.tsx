@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useImagePinch } from '@/hooks/useImagePinch';
 import { createPortal } from 'react-dom';
 import { X, Trash2, Eye, TrendingUp, Users, Flame, Crown, Zap, Share2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -294,6 +295,8 @@ export default function UserStoryViewer({ open, group, onClose, onViewed, onDele
   const { user } = useAuth();
   const navigate = useNavigate();
   const [idx, setIdx] = useState(0);
+  const pinching = useRef(false);
+  const pinchRef = useImagePinch(active => { pinching.current = active; });
   const stories = group?.stories || [];
   const story = stories[idx];
   const isOwn = user?.id === group?.user_id;
@@ -321,6 +324,7 @@ export default function UserStoryViewer({ open, group, onClose, onViewed, onDele
     const interval = 50;
     let elapsed = 0;
     const timer = setInterval(() => {
+      if (pinching.current) return;
       elapsed += interval;
       setProgress(Math.min((elapsed / duration) * 100, 100));
       if (elapsed >= duration) {
@@ -361,6 +365,7 @@ export default function UserStoryViewer({ open, group, onClose, onViewed, onDele
 
   return createPortal(
     <div
+      ref={pinchRef}
       className="fixed inset-0 z-[9999] bg-black flex flex-col"
       style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
@@ -428,7 +433,7 @@ export default function UserStoryViewer({ open, group, onClose, onViewed, onDele
         {/* Background */}
         {hasImage ? (
           <>
-            <img
+            <img data-pinch-image
               src={safeStoryImage!}
               alt=""
               className="absolute inset-0 w-full h-full object-cover"

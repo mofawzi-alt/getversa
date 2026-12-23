@@ -7,6 +7,7 @@ import { trackStoryEvent } from '@/lib/storyAnalytics';
 import { markSeenLocally } from '@/lib/pulseTime';
 import { toast } from 'sonner';
 import { getNativeSafeImageSrc } from '@/lib/pollImages';
+import { useImagePinch } from '@/hooks/useImagePinch';
 
 const isVideoUrl = (url?: string | null) =>
   !!url && /\.(mp4|webm|mov|ogg)(\?|$)/i.test(url);
@@ -122,6 +123,14 @@ export default function StoryViewer({
   const [paused, setPaused] = useState(false);
   const startedAt = useRef<number>(Date.now());
   const rafRef = useRef<number>();
+  const pinching = useRef(false);
+  const pinchBlockUntil = useRef(0);
+  const pinchRef = useImagePinch(active => {
+    pinching.current = active;
+    pinchBlockUntil.current = Date.now() + 800;
+    if (!active) startedAt.current = Date.now() - progress * autoAdvanceMs;
+    setPaused(active);
+  });
 
   // Reset on open
   useEffect(() => {
@@ -242,19 +251,20 @@ export default function StoryViewer({
   const content = (
     <AnimatePresence>
       <motion.div
+        ref={pinchRef}
         key="story-backdrop"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         className="fixed inset-0 z-[300] bg-black flex items-center justify-center"
         onPointerDown={() => setPaused(true)}
-        onPointerUp={() => { setPaused(false); startedAt.current = Date.now() - progress * autoAdvanceMs; }}
-        onPointerCancel={() => setPaused(false)}
+        onPointerUp={() => { if (!pinching.current) { setPaused(false); startedAt.current = Date.now() - progress * autoAdvanceMs; } }}
+        onPointerCancel={() => { if (!pinching.current) setPaused(false); }}
         onClick={handleTap}
         drag="y"
         dragConstraints={{ top: 0, bottom: 0 }}
         dragElastic={0.4}
-        onDragEnd={(_, info) => { if (info.offset.y > 100) { onClose(); } }}
+        onDragEnd={(_, info) => { if (Date.now() >= pinchBlockUntil.current && info.offset.y > 100) { onClose(); } }}
       >
         <div
           className="relative overflow-hidden bg-black shadow-2xl w-screen"
@@ -329,7 +339,7 @@ export default function StoryViewer({
                   onError={(e) => { (e.currentTarget as HTMLVideoElement).style.display = 'none'; }}
                 />
               ) : (
-              <img
+              <img data-pinch-image
                 src={safeBackgroundImage}
                 alt=""
                 className="absolute inset-0 w-full h-full object-cover"

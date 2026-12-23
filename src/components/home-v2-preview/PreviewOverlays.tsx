@@ -6,6 +6,7 @@ import PreviewCard, { type PreviewT } from './PreviewCard';
 import { type LocalizedText, type PreviewLanguage, type PreviewPoll } from './previewData';
 import { shortOption, type GuessOutcome } from './previewStories';
 import { STANDING_TEXT, pickCountLabel, type PickResult } from '@/lib/pickResult';
+import { useImagePinch } from '@/hooks/useImagePinch';
 
 export interface PreviewStory {
   id: string;
@@ -100,6 +101,8 @@ export function StoryViewer({ stories, index, onIndexChange, onClose, lang, acce
   const groupIndex = groupSlides.indexOf(story);
   const [progress, setProgress] = useState(0);
   const touch = useRef<{ x: number; y: number } | null>(null);
+  const pinching = useRef(false);
+  const pinchRef = useImagePinch(active => { pinching.current = active; touch.current = null; });
   const rtl = lang === 'ar';
   const go = (dir: 1 | -1) => {
     const next = index + dir;
@@ -113,9 +116,13 @@ export function StoryViewer({ stories, index, onIndexChange, onClose, lang, acce
   useEffect(() => {
     setProgress(0);
     if (waitingForGuess) return;
-    const start = Date.now();
+    let elapsed = 0;
+    let last = Date.now();
     const id = window.setInterval(() => {
-      const p = (Date.now() - start) / STORY_MS;
+      const now = Date.now();
+      if (!pinching.current) elapsed += now - last;
+      last = now;
+      const p = elapsed / STORY_MS;
       if (p >= 1) { window.clearInterval(id); go(1); } else setProgress(p);
     }, 50);
     return () => window.clearInterval(id);
@@ -148,6 +155,7 @@ export function StoryViewer({ stories, index, onIndexChange, onClose, lang, acce
   return (
     <PortalBase lang={lang} accent={accent}>
       <div
+        ref={pinchRef}
         className={`relative h-full overflow-hidden bg-[var(--v2-dark)] ${stackedPair ? 'flex flex-col' : ''}`}
         onTouchStart={e => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }}
         onTouchEnd={e => {
@@ -164,7 +172,7 @@ export function StoryViewer({ stories, index, onIndexChange, onClose, lang, acce
                 const name = label ? shortOption(text(label, lang)) : '';
                 return (
                   <div key={side} className="relative h-1/2 w-full overflow-hidden" data-testid={`story-photo-${side}`}>
-                    <img src={image} alt={name} className="block h-full w-full object-cover object-[center_30%]" />
+                    <img data-pinch-image src={image} alt={name} className="block h-full w-full object-cover object-[center_30%]" />
                     <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[rgb(var(--v2-dark-rgb)/0.85)] to-transparent" />
                     {name && <span data-testid={`story-option-${side}`} className={`absolute start-4 z-10 max-w-[calc(100%-2rem)] truncate text-base font-bold text-[var(--v2-on-accent)] ${side === 'A' ? 'bottom-6' : 'bottom-3'}`}>{name}</span>}
                   </div>
@@ -173,8 +181,8 @@ export function StoryViewer({ stories, index, onIndexChange, onClose, lang, acce
               <span className="pointer-events-none absolute left-1/2 top-1/2 z-10 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[var(--v2-on-accent)] text-[10px] font-extrabold text-[var(--v2-dark)]">{t('VS')}</span>
             </div>
           : story.imageB && story.imageB !== story.image
-          ? <div key={story.id} className="absolute inset-0 flex opacity-80" dir="ltr"><img src={story.image} alt="" className="h-full w-1/2 object-cover" /><img src={story.imageB} alt="" className="h-full w-1/2 object-cover" /></div>
-          : <img key={story.id} src={story.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-80" />}
+          ? <div key={story.id} className="absolute inset-0 flex opacity-80" dir="ltr"><img data-pinch-image src={story.image} alt="" className="h-full w-1/2 object-cover" /><img data-pinch-image src={story.imageB} alt="" className="h-full w-1/2 object-cover" /></div>
+          : <img data-pinch-image key={story.id} src={story.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-80" />}
         {stackedPair
           ? <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[rgb(var(--v2-dark-rgb)/0.65)] to-transparent" />
           : <div className="v2-story-shade absolute inset-0" />}

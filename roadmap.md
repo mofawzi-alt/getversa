@@ -181,3 +181,8 @@
 - [x] Automatic loading in place of "Keep discovering"; unanswered first, answered after; no repeats; end card only when nothing is left.
 - [x] "You're the first to choose" line. Guest phone-size checks in English and Arabic; 167 tests pass. Not published, no Capgo upload.
 - [ ] Owner check on iPhone and with a signed-in account (next Drop time on the end card shows only for signed-in members).
+
+## Image pinch zoom — 23 Dec
+- [x] Temporary image-only zoom on shared poll cards and stories, with gesture and timer safeguards.
+- [x] 172 tests pass; two-finger phone-size checks in English/Arabic for feed, split cards, carousels and Daily Pulse. No publishing or Capgo upload.
+- [ ] Owner iPhone check; signed-in Drop and other story viewers not exercised in the browser.

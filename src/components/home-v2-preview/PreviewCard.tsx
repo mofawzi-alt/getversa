@@ -1,4 +1,5 @@
-import { useRef, useState, type PointerEvent } from 'react';
+import { useCallback, useRef, useState, type PointerEvent } from 'react';
+import { useImagePinch } from '@/hooks/useImagePinch';
 import { useVoteGesture } from '@/hooks/useVoteGesture';
 import VoteHint from '@/components/poll/VoteHint';
 import { useNavigate } from 'react-router-dom';
@@ -149,7 +150,7 @@ function ImageOption({ poll, side, lang, choice, revealed, cinematic, onVote }: 
   return (
     <Button type="button" onClick={onVote} disabled={revealed} data-chosen={chosen} data-vote-side={side} aria-label={label}
       className={`relative block h-36 w-full min-w-0 overflow-hidden rounded-xl border text-start disabled:cursor-default ${chosen ? 'border-transparent' : 'border-[rgb(var(--v2-on-accent-rgb)/0.25)]'}`}>
-      <img src={image} alt={label} className="absolute inset-0 h-full w-full object-cover" />
+      <img data-pinch-image src={image} alt={label} className="absolute inset-0 h-full w-full object-cover" />
       <div className="v2-option-shade absolute inset-0" />
       <div className="absolute inset-x-2.5 bottom-3 z-10 text-[var(--v2-on-accent)]">
         {figure && <span data-testid={`option-figure-${side}`} className="mb-0.5 block text-xl font-extrabold tabular-nums">{figure}</span>}
@@ -178,7 +179,7 @@ function SplitHalf({ poll, side, lang, choice, revealed, onVote }: {
   return (
     <Button type="button" onClick={onVote} disabled={revealed} data-chosen={chosen} data-vote-side={side} aria-label={label}
       className="relative block h-full w-full min-w-0 overflow-hidden text-start disabled:cursor-default">
-      <img src={isA ? poll.imageA : poll.imageB} alt={label} className={`absolute inset-0 h-full w-full object-cover transition-[filter] ${dimmed ? 'saturate-[.75] brightness-[.88]' : ''}`} />
+      <img data-pinch-image src={isA ? poll.imageA : poll.imageB} alt={label} className={`absolute inset-0 h-full w-full object-cover transition-[filter] ${dimmed ? 'saturate-[.75] brightness-[.88]' : ''}`} />
       <div className="v2-option-shade absolute inset-0" />
 
       {/* The pick marker sits with the label so it never collides with the overlaid question. */}
@@ -297,6 +298,11 @@ export default function PreviewCard(props: PreviewCardProps) {
   const abandon = () => { if (gesture.current) { gesture.current = null; suppressClick.current = true; } };
   // Fingers: tap an option or swipe (shared rule, decided when the finger lifts).
   const gestureRef = useVoteGesture((side, how) => { if (how === 'swipe') playSwipeSound(); voteChoice(side); }, !revealed && !props.pending, true);
+  const pinchRef = useImagePinch();
+  const cardRef = useCallback((node: HTMLElement | null) => {
+    pinchRef(node);
+    if (!props.inCarousel) gestureRef(node);
+  }, [pinchRef, gestureRef, props.inCarousel]);
   const swipe = isLive || props.inCarousel ? {} : {
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
       if (event.pointerType === 'mouse' && event.button === 0) begin(MOUSE_GESTURE, event.clientX, event.clientY);
@@ -317,7 +323,7 @@ export default function PreviewCard(props: PreviewCardProps) {
   };
 
   return (
-    <article ref={props.inCarousel ? undefined : gestureRef} data-testid={`vote-card-${poll.id}`} id={`preview-${poll.id}`} {...swipe} aria-busy={props.pending || false} style={{ touchAction: 'pan-y' }} className={`${props.pending ? 'pointer-events-none' : ''} relative touch-pan-y v2-card-shadow v2-feed-card overflow-hidden bg-[var(--v2-surface)] ${immersive ? 'flex min-h-full w-full flex-col' : ''}`}>
+    <article ref={cardRef} data-testid={`vote-card-${poll.id}`} id={`preview-${poll.id}`} {...swipe} aria-busy={props.pending || false} style={{ touchAction: 'pan-y' }} className={`${props.pending ? 'pointer-events-none' : ''} relative touch-pan-y v2-card-shadow v2-feed-card overflow-hidden bg-[var(--v2-surface)] ${immersive ? 'flex min-h-full w-full flex-col' : ''}`}>
       {!revealed && !props.inCarousel && <VoteHint label={t('Swipe or tap to choose')} />}
       {isLive && (
         <div className={`p-3.5 ${immersive ? 'flex flex-1 flex-col' : ''}`}>
@@ -331,7 +337,7 @@ export default function PreviewCard(props: PreviewCardProps) {
           </div>
           {/* Matches production Live Ask: one uploaded photo plus two text options. */}
           <div className={`relative mt-3 overflow-hidden rounded-[10px] bg-[var(--v2-dark)] ${immersive ? 'flex-1' : ''}`} style={immersive ? { minHeight: 0 } : { width: '100%', aspectRatio: '1 / 1', maxHeight: '62dvh' }}>
-            <img src={poll.heroImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
+            <img data-pinch-image src={poll.heroImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
           </div>
           <h2 className="mb-0 mt-3 font-display text-[22px] font-bold leading-[1.12] tracking-[-0.03em]">“{question}”</h2>
           <div className="-mt-1.5">{textOptions}</div>
@@ -357,7 +363,7 @@ export default function PreviewCard(props: PreviewCardProps) {
 
       {isImageLayout && (
         <div className={`relative isolate overflow-hidden bg-[var(--v2-dark)] ${immersive ? 'flex-1' : 'v2-cinematic-stage'}`} style={immersive ? { minHeight: 0 } : undefined}>
-          <img src={poll.heroImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          <img data-pinch-image src={poll.heroImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
           <div className="v2-cinematic-shade absolute inset-0" />
           <div className="absolute inset-x-3 top-3 z-20"><TopRow poll={poll} lang={lang} t={t} onImmersive={onImmersive} hideExpand={immersive} /></div>
           <div className="absolute inset-x-3 top-14 z-10 text-[var(--v2-on-accent)]">
@@ -372,7 +378,7 @@ export default function PreviewCard(props: PreviewCardProps) {
         <div className={`v2-bold-layout ${immersive ? 'flex flex-1 flex-col justify-center' : ''}`}>
           <TopRow poll={poll} lang={lang} t={t} onImmersive={onImmersive} hideExpand={immersive} dark={false} />
           <div className={`relative overflow-hidden bg-[var(--v2-dark)] ${immersive ? 'min-h-0 flex-1' : 'v2-bold-stage'}`}>
-            <img src={poll.heroImage} alt="" className="v2-bold-image absolute inset-0 h-full w-full object-cover" />
+            <img data-pinch-image src={poll.heroImage} alt="" className="v2-bold-image absolute inset-0 h-full w-full object-cover" />
             <div className="v2-option-shade absolute inset-0" />
             <div className="absolute inset-x-3 bottom-4 z-10 text-[var(--v2-on-accent)]">
               <h2 className="m-0 font-display text-[32px] font-extrabold leading-[1.06] tracking-[-0.04em]">{question}</h2>
@@ -387,7 +393,7 @@ export default function PreviewCard(props: PreviewCardProps) {
         <div className={immersive ? 'flex flex-1 flex-col' : ''}>
           <div className={`v2-color-stage flex flex-col ${immersive ? 'min-h-0 flex-1' : ''}`}>
             <div className={`relative min-w-0 overflow-hidden bg-[var(--v2-dark)] ${immersive ? 'min-h-0 flex-1' : 'v2-color-image'}`}>
-              <img src={poll.heroImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
+              <img data-pinch-image src={poll.heroImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
               <div className="absolute inset-x-3 top-3 z-10 flex items-start justify-between gap-2 text-[var(--v2-on-accent)]">
                 <span className="rounded-full bg-[rgb(var(--v2-dark-rgb)/0.5)] px-2.5 py-1.5 text-[9px] font-bold">{poll.evidenceKind === 'example' ? t('Example data') : t('Fresh decision')}</span>
                 {!immersive && <Button type="button" onClick={onImmersive} aria-label={t('Full screen')} className="grid h-8 w-8 flex-none place-items-center rounded-full bg-[rgb(var(--v2-dark-rgb)/0.45)]"><Maximize2 className="h-4 w-4" /></Button>}
@@ -406,7 +412,7 @@ export default function PreviewCard(props: PreviewCardProps) {
       {poll.format === 'insight' && (
         <div className={`v2-intelligence ${immersive ? 'flex flex-1 flex-col' : ''}`}>
           <div className="relative h-36 overflow-hidden">
-            <img src={poll.heroImage} alt="" className="h-full w-full object-cover" />
+            <img data-pinch-image src={poll.heroImage} alt="" className="h-full w-full object-cover" />
             <div className="v2-image-shade absolute inset-0" />
             <div className="absolute inset-x-3 top-3"><TopRow poll={poll} lang={lang} t={t} onImmersive={onImmersive} hideExpand={immersive} /></div>
             <div className="absolute inset-x-4 bottom-3 flex items-center gap-1.5 text-[var(--v2-on-accent)]"><Sparkles className="h-4 w-4" /><span className="text-[10px] font-extrabold uppercase tracking-wider">{t('Versa finding')}</span></div>
