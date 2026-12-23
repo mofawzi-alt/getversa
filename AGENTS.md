@@ -51,4 +51,4 @@
 - For You's visit order: `extendSession` (`src/lib/feedSession.ts`); shown cards never move.
 
 - Brand packs: `src/lib/campaignPack.ts`; `pack-only` questions stay off Home.
-- Morning push wording: `_shared/morning-drop-copy.ts`; never figures.
+- Morning push: `_shared/morning-drop-copy.ts`.
