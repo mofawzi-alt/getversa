@@ -36,7 +36,7 @@ interface PortalBaseProps {
 }
 
 /** Instant result inside a story: raw counts under ten genuine votes, a percentage bar from ten, then the majority/minority/tie line. */
-function StoryResult({ result, a, b, lang, t, onSignIn }: { result: PickResult; a: string; b: string; lang: PreviewLanguage; t: PreviewT; onSignIn?: () => void }) {
+function StoryResult({ result, a, b, lang, t, onSignIn, guessFeedback = false }: { result: PickResult; a: string; b: string; lang: PreviewLanguage; t: PreviewT; onSignIn?: () => void; guessFeedback?: boolean }) {
   const full = result.mode === 'full';
   const num = (value: number) => new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-US').format(value);
   return (
@@ -50,7 +50,7 @@ function StoryResult({ result, a, b, lang, t, onSignIn }: { result: PickResult; 
         <span className="min-w-0 truncate">{a} {full ? `${result.percentA}%` : num(result.votesA)}</span>
         <span className="min-w-0 truncate">{b} {full ? `${result.percentB}%` : num(result.votesB)}</span>
       </div>
-      <p className="mb-0 mt-1 text-[12px] leading-snug"><span className="opacity-80" data-testid="story-result-count">{pickCountLabel(result, lang)}</span> — <strong data-testid="story-result-standing">{t(STANDING_TEXT[result.standing])}</strong></p>
+      <p className="mb-0 mt-1 text-[12px] leading-snug"><span className="opacity-80" data-testid="story-result-count">{pickCountLabel(result, lang)}</span> — <strong data-testid="story-result-standing">{t(guessFeedback ? ({ majority: 'You guessed right!', minority: 'Not this time', tie: 'Too close to call' } as const)[result.standing] : STANDING_TEXT[result.standing])}</strong></p>
       {onSignIn && <Button type="button" onClick={onSignIn} data-testid="story-sign-in" className="pointer-events-auto mt-0.5 flex min-h-6 items-center text-[12px] font-bold underline">{t('Sign in so your pick counts')}</Button>}
     </div>
   );
@@ -209,11 +209,9 @@ export function StoryViewer({ stories, index, onIndexChange, onClose, lang, acce
             return (
               <div className="mt-4 max-w-md" data-testid="story-guess-outcome" data-state={outcome.state}>
                 <p className="text-sm font-semibold">
-                  {t('You guessed {option}.', { option: names[predicted] })}{' '}
-                  {outcome.state === 'revealed' && (outcome.winner === null ? t('It is an even split.')
-                    : t(outcome.correct ? 'Spot on. Most people picked {option}.' : 'Not this time. Most people picked {option}.', { option: names[outcome.winner] }))}
+                  {t('You guessed {option}.', { option: names[predicted] })}
                 </p>
-                {guess.result ? <StoryResult result={guess.result} a={names.A} b={names.B} lang={lang} t={t} /> : outcome.state === 'locked' ? (
+                {guess.result ? <StoryResult result={guess.result} a={names.A} b={names.B} lang={lang} t={t} guessFeedback /> : outcome.state === 'locked' ? (
                   <>
                     <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-[rgb(var(--v2-on-accent-rgb)/0.3)]" role="progressbar" aria-valuemin={0} aria-valuemax={10} aria-valuenow={outcome.votes}>
                       <div className="h-full rounded-full bg-[var(--v2-on-accent)]" style={{ width: `${outcome.progress * 100}%` }} />
@@ -223,6 +221,7 @@ export function StoryViewer({ stories, index, onIndexChange, onClose, lang, acce
                     </p>
                   </>
                 ) : null}
+                <p className="mt-2 text-[11px] opacity-70">{t('Your guess is not a vote.')}</p>
               </div>
             );
           })()}

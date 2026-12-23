@@ -116,7 +116,7 @@ export default function HomeV2Preview() {
           title: { en: headline, ar: headline }, body: poll.question,
           guess: { predicted: guesses[poll.id], outcome: guessOutcome(poll, guesses[poll.id]),
             result: guesses[poll.id] && poll.evidenceKind === 'recorded' ? pickResult(poll.votesA, poll.votesB, guesses[poll.id]) : null, onPredict: (choice: 'A' | 'B') => predict(poll.id, choice) },
-          action: { label: t(voted ? 'Open this question' : 'Cast your vote'), onSelect: () => { setStoryId(null); setImmersive(poll.id); } } };
+          action: { label: t('Open this question'), onSelect: () => { setStoryId(null); setImmersive(poll.id); } } };
       });
     }
     return circleOf(story.id).map(poll => {
