@@ -105,14 +105,14 @@ export default function CampaignEditDialog({ campaignId }: Props) {
           <Pencil className="w-4 h-4" />
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-md">
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md flex-col overflow-hidden rounded-lg [&_input]:min-w-0 [&_textarea]:text-base sm:[&_textarea]:text-sm">
         <DialogHeader>
           <DialogTitle>Edit Campaign</DialogTitle>
         </DialogHeader>
         {loading ? (
           <div className="py-8 text-center text-sm text-muted-foreground">Loading…</div>
         ) : (
-          <div className="space-y-3">
+          <div className="min-h-0 space-y-3 overflow-y-auto overscroll-contain">
             <div>
               <Label className="text-xs">{form.is_editorial ? 'Title (English)' : 'Name'}</Label>
               <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
@@ -135,7 +135,7 @@ export default function CampaignEditDialog({ campaignId }: Props) {
             <div>
               <Label className="text-xs">{form.is_editorial ? 'Artwork URL (square image, optional)' : 'Brand logo URL'}</Label>
               <div className="flex gap-2">
-                <Input value={form.brand_logo_url} onChange={(e) => setForm({ ...form, brand_logo_url: e.target.value })} placeholder="https://…" />
+                <Input className="flex-1" value={form.brand_logo_url} onChange={(e) => setForm({ ...form, brand_logo_url: e.target.value })} placeholder="https://…" />
                 <Button type="button" size="sm" variant="outline" disabled={uploading} onClick={() => document.getElementById(`artwork-${campaignId}`)?.click()}>
                   {uploading ? 'Uploading…' : 'Upload'}
                 </Button>
@@ -153,12 +153,12 @@ export default function CampaignEditDialog({ campaignId }: Props) {
                 <Textarea dir="rtl" rows={2} value={form.description_ar} onChange={(e) => setForm({ ...form, description_ar: e.target.value })} />
               </div>
             )}
-            <div className="grid grid-cols-2 gap-2">
-              <div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="min-w-0">
                 <Label className="text-xs">Release at</Label>
                 <Input type="datetime-local" value={form.release_at} onChange={(e) => setForm({ ...form, release_at: e.target.value })} />
               </div>
-              <div>
+              <div className="min-w-0">
                 <Label className="text-xs">Expires at</Label>
                 <Input type="datetime-local" value={form.expires_at} onChange={(e) => setForm({ ...form, expires_at: e.target.value })} />
               </div>
@@ -169,7 +169,7 @@ export default function CampaignEditDialog({ campaignId }: Props) {
             </div>
           </div>
         )}
-        <DialogFooter>
+        <DialogFooter className="shrink-0">
           <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
           <Button onClick={save} disabled={saving || loading}>{saving ? 'Saving…' : 'Save'}</Button>
         </DialogFooter>
