@@ -1,4 +1,12 @@
 import { supabase } from '@/integrations/supabase/client';
+import { VERSA_CATEGORIES, type VersaCategory } from '@/lib/categoryMeta';
+
+export const DEFAULT_CAMPAIGN_CATEGORY: VersaCategory = 'Money';
+/** Questions can only be saved under one of the 8 VERSA categories; anything else falls back to the given one. */
+export function campaignCategory(value?: string | null, fallback: VersaCategory = DEFAULT_CAMPAIGN_CATEGORY): VersaCategory {
+  const wanted = (value || '').trim().toLowerCase();
+  return VERSA_CATEGORIES.find((c) => c.toLowerCase() === wanted) || fallback;
+}
 
 export interface DraftPoll {
   question: string;
@@ -19,6 +27,8 @@ export interface LaunchInput {
   description?: string;
   releaseAt?: string; // datetime-local
   expiresAt?: string;
+  /** Category for questions that carry none of their own. */
+  category?: VersaCategory;
   visibilityMode?: CampaignVisibilityMode;
   polls: DraftPoll[];
   targeting?: {
@@ -31,7 +41,7 @@ export interface LaunchInput {
 
 export async function launchCampaign(input: LaunchInput): Promise<{ campaignId: string; pollCount: number }> {
   const {
-    userId, name, brandName, brandLogoUrl, description, releaseAt, expiresAt, visibilityMode, polls, targeting,
+    userId, name, brandName, brandLogoUrl, description, releaseAt, expiresAt, visibilityMode, polls, targeting, category,
   } = input;
 
   const { data: campaign, error: cErr } = await supabase
@@ -63,7 +73,7 @@ export async function launchCampaign(input: LaunchInput): Promise<{ campaignId: 
     option_b: p.option_b.trim(),
     image_a_url: p.image_a_url?.trim() || null,
     image_b_url: p.image_b_url?.trim() || null,
-    category: p.category?.trim() || 'brands',
+    category: campaignCategory(p.category, category),
     // Polls also start inactive — they activate when the admin launches the campaign
     is_active: false,
     starts_at: startsAt,

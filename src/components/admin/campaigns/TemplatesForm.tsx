@@ -7,7 +7,8 @@ import { Label } from '@/components/ui/label';
 import { Loader2, Sparkles, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { CAMPAIGN_TEMPLATES, applyTemplate } from '@/lib/campaignTemplates';
-import { launchCampaign, DraftPoll } from './launchCampaign';
+import { launchCampaign, DraftPoll, DEFAULT_CAMPAIGN_CATEGORY } from './launchCampaign';
+import { VERSA_CATEGORIES, type VersaCategory } from '@/lib/categoryMeta';
 import CampaignTargetingFields, { emptyTargeting, targetingToPayload, CampaignTargeting } from './CampaignTargetingFields';
 
 interface Props { onLaunched: () => void }
@@ -23,6 +24,7 @@ export default function TemplatesForm({ onLaunched }: Props) {
   const [brandA, setBrandA] = useState('');
   const [brandB, setBrandB] = useState('');
   const [polls, setPolls] = useState<DraftPoll[]>([]);
+  const [category, setCategory] = useState<VersaCategory>(DEFAULT_CAMPAIGN_CATEGORY);
   const [submitting, setSubmitting] = useState(false);
   const [targeting, setTargeting] = useState<CampaignTargeting>(emptyTargeting());
 
@@ -47,11 +49,11 @@ export default function TemplatesForm({ onLaunched }: Props) {
     try {
       const brandName = tpl.needsTwoBrands ? `${brandA} vs ${brandB}` : brand;
       const { pollCount } = await launchCampaign({
-        userId: user.id, name, brandName, polls,
+        userId: user.id, name, brandName, polls, category,
         targeting: targetingToPayload(targeting),
       });
       toast.success(`Created ${pollCount} polls from "${tpl.name}" (paused). Activate to notify users.`);
-      setName(''); setBrand(''); setBrandA(''); setBrandB(''); setPolls([]); setTargeting(emptyTargeting());
+      setName(''); setBrand(''); setBrandA(''); setBrandB(''); setPolls([]); setTargeting(emptyTargeting()); setCategory(DEFAULT_CAMPAIGN_CATEGORY);
       qc.invalidateQueries({ queryKey: ['active-brand-campaign'] });
       onLaunched();
     } catch (e: any) {
@@ -101,6 +103,17 @@ export default function TemplatesForm({ onLaunched }: Props) {
             <Input value={brand} onChange={(e) => setBrand(e.target.value)} placeholder="Vodafone" />
           </div>
         )}
+        <div>
+          <Label className="text-xs" htmlFor="template-category">Category</Label>
+          <select
+            id="template-category"
+            value={category}
+            onChange={(e) => setCategory(e.target.value as VersaCategory)}
+            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base md:text-sm"
+          >
+            {VERSA_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </div>
         <Button size="sm" variant="outline" onClick={generate} className="w-full">
           <Sparkles className="w-4 h-4 mr-1" /> Generate poll drafts
         </Button>
