@@ -48,8 +48,8 @@
 - The main Home V2 feed order comes from `orderMainFeed` (`src/lib/feedPriority.ts`) over `get_home_feed_candidates`; category, collection and classic feeds keep their own order, and a failed read falls back to the weighted order so Home never goes empty.
 - Server-side notification senders read totals through `_shared/genuine-results.ts`, never `get_poll_results`, because the latter can add starter votes.
 - Feed carousels: `planCarousels`/`withCarousels` (`src/lib/feedCarousels.ts`), chosen once per visit; `inCarousel` cards answer by tap only.
-- For You's visit order: `extendSession` (`src/lib/feedSession.ts`); shown cards never move.
+- For You order: `extendSession`; shown cards never move.
 
 - Brand packs: `src/lib/campaignPack.ts`; `pack-only` questions stay off Home.
 - Morning push: `_shared/morning-drop-copy.ts`.
-- Photo stand-ins: `NEUTRAL_POLL_IMAGE` (`src/lib/pollImages.ts`) only; no stock or bundled picture, so a question never shows another's photo.
+- Missing photo: `NEUTRAL_POLL_IMAGE` only, never another picture.
