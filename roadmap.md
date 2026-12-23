@@ -1,3 +1,8 @@
+# Android web fixes — 23 Dec 2026
+- [x] Worker registered on page load for web visitors; platform-neutral notification wording with Chrome guidance; first-party visit/sign-up tracking with admin split; Live Ask JPG/PNG only.
+- [x] Android Chrome simulator pass (no account or votes saved, owner's choice).
+- [ ] Real Android phone: Add to Home screen, push opt-in and one delivered push — needs the owner's device. iPhone app records visits only after the next app update.
+
 # Accuracy and balance fixes — approved 21 Dec 2026 (preview only; no Capgo upload until the owner tests on iPhone)
 - [x] 1. Ask Versa: exact-match answers only, genuine votes only, app-written numbers, 10-vote minimum per group, no invented groups (function live; answers shape unchanged for the published app).
 - [x] 2. Ask Versa chips: real live questions with 10+ genuine votes and their real count.

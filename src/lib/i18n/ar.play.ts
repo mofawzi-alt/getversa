@@ -41,7 +41,7 @@ const dict: Record<string, string> = {
   "Divisive": "مثير للجدل",
   "50/50 split": "تعادل 50/50",
   "50/50": "50/50",
-  "Use a PNG, WEBP, or JPG photo": "استخدم صورة PNG أو WEBP أو JPG",
+  "Use a JPG or PNG photo": "استخدم صورة JPG أو PNG",
   "Photo must be under 8MB": "لازم الصورة تكون أقل من 8 ميجا",
   "Add a photo": "ضيف صورة",
   "Add a question": "ضيف سؤال",

@@ -127,6 +127,13 @@
       "when": 1798025245272,
       "tag": "0017_banner_dismissal_policy_lookup",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798062385225,
+      "tag": "0018_visit_and_signup_source_tracking",
+      "breakpoints": true
     }
   ]
 }

@@ -112,12 +112,12 @@ function NativeNotificationToggle() {
       const reason = result.reason;
       const label =
         reason === 'not-native'
-          ? t('Notifications only work in the iOS app')
+          ? t('Notifications only work in the Versa app')
           : reason === 'missing-plugin'
-            ? t('Update the iOS app first')
+            ? t('Update the Versa app first')
             : reason === 'error'
               ? t('Notifications need a new app build')
-              : t('Turn on notifications in iOS Settings');
+              : t("Turn on notifications in your phone's Settings");
       const description =
         reason === 'not-native'
           ? undefined

@@ -53,3 +53,5 @@
 - Brand packs: `src/lib/campaignPack.ts`; `pack-only` questions stay off Home.
 - Morning push: `_shared/morning-drop-copy.ts`.
 - Missing photo: `NEUTRAL_POLL_IMAGE` only, never another picture.
+- Web worker: registered only by `registerAppServiceWorker` (`src/lib/registerServiceWorker.ts`), never in previews, dev, iframes or the phone app.
+- Visit tracking: `src/lib/visitTracking.ts` → `record_visit` only; first-party, admin-read, no ad pixels.

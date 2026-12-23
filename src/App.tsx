@@ -7,6 +7,7 @@ import NativeDeepLinks from "@/components/NativeDeepLinks";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { LanguageProvider } from "@/contexts/LanguageContext";
+import VisitTracker from "@/components/VisitTracker";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SwNavigationBridge from "@/components/SwNavigationBridge";
 import ErrorBoundary from "@/components/ErrorBoundary";
@@ -238,6 +239,7 @@ const App = () => (
       <AuthProvider>
         <LanguageProvider>
           <TooltipProvider>
+            <VisitTracker />
             <AppInner />
           </TooltipProvider>
         </LanguageProvider>

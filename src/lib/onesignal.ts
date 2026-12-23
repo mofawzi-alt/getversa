@@ -115,7 +115,7 @@ async function ensureOneSignalInitialized(userId: string | null): Promise<void> 
 export async function initOneSignal(userId: string | null): Promise<void> {
   if (!isNative()) return;
   if (!hasOneSignalPlugin()) {
-    console.warn('[OneSignal] Native plugin missing. A new iOS build is required before push can be enabled.');
+    console.warn('[OneSignal] Native plugin missing. A new app build is required before push can be enabled.');
     return;
   }
   try {
@@ -134,7 +134,7 @@ export async function initOneSignal(userId: string | null): Promise<void> {
 }
 
 /**
- * Trigger the iOS permission prompt and link this device to the user.
+ * Trigger the phone's permission prompt and link this device to the user.
  * The native prompt is shown automatically on first launch by AppDelegate;
  * calling this re-checks state and persists the subscription.
  */
@@ -146,7 +146,7 @@ export async function requestOneSignalPermission(
     return {
       ok: false,
       reason: 'missing-plugin',
-      message: 'This installed iOS build is missing the native notification plugin. Install a fresh TestFlight/App Store build after running npm run ios:update.',
+      message: 'This installed version of Versa is missing the notification component. Install the latest version of the app.',
     };
   }
 

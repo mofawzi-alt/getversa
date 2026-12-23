@@ -33,8 +33,8 @@ export default function NewLiveAsk() {
 
   const onPick = (f: File | null) => {
     if (!f) return;
-    if (!/\.(png|webp|jpe?g)$/i.test(f.name)) {
-      toast({ title: t("Use a PNG, WEBP, or JPG photo") });
+    if (!/\.(png|jpe?g)$/i.test(f.name) || (f.type && !/^image\/(png|jpeg)$/i.test(f.type))) {
+      toast({ title: t("Use a JPG or PNG photo") });
       return;
     }
     if (f.size > 8 * 1024 * 1024) {
@@ -135,7 +135,7 @@ export default function NewLiveAsk() {
         <input
           ref={fileRef}
           type="file"
-          accept="image/png,image/webp,image/jpeg"
+          accept="image/jpeg,image/png"
           className="hidden"
           onChange={(e) => {
             onPick(e.target.files?.[0] ?? null);

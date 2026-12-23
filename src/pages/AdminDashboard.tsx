@@ -17,6 +17,7 @@ import { toast } from 'sonner';
 import PollAnalytics from '@/components/admin/PollAnalytics';
 import PollEditDialog from '@/components/admin/PollEditDialog';
 import AdminRetentionAnalytics from '@/components/admin/AdminRetentionAnalytics';
+import AcquisitionAnalytics from '@/components/admin/AcquisitionAnalytics';
 import AdminResponseTimeAnalytics from '@/components/admin/AdminResponseTimeAnalytics';
 import AdminAnalyticsExport from '@/components/admin/AdminAnalyticsExport';
 import LiveAskAdmin from '@/components/admin/LiveAskAdmin';
@@ -186,7 +187,8 @@ export default function AdminDashboard() {
               <AdminResponseTimeAnalytics />
             </TabsContent>
             
-            <TabsContent value="retention">
+            <TabsContent value="retention" className="space-y-6">
+              <AcquisitionAnalytics />
               <AdminRetentionAnalytics />
             </TabsContent>
             

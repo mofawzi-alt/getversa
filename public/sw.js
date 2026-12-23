@@ -28,6 +28,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/~oauth')) return;
   if (req.mode === 'navigate' || /\.(html|js|css)$/.test(url.pathname) || url.pathname.startsWith('/assets/')) {
     event.respondWith(fetch(req).catch(() => caches.match(req)));
   }

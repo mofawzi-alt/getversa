@@ -10,7 +10,10 @@ const dict: Record<string, string> = {
   "Install a fresh TestFlight/App Store build, then try Enable again.": "نزّل نسخة جديدة من TestFlight/App Store، وبعدين جرب تفعّل تاني.",
   "Notifications enabled": "الإشعارات اتفعّلت",
   "Notifications need a new app build": "الإشعارات محتاجة نسخة جديدة من التطبيق",
-  "Notifications only work in the iOS app": "الإشعارات بتشتغل بس في تطبيق iOS",
+  "Notifications only work in the Versa app": "الإشعارات بتشتغل بس في تطبيق فيرسا",
+  "Notifications are blocked for Versa": "الإشعارات مقفولة لفيرسا",
+  "In Chrome, tap the icon beside the web address, then Permissions → Notifications → Allow. If Versa is on your Home screen, press and hold its icon → App info → Notifications.": "في كروم، دوس على الأيقونة اللي جنب عنوان الموقع، وبعدين الأذونات ← الإشعارات ← سماح. لو فيرسا على الشاشة الرئيسية، دوس مطوّل على الأيقونة ← معلومات التطبيق ← الإشعارات.",
+  "Open Settings → Versa → Notifications and allow notifications.": "افتح الإعدادات ← فيرسا ← الإشعارات واسمح بالإشعارات.",
   "OFF": "مقفول",
   "OFF · Enable to stay updated": "مقفول · فعّله عشان تفضل متابع",
   "ON": "شغال",
@@ -19,9 +22,9 @@ const dict: Record<string, string> = {
   "Please sign in to enable notifications": "سجّل دخول عشان تفعّل الإشعارات",
   "Push Notifications": "الإشعارات",
   "This cannot be fixed by OTA. Install a new TestFlight/App Store build that includes the native notification plugin.": "ده مش هينحل بتحديث عادي. نزّل نسخة جديدة من TestFlight/App Store فيها الإشعارات.",
-  "Turn on notifications in iOS Settings": "شغّل الإشعارات من إعدادات iOS",
+  "Turn on notifications in your phone's Settings": "شغّل الإشعارات من إعدادات موبايلك",
   "Unavailable": "مش متاح",
-  "Update the iOS app first": "حدّث تطبيق iOS الأول",
+  "Update the Versa app first": "حدّث تطبيق فيرسا الأول",
   "You": "انت",
 
   // PWAInstallPrompt

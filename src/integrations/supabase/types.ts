@@ -14,6 +14,37 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_visits: {
+        Row: {
+          created_at: string
+          device_type: string
+          session_id: string
+          surface: string
+          user_id: string | null
+          utm_campaign: string | null
+          utm_source: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          device_type: string
+          session_id: string
+          surface: string
+          user_id?: string | null
+          utm_campaign?: string | null
+          utm_source?: string | null
+        }
+        Update: {
+          created_at?: string
+          device_type?: string
+          session_id?: string
+          surface?: string
+          user_id?: string | null
+          utm_campaign?: string | null
+          utm_source?: string | null
+        }
+        Relationships: []
+      }
       ask_versa_queries: {
         Row: {
           answered: boolean
@@ -2697,6 +2728,34 @@ export type Database = {
         }
         Relationships: []
       }
+      signup_sources: {
+        Row: {
+          created_at: string
+          device_type: string
+          surface: string
+          user_id: string
+          utm_campaign: string | null
+          utm_source: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          device_type: string
+          surface: string
+          user_id: string
+          utm_campaign?: string | null
+          utm_source?: string | null
+        }
+        Update: {
+          created_at?: string
+          device_type?: string
+          surface?: string
+          user_id?: string
+          utm_campaign?: string | null
+          utm_source?: string | null
+        }
+        Relationships: []
+      }
       skipped_polls: {
         Row: {
           category: string | null
@@ -3807,6 +3866,17 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      get_acquisition_stats: {
+        Args: { p_days?: number }
+        Returns: {
+          day2: number
+          dimension: string
+          eligible: number
+          label: string
+          signups: number
+          visits: number
+        }[]
+      }
       get_all_polls_for_history: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4320,6 +4390,18 @@ export type Database = {
           msg_id: number
           read_ct: number
         }[]
+      }
+      record_visit: {
+        Args: {
+          p_device: string
+          p_session_id: string
+          p_signup_utm_campaign?: string
+          p_signup_utm_source?: string
+          p_surface: string
+          p_utm_campaign?: string
+          p_utm_source?: string
+        }
+        Returns: undefined
       }
       redeem_reward: {
         Args: {

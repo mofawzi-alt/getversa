@@ -7,6 +7,10 @@ import "./index.css";
 import { Capacitor } from "@capacitor/core";
 import { CapacitorUpdater } from "@capgo/capacitor-updater";
 import { SplashScreen } from "@capacitor/splash-screen";
+import { registerAppServiceWorker } from "./lib/registerServiceWorker";
+import { captureLinkTags } from "./lib/visitTracking";
+
+captureLinkTags();
 
 declare global {
   interface Window {
@@ -159,6 +163,10 @@ const clearServiceWorkersAndCaches = async () => {
 if (isPreviewHost || isInIframe) {
   void clearServiceWorkersAndCaches();
 }
+
+// Web visitors on the published site get the worker on page load, so
+// Chrome on Android can install Versa properly.
+registerAppServiceWorker(isNativeApp);
 
 createRoot(document.getElementById("root")!).render(
   <HelmetProvider>
