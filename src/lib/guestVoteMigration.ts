@@ -26,6 +26,33 @@ export function recordGuestVote(rec: GuestVoteRecord) {
   } catch {}
 }
 
+/** Guests may make this many display-only picks before they are asked to join (same as Home). */
+export const GUEST_VOTE_LIMIT = 5;
+
+export function guestVoteCount(): number {
+  try { return Number(localStorage.getItem(GUEST_VOTE_COUNT_KEY) || '0') || 0; } catch { return 0; }
+}
+
+/** A guest's saved picks on this device, by question. */
+export function guestChoices(): Record<string, 'A' | 'B'> {
+  try {
+    const list: GuestVoteRecord[] = JSON.parse(localStorage.getItem(GUEST_VOTE_DATA_KEY) || '[]');
+    return Object.fromEntries(list.filter(v => v.choice === 'A' || v.choice === 'B').map(v => [v.pollId, v.choice]));
+  } catch { return {}; }
+}
+
+/** Saves a guest pick with the same three records Home keeps, so the count and sign-up handoff agree. */
+export function recordGuestPick(rec: GuestVoteRecord) {
+  recordGuestVote(rec);
+  try {
+    const ids: string[] = JSON.parse(localStorage.getItem(GUEST_VOTED_IDS_KEY) || '[]');
+    if (!ids.includes(rec.pollId)) {
+      localStorage.setItem(GUEST_VOTED_IDS_KEY, JSON.stringify([...ids, rec.pollId]));
+      localStorage.setItem(GUEST_VOTE_COUNT_KEY, String(guestVoteCount() + 1));
+    }
+  } catch { /* storage unavailable: the pick still shows for this visit */ }
+}
+
 export async function migrateGuestVotesToUser(
   userId: string,
   profile?: {

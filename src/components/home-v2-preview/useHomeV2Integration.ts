@@ -11,6 +11,7 @@ import { useLiveDebateFeed } from '@/hooks/useLiveDebateFeed';
 import { useFriendsOnPolls } from '@/hooks/useFriendsOnPolls';
 import { useT } from '@/hooks/useT';
 import { useNavigate } from 'react-router-dom';
+import { isPackOnly } from '@/lib/campaignPack';
 import { migrateGuestVotesToUser, recordGuestVote, type GuestVoteRecord } from '@/lib/guestVoteMigration';
 import { categoryLabel } from '@/lib/pollText';
 import { defaultDropSettings, dropSnapshot, dropStorageKey, editorialDay, marketCode, restoreDrop, validDropSize, validEvidence, type DropSettings } from './previewState';
@@ -72,7 +73,8 @@ export function useHomeV2Integration(categoryFilter: string | null = null, colle
       return true;
     }) as SourcePoll[];
   }, [feedQuery.data, categoryQuery.data, categoryFilter, collectionQuery.data, collectionId]);
-  const eligible = useMemo(() => raw.filter(p => questionEligibleFor(p, { signedIn: !!user, market, gender: profile?.gender, ageRange: profile?.age_range }, marketCode)), [raw, user, profile, market]);
+  // A pack-only question is answered inside its brand pack, never as a separate Home card.
+  const eligible = useMemo(() => raw.filter(p => !isPackOnly(p) && questionEligibleFor(p, { signedIn: !!user, market, gender: profile?.gender, ageRange: profile?.age_range }, marketCode)), [raw, user, profile, market]);
   const ids = useMemo(() => eligible.map(p => p.id), [eligible]);
   const baseIds = useMemo(() => new Set(feedQuery.data?.pages.flatMap(page => page.polls.map(p => p.id)) || []), [feedQuery.data]);
   const dropCandidates = useMemo(() => ids.filter(id => baseIds.has(id)), [ids, baseIds]);

@@ -49,3 +49,5 @@
 - Server-side notification senders read totals through `_shared/genuine-results.ts`, never `get_poll_results`, because the latter can add starter votes.
 - Feed carousels come from `planCarousels`/`withCarousels` (`src/lib/feedCarousels.ts`), chosen once per visit and removed from single cards; cards in `PollCarousel` take `inCarousel` and answer by tap only, because sideways movement is the track's native scrolling.
 - For You's visit order: `extendSession` (`src/lib/feedSession.ts`); shown cards never move.
+
+- Brand pack screens (`src/pages/BrandCampaign.tsx`) take order, next step and summary title from `src/lib/campaignPack.ts` and results from `pickResult` via `PackResult`; a question tagged `pack-only` is filtered out of Home by `isPackOnly`, so a pack's opener is not duplicated as a feed card.
