@@ -50,7 +50,7 @@ function StoryResult({ result, a, b, lang, t, onSignIn, guessFeedback = false }:
         <span className="min-w-0 truncate">{a} {full ? `${result.percentA}%` : num(result.votesA)}</span>
         <span className="min-w-0 truncate">{b} {full ? `${result.percentB}%` : num(result.votesB)}</span>
       </div>
-      <p className="mb-0 mt-1 text-[12px] leading-snug"><span className="opacity-80" data-testid="story-result-count">{pickCountLabel(result, lang)}</span> — <strong data-testid="story-result-standing">{t(guessFeedback ? ({ majority: 'You guessed right!', minority: 'Not this time', tie: 'Too close to call' } as const)[result.standing] : STANDING_TEXT[result.standing])}</strong></p>
+      <p className="mb-0 mt-1 text-[12px] leading-snug"><span className="opacity-80" data-testid="story-result-count">{pickCountLabel(result, lang)}</span> — <strong data-testid="story-result-standing">{t(guessFeedback ? ({ majority: 'You guessed right!', first: 'You guessed right!', minority: 'Not this time', tie: 'Too close to call' } as const)[result.standing] : STANDING_TEXT[result.standing])}</strong></p>
       {onSignIn && <Button type="button" onClick={onSignIn} data-testid="story-sign-in" className="pointer-events-auto mt-0.5 flex min-h-6 items-center text-[12px] font-bold underline">{t('Sign in so your pick counts')}</Button>}
     </div>
   );

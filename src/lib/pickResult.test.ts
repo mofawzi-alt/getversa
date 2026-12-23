@@ -20,7 +20,11 @@ describe('instant result after a pick', () => {
   });
   it("adds a guest's own pick to what they see, without unlocking percentages early", () => {
     expect(pickResult(4, 5, 'A', { uncountedPick: true })).toMatchObject({ mode: 'early', total: 9, votesA: 5, votesB: 5, percentA: 0, standing: 'tie' });
-    expect(pickResult(0, 0, 'B', { uncountedPick: true })).toMatchObject({ mode: 'early', total: 0, votesB: 1, standing: 'majority' });
+    expect(pickResult(0, 0, 'B', { uncountedPick: true })).toMatchObject({ mode: 'early', total: 0, votesB: 1, standing: 'first' });
+    // A member whose vote is the only genuine vote is the first to choose; a second vote ends that.
+    expect(pickResult(1, 0, 'A')).toMatchObject({ total: 1, standing: 'first' });
+    expect(pickResult(2, 0, 'A')).toMatchObject({ standing: 'majority' });
+    expect(pickResult(1, 0, 'B', { uncountedPick: true })).toMatchObject({ standing: 'tie' });
     expect(pickResult(7, 5, 'B', { uncountedPick: true })).toMatchObject({ mode: 'full', total: 12, votesA: 7, votesB: 6, percentA: 54, percentB: 46, standing: 'minority' });
     expect(pickResult(7, 5, 'B')).toMatchObject({ total: 12, votesB: 5 });
   });

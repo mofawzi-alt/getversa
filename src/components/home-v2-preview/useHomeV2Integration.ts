@@ -1,7 +1,7 @@
 import { fetchGenuineCounts } from '@/lib/genuineCounts';
 import { questionEligibleFor } from '@/lib/audienceMatch';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAskCredits } from '@/hooks/useAskCredits';
@@ -83,12 +83,13 @@ export function useHomeV2Integration(categoryFilter: string | null = null, colle
     try { return localStorage.getItem(dropStorageKey(user.id, market, day)); } catch { return null; }
   }, [user?.id, market, day, settings.size, idsKey]);
   const voteIds = useMemo(() => [...new Set([...ids, ...restoreDrop(savedDrop, [], settings.size)])], [idsKey, savedDrop, settings.size]);
-  const evidenceQuery = useQuery({ queryKey: ['home-v2-source-counts', idsKey], enabled: ids.length > 0, queryFn: async () => {
+  // Counts and the person's answers stay on screen while a new batch loads, so cards do not flicker or move.
+  const evidenceQuery = useQuery({ queryKey: ['home-v2-source-counts', idsKey], enabled: ids.length > 0, placeholderData: keepPreviousData, queryFn: async () => {
     // Server aggregate of genuine votes: the same totals for guests, members and admins, without exposing vote rows.
     // A missing/unreadable genuine-only source suppresses evidence, not the voting experience.
     try { return await fetchGenuineCounts(ids); } catch { return []; }
   }});
-  const votesQuery = useQuery({ queryKey: ['home-v2-votes', user?.id, voteIds.join(',')], enabled: !authLoading && (!user || voteIds.length > 0), queryFn: async () => {
+  const votesQuery = useQuery({ queryKey: ['home-v2-votes', user?.id, voteIds.join(',')], enabled: !authLoading && (!user || voteIds.length > 0), placeholderData: keepPreviousData, queryFn: async () => {
     if (!user) {
       try {
         const records: GuestVoteRecord[] = JSON.parse(localStorage.getItem('versa_guest_votes_data') || '[]');
@@ -204,6 +205,8 @@ export function useHomeV2Integration(categoryFilter: string | null = null, colle
   }, [user, profile, eligible, votes, voteIds, pendingId, livePolls, navigate, t, creditsQuery, votesQuery, evidenceQuery, qc]);
   return { polls, livePolls, votes, dropPolls, dropIds, day, market, settings, configureDrop, now, credits: creditsQuery.data ?? 0, award, clearAward: () => setAward(0), vote, pendingId, friendsByPoll: friendsQuery.data || {}, interests: profile?.category_interests || [],
     loading: authLoading || feedQuery.isLoading || votesQuery.isLoading, error: feedQuery.error || votesQuery.error,
+    // True once the loaded questions have their own counts and answers, not a previous batch's.
+    settled: !(authLoading || feedQuery.isLoading || votesQuery.isLoading) && !feedQuery.isFetchingNextPage && !votesQuery.isPlaceholderData && !evidenceQuery.isPlaceholderData && !evidenceQuery.isLoading,
     hasMore: feedQuery.hasNextPage, loadMore: feedQuery.fetchNextPage, loadingMore: feedQuery.isFetchingNextPage, categoryLoading: !!categoryFilter && (categoryQuery.isLoading || categoryQuery.isFetchingNextPage), categoryHasMore: !!categoryFilter && categoryQuery.hasNextPage, categoryLoadMore: categoryQuery.fetchNextPage, categoryError: categoryFilter ? categoryQuery.error : null, reload: categoryFilter ? categoryQuery.refetch : feedQuery.refetch,
     collectionPolls, collectionLoading: !!collectionId && (authLoading || collectionQuery.isLoading || collectionQuery.isFetchingNextPage || votesQuery.isLoading), collectionHasMore: !!collectionId && collectionQuery.hasNextPage, collectionLoadMore: collectionQuery.fetchNextPage, collectionError: collectionId ? collectionQuery.error : null, collectionReload: collectionQuery.refetch };
 }

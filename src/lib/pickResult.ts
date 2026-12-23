@@ -1,6 +1,7 @@
 import { resultsReady } from '@/lib/resultGate';
 
-export type PickStanding = 'majority' | 'minority' | 'tie';
+/** first = the person's own pick is the only one so far. */
+export type PickStanding = 'majority' | 'minority' | 'tie' | 'first';
 export interface PickResult {
   /** early = under ten genuine votes: raw counts only, never percentages. */
   mode: 'early' | 'full';
@@ -31,7 +32,7 @@ export function pickResult(votesA: unknown, votesB: unknown, choice: 'A' | 'B' |
   const full = resultsReady(genuineA + genuineB);
   const percentA = full ? Math.round((a / total) * 100) : 0;
   return { mode: full ? 'full' : 'early', total: genuineA + genuineB, uncountedPick: Boolean(extra), votesA: a, votesB: b, percentA, percentB: full ? 100 - percentA : 0,
-    standing: mine === other ? 'tie' : mine > other ? 'majority' : 'minority' };
+    standing: mine === 1 && other === 0 ? 'first' : mine === other ? 'tie' : mine > other ? 'majority' : 'minority' };
 }
 
 /** English keys for t(); the Arabic lives in the Home dictionary. */
@@ -39,6 +40,7 @@ export const STANDING_TEXT: Record<PickStanding, string> = {
   majority: "You're with the majority",
   minority: "You're in the minority",
   tie: "It's a tie so far",
+  first: "You're the first to choose",
 };
 
 const arabicDigits = (n: number) => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);

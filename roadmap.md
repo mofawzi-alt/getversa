@@ -176,3 +176,8 @@
 - [x] Swipeable category collections in For You (3–5 questions, max 2 per session, no duplicates, summary slide, RTL).
 - [x] Guest phone-size checks in English and Arabic; 160 tests pass. Not published, no Capgo upload.
 - [ ] Owner check on iPhone: finger swipe on a collection, signed-in voting, Today's Drop and a collection page.
+
+## Feed end and first-vote line — 23 Dec
+- [x] Automatic loading in place of "Keep discovering"; unanswered first, answered after; no repeats; end card only when nothing is left.
+- [x] "You're the first to choose" line. Guest phone-size checks in English and Arabic; 167 tests pass. Not published, no Capgo upload.
+- [ ] Owner check on iPhone and with a signed-in account (next Drop time on the end card shows only for signed-in members).

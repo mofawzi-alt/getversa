@@ -32,6 +32,8 @@ import '@/components/home-v2-preview/home-v2-preview.css';
 import { VERSA_CATEGORIES, mapToVersaCategory } from '@/lib/categoryMeta';
 import { nearResultFirst } from '@/lib/feedPriority';
 import { planCarousels, withCarousels, type CarouselPlan } from '@/lib/feedCarousels';
+import { extendSession, sessionComplete } from '@/lib/feedSession';
+import { shareOrigin } from '@/lib/sharePreview';
 import PollCarousel from '@/components/home-v2-preview/PollCarousel';
 import { categoryLabel } from '@/lib/pollText';
 import CategoryTile from '@/components/category/CategoryTile';
@@ -212,13 +214,51 @@ export default function HomeV2Preview() {
     // Main feed: questions nearest a result (5–9 real votes) lead; the rest keep the existing arrangement.
     return activeTab === 'for-you' && !categoryFilter ? nearResultFirst(ranked, p => p.sourceKind === 'poll' ? p.votes : 0, rest => variedCategoryOrder(rest, p => mapToVersaCategory(p.category.en))) : ranked;
   }, [allPolls, activeTab, skipped, integration.dropIds, integration.friendsByPoll, integration.interests, categoryFilter, showDrop]);
-  // Swipeable category collections in For You: chosen once per visit from questions already in the feed.
-  const carouselPlans = useRef<CarouselPlan[]>([]);
+  // For You keeps one order for the whole visit: unanswered questions first, new batches added below,
+  // answered questions after them, nothing shown twice.
+  const mainFeed = activeTab === 'for-you' && !categoryFilter;
+  const [sessionOrder, setSessionOrder] = useState<string[]>([]);
+  const carouselPlans = useRef<CarouselPlan[] | null>(null);
+  useEffect(() => { setSessionOrder([]); carouselPlans.current = null; }, [user?.id]);
+  useEffect(() => {
+    if (!mainFeed || !integration.settled) return;
+    setSessionOrder(previous => extendSession(previous, feed.map(p => ({ id: p.id, answered: Boolean(votes[p.id]), releasedAt: p.releasedAt })), !integration.hasMore));
+  }, [mainFeed, integration.settled, integration.hasMore, feed, votes]);
+  const sessionFeed = useMemo(() => {
+    if (!mainFeed) return feed;
+    const byId = new Map(feed.map(p => [p.id, p]));
+    return sessionOrder.map(id => byId.get(id)).filter((p): p is PreviewPoll => !!p);
+  }, [mainFeed, feed, sessionOrder]);
+  const feedDone = mainFeed && integration.settled && sessionComplete(sessionOrder, feed, Boolean(integration.hasMore));
+  // Swipeable category collections in For You: chosen once per visit from the first questions shown,
+  // and only the ones that have room, so a collection never appears or changes above the person later.
   const feedEntries = useMemo(() => {
-    if (activeTab !== 'for-you' || categoryFilter) return feed.map(item => ({ kind: 'card' as const, item }));
-    if (!integration.loading) carouselPlans.current = planCarousels(feed, p => p.sourceKind === 'poll' ? mapToVersaCategory(p.category.en) : null, p => p.format !== 'insight' && !votes[p.id] && !revealed.has(p.id), carouselPlans.current);
-    return withCarousels(feed, carouselPlans.current);
-  }, [feed, activeTab, categoryFilter, integration.loading, votes, revealed]);
+    if (!mainFeed) return feed.map(item => ({ kind: 'card' as const, item }));
+    if (!carouselPlans.current && sessionFeed.length > 0) {
+      const plans = planCarousels(sessionFeed, p => p.sourceKind === 'poll' ? mapToVersaCategory(p.category.en) : null, p => p.format !== 'insight' && !votes[p.id] && !revealed.has(p.id));
+      const shown = new Set(withCarousels(sessionFeed, plans).flatMap(entry => entry.kind === 'carousel' ? [entry.category] : []));
+      carouselPlans.current = plans.filter(plan => shown.has(plan.category));
+    }
+    return withCarousels(sessionFeed, carouselPlans.current || []);
+  }, [feed, sessionFeed, mainFeed, votes, revealed]);
+  // The next batch loads by itself a few cards before the bottom; no tap needed.
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const node = sentinelRef.current;
+    if (!node || categoryFilter || !integration.hasMore || integration.loadingMore || !integration.settled) return;
+    const observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) void integration.loadMore(); }, { rootMargin: '0px 0px 1500px 0px' });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [categoryFilter, activeTab, integration.hasMore, integration.loadingMore, integration.settled, sessionOrder.length]);
+  const inviteFriend = async () => {
+    const url = `${shareOrigin()}/`;
+    const text = t('Come answer with me on Versa');
+    try {
+      if (navigator.share) { await navigator.share({ title: 'Versa', text, url }); return; }
+      await navigator.clipboard.writeText(url);
+      toast.success(t('Link copied!'));
+    } catch { /* the person closed the share sheet */ }
+  };
   const searchResults = useMemo(() => {
     const normalized = query.trim().toLowerCase();
     return allPolls.filter(poll => !normalized || [poll.question, poll.category, poll.optionA, poll.optionB].some(value => `${value.en} ${value.ar}`.toLowerCase().includes(normalized)));
@@ -408,10 +448,20 @@ export default function HomeV2Preview() {
                 {index === 1 && <EditorialStrip lang={lang} t={t} includePersonal={Boolean(user)} polls={allPolls} onOpen={openSearchResult} />}
               </div>
             ))}
-            {feed.length < 2 && <EditorialStrip lang={lang} t={t} includePersonal={Boolean(user)} polls={allPolls} onOpen={openSearchResult} />}
+            {feedEntries.length < 2 && <EditorialStrip lang={lang} t={t} includePersonal={Boolean(user)} polls={allPolls} onOpen={openSearchResult} />}
             {categoryFilter && integration.categoryLoading && <p role="status" className="m-0 px-3 py-2 text-xs text-[var(--v2-muted)]">{t('Loading your questions…')}</p>}
             {categoryFilter && !integration.categoryLoading && !integration.categoryHasMore && !integration.categoryError && feed.length === 0 && <p className="m-0 px-3 py-2 text-xs text-[var(--v2-muted)]">{t('No published questions in this category yet.')}</p>}
-            {!categoryFilter && integration.hasMore && <Button disabled={integration.loadingMore} onClick={() => integration.loadMore()} className="min-h-11 text-sm text-[var(--v2-accent)]">{t('Keep discovering')}</Button>}
+            {!categoryFilter && integration.hasMore && <div ref={sentinelRef} data-testid="feed-loading-more" role="status" className="py-4 text-center text-xs text-[var(--v2-muted)]">{t('Loading your questions…')}</div>}
+            {feedDone && (
+              <div data-testid="feed-end" className="mx-3 rounded-[20px] border border-[var(--v2-line)] bg-[var(--v2-surface)] p-4 text-center">
+                <h2 className="m-0 font-display text-base font-bold">{t("You've seen everything for now")}</h2>
+                {settings.active && nextRelease && <p data-testid="feed-end-next-drop" className="mb-0 mt-1 text-[12px] text-[var(--v2-muted)]">{t('Next Drop: {time}', { time: new Intl.DateTimeFormat(lang, { timeZone: settings.timeZone, hour: 'numeric', minute: '2-digit', weekday: 'short' }).format(nextRelease) })}</p>}
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <Button type="button" onClick={() => navigate('/ask')} className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[var(--v2-accent)] text-[13px] font-extrabold text-[var(--v2-on-accent)]"><Sparkles className="h-4 w-4" />{t('Ask Versa')}</Button>
+                  <Button type="button" onClick={inviteFriend} className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[var(--v2-accent-soft)] text-[13px] font-extrabold text-[var(--v2-accent)]"><Users className="h-4 w-4" />{t('Invite a friend')}</Button>
+                </div>
+              </div>
+            )}
           </section>
 
         </div>
