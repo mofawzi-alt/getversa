@@ -113,6 +113,20 @@
       "when": 1798024088345,
       "tag": "0015_quiet_campaign_poll_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798025232220,
+      "tag": "0016_brand_pack_banner_dismissals",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798025245272,
+      "tag": "0017_banner_dismissal_policy_lookup",
+      "breakpoints": true
     }
   ]
 }

@@ -141,6 +141,30 @@ export type Database = {
         }
         Relationships: []
       }
+      brand_pack_banner_dismissals: {
+        Row: {
+          campaign_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_id: string
+          user_id: string
+        }
+        Update: {
+          campaign_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "brand_pack_banner_dismissals_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "poll_campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       breakdown_findings: {
         Row: {
           approved_at: string | null

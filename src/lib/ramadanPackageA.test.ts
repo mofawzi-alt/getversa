@@ -71,12 +71,21 @@ describe('Timed Calendar releases (Cairo time)', () => {
 });
 
 describe('Home campaign banner', () => {
-  it('keeps an editorial collection visible after every question is answered, and hides a finished brand pack', () => {
+  it('keeps finished brand packs after open packs and leaves editorial collections first', () => {
     const shown = selectBannerCampaigns([
       { id: 'brand-done', is_editorial: false, unvoted_polls: 0 },
       { id: 'brand-open', is_editorial: false, unvoted_polls: 2 },
       { id: 'ramadan', is_editorial: true, unvoted_polls: 0 },
     ]);
-    expect(shown.map(c => c.id)).toEqual(['ramadan', 'brand-open']);
+    expect(shown.map(c => c.id)).toEqual(['ramadan', 'brand-open', 'brand-done']);
+  });
+  it('excludes dismissed packs before filling banner slots without hiding editorial collections', () => {
+    const shown = selectBannerCampaigns([
+      { id: 'dismissed', is_editorial: false, unvoted_polls: 5 },
+      { id: 'open', is_editorial: false, unvoted_polls: 3 },
+      { id: 'done', is_editorial: false, unvoted_polls: 0 },
+      { id: 'editorial', is_editorial: true, unvoted_polls: 0 },
+    ], ['dismissed', 'editorial']);
+    expect(shown.map(c => c.id)).toEqual(['editorial', 'open', 'done']);
   });
 });

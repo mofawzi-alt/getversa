@@ -15,6 +15,12 @@
 
 # Consumer Experience 2.0 Preview
 
+## Home brand pack banner — 23 Dec
+- [x] Keep unstarted banner; show progress/Continue for partial packs and compact campaign summary banner for completed packs.
+- [x] Save private per-user/per-campaign dismissals; exclude paused and ended campaigns; preserve editorial banners.
+- [x] Phone-size English/Arabic navigation and simulated dismissal checks; 186 tests pass. No publication or Capgo upload.
+- [ ] Owner's real iPhone check; actual dismissal save was not exercised against a real campaign during testing.
+
 ## Question Likes — built 21 Dec 2026, awaiting owner review
 - [x] Backend live (read likes in batches, idempotent like on/off, tighter save rule that still accepts the published app's flame); 14 isolated database checks.
 - [x] Heart beside Share on the Home card (all four layouts, English and Arabic), Browse heart replaces the flame, Likes figure and CSV column in admin question analytics.

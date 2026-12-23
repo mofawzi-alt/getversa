@@ -1,0 +1,2 @@
+ALTER POLICY "Read own banner dismissals" ON public.brand_pack_banner_dismissals USING (user_id = (select auth.uid()));
+ALTER POLICY "Save own banner dismissals" ON public.brand_pack_banner_dismissals WITH CHECK (user_id = (select auth.uid()));

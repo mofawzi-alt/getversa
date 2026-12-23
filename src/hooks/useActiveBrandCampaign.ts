@@ -29,18 +29,18 @@ export interface ActiveBrandCampaign {
 const MAX_CAROUSEL_CAMPAIGNS = 3;
 
 /**
- * Which campaigns the Home banner shows. Commercial packs keep their rule (only while
- * unanswered questions remain, most unanswered first). Editorial collections stay for
+ * Which campaigns the Home banner shows. Commercial packs sort by most unanswered
+ * first, followed by completed packs. Editorial collections stay for
  * their whole active period, even when every question is answered, and come first.
  */
-export function selectBannerCampaigns<T extends { is_editorial: boolean; unvoted_polls: number }>(campaigns: T[]): T[] {
+export function selectBannerCampaigns<T extends { id?: string; is_editorial: boolean; unvoted_polls: number }>(campaigns: T[], dismissedIds: string[] = []): T[] {
   const editorial = campaigns.filter(c => c.is_editorial);
-  const commercial = campaigns.filter(c => !c.is_editorial && c.unvoted_polls > 0).sort((a, b) => b.unvoted_polls - a.unvoted_polls);
+  const commercial = campaigns.filter(c => !c.is_editorial && !dismissedIds.includes(c.id || '')).sort((a, b) => b.unvoted_polls - a.unvoted_polls);
   return [...editorial, ...commercial].slice(0, MAX_CAROUSEL_CAMPAIGNS);
 }
 
 /**
- * Returns up to 3 active brand campaigns (with unvoted polls) for the carousel banner,
+ * Returns up to 3 active, undismissed brand campaigns for the carousel banner,
  * sorted by most unvoted polls first. Excludes 'hero_only' campaigns.
  */
 export function useActiveBrandCampaigns() {
@@ -60,6 +60,14 @@ export function useActiveBrandCampaigns() {
         .or(`expires_at.is.null,expires_at.gte.${now}`);
 
       if (error || !campaigns || campaigns.length === 0) return [];
+
+      let dismissedIds: string[] = [];
+      if (user) {
+        const { data: dismissals, error: dismissalError } = await supabase
+          .from('brand_pack_banner_dismissals').select('campaign_id').eq('user_id', user.id);
+        if (dismissalError) throw dismissalError;
+        dismissedIds = (dismissals || []).map(d => d.campaign_id);
+      }
 
       const results = await Promise.all(
         campaigns.map(async (c) => {
@@ -113,9 +121,11 @@ export function useActiveBrandCampaigns() {
         })
       );
 
-      return selectBannerCampaigns(results.filter((r): r is ActiveBrandCampaign => r !== null));
+      return selectBannerCampaigns(results.filter((r): r is ActiveBrandCampaign => r !== null), dismissedIds);
     },
     staleTime: 60_000,
+    refetchOnMount: 'always',
+    refetchInterval: 30_000,
   });
 }
 

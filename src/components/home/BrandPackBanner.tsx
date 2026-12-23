@@ -1,9 +1,13 @@
 import { useNavigate } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import { useActiveBrandCampaigns } from '@/hooks/useActiveBrandCampaign';
-import { Sparkles, ArrowRight, Moon } from 'lucide-react';
+import { Sparkles, ArrowRight, Moon, X } from 'lucide-react';
 import { useT } from '@/hooks/useT';
 import { bidiSafeTitle } from '@/lib/ramadanIdentity';
+import { useAuth } from '@/contexts/AuthContext';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 
 const AUTO_ROTATE_MS = 5000;
 const SWIPE_THRESHOLD = 40;
@@ -11,7 +15,24 @@ const SWIPE_THRESHOLD = 40;
 export default function BrandPackBanner({ className = 'mb-3' }: { className?: string }) {
   const { t, lang, isRTL } = useT();
   const navigate = useNavigate();
-  const { data: campaigns } = useActiveBrandCampaigns();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const { data: activeCampaigns } = useActiveBrandCampaigns();
+  const [hidden, setHidden] = useState<string[]>([]);
+  useEffect(() => { setHidden([]); }, [user?.id]);
+  const campaigns = activeCampaigns?.filter(c => !hidden.includes(c.id) && (!c.expires_at || Date.parse(c.expires_at) > Date.now()));
+  const dismiss = useMutation({
+    mutationFn: async (campaignId: string) => {
+      if (!user) return;
+      const { error } = await supabase.from('brand_pack_banner_dismissals').insert({ user_id: user.id, campaign_id: campaignId });
+      if (error && error.code !== '23505') throw error;
+    },
+    onSuccess: (_, campaignId) => {
+      setHidden(ids => [...ids, campaignId]);
+      queryClient.invalidateQueries({ queryKey: ['active-brand-campaigns'] });
+    },
+    onError: () => toast.error(t('Could not dismiss this banner. Try again.')),
+  });
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const touchStartX = useRef<number | null>(null);
@@ -37,6 +58,9 @@ export default function BrandPackBanner({ className = 'mb-3' }: { className?: st
 
   const campaign = campaigns[Math.min(index, campaigns.length - 1)];
   const brand = campaign.brand_name || campaign.name;
+  const done = Math.max(0, campaign.total_polls - campaign.unvoted_polls);
+  const finished = campaign.total_polls > 0 && campaign.unvoted_polls === 0;
+  const number = (n: number) => new Intl.NumberFormat(lang === 'ar' ? 'ar-EG-u-nu-arab' : 'en').format(n);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartX.current = e.touches[0].clientX;
@@ -74,7 +98,7 @@ export default function BrandPackBanner({ className = 'mb-3' }: { className?: st
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        className="overflow-hidden rounded-2xl"
+        className="relative overflow-hidden rounded-2xl"
       >
         {campaign.is_editorial ? (
           // VERSA-owned editorial collection: seasonal look, no brand or sponsor wording.
@@ -108,9 +132,10 @@ export default function BrandPackBanner({ className = 'mb-3' }: { className?: st
         <button
           key={campaign.id}
           onClick={handleClick}
-          className="w-full px-4 py-3 rounded-2xl bg-gradient-to-r from-primary to-[hsl(15,85%,55%)] text-primary-foreground shadow-md flex items-center gap-3 active:scale-[0.99] transition-all duration-300 animate-fade-in"
+          data-testid="brand-pack-banner"
+          className={`w-full px-4 pe-10 ${finished ? 'py-2' : 'py-3'} rounded-2xl bg-gradient-to-r from-primary to-[hsl(15,85%,55%)] text-primary-foreground shadow-md flex items-center gap-3 active:scale-[0.99] transition-all duration-300 animate-fade-in`}
         >
-          {campaign.brand_logo_url ? (
+          {!finished && (campaign.brand_logo_url ? (
             <img
               src={campaign.brand_logo_url}
               alt={brand}
@@ -120,16 +145,30 @@ export default function BrandPackBanner({ className = 'mb-3' }: { className?: st
             <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
               <Sparkles className="w-5 h-5" />
             </div>
-          )}
-          <div className="flex-1 text-left min-w-0">
-            <div className="text-[11px] uppercase tracking-wider opacity-90 font-semibold">{t('Brand Pack')}</div>
-            <div className="text-sm font-bold truncate">{brand}</div>
+          ))}
+          <div className="flex-1 text-start min-w-0">
+            <div className="text-[11px] uppercase tracking-wider opacity-90 font-semibold">{finished ? t('See how Egypt answered') : t('Brand Pack')}</div>
+            <div className="text-sm font-bold truncate">{finished ? (lang === 'ar' && campaign.name_ar ? campaign.name_ar : campaign.name) : brand}</div>
+            {!finished && (
             <div className="text-xs opacity-90">
-              {campaign.unvoted_polls} {campaign.unvoted_polls === 1 ? t('quick question') : t('quick questions')}
+              {done > 0 ? t('{done} of {total} done · Continue', { done: number(done), total: number(campaign.total_polls) }) : <>{campaign.unvoted_polls} {campaign.unvoted_polls === 1 ? t('quick question') : t('quick questions')}</>}
             </div>
+            )}
           </div>
           <ArrowRight className="w-5 h-5 flex-shrink-0" />
         </button>
+        )}
+        {!campaign.is_editorial && (
+          <button
+            type="button"
+            aria-label={t('Dismiss')}
+            data-testid="dismiss-pack-banner"
+            disabled={dismiss.isPending}
+            onClick={() => dismiss.mutate(campaign.id)}
+            className="absolute end-1 top-1 grid h-8 w-8 place-items-center rounded-full text-primary-foreground/80 active:bg-white/10"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         )}
       </div>
 
