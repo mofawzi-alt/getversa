@@ -26,11 +26,10 @@ export function editorialDay(now: Date, settings: DropSettings): string | null {
   if (Number(p.hour) < settings.hour) day.setUTCDate(day.getUTCDate() - 1);
   return day.toISOString().slice(0, 10);
 }
-export function nextDropAt(now: Date, settings: DropSettings): Date | null {
-  const day = editorialDay(now, settings);
-  if (!day) return null;
+/** The instant a market-local editorial day opens (its release hour in that market's own time, DST included). */
+export function dropStartAt(day: string, settings: DropSettings): Date | null {
+  if (!settings.timeZone || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
   const target = new Date(`${day}T00:00:00Z`);
-  target.setUTCDate(target.getUTCDate() + 1);
   target.setUTCHours(settings.hour);
   let instant = target.getTime();
   for (let i = 0; i < 4; i++) {
@@ -39,6 +38,16 @@ export function nextDropAt(now: Date, settings: DropSettings): Date | null {
     instant += target.getTime() - represented;
   }
   return new Date(instant);
+}
+/** The editorial day before or after one, as YYYY-MM-DD. */
+export function shiftDay(day: string, by: number): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + by);
+  return date.toISOString().slice(0, 10);
+}
+export function nextDropAt(now: Date, settings: DropSettings): Date | null {
+  const day = editorialDay(now, settings);
+  return day ? dropStartAt(shiftDay(day, 1), settings) : null;
 }
 export const dropStorageKey = (userId: string, market: string, day: string) => `versa:home-v2:drop:v1:${userId}:${market}:${day}`;
 export function restoreDrop(raw: string | null, available: string[], size: number, votes: Record<string, 'A' | 'B'> = {}): string[] {

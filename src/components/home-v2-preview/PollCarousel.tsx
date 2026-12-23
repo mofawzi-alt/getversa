@@ -11,9 +11,11 @@ const num = (n: number, lang: PreviewLanguage) => new Intl.NumberFormat(lang ===
  * browser's own scrolling, so vertical feed scrolling stays native and RTL mirrors itself.
  * Voting and results belong to the cards it is given.
  */
-export default function PollCarousel({ title, polls, votes, lang, t, renderSlide }: {
+export default function PollCarousel({ title, polls, votes, lang, t, renderSlide, onIndexChange }: {
   title: string; polls: PreviewPoll[]; votes: Record<string, 'A' | 'B'>; lang: PreviewLanguage; t: T;
   renderSlide: (poll: PreviewPoll) => ReactNode;
+  /** Slide now in view; `polls.length` is the closing summary. */
+  onIndexChange?: (index: number) => void;
 }) {
   const track = useRef<HTMLDivElement>(null);
   const end = useRef<HTMLSpanElement>(null);
@@ -22,7 +24,10 @@ export default function PollCarousel({ title, polls, votes, lang, t, renderSlide
   const answered = polls.filter(poll => votes[poll.id]).length;
   const onScroll = () => {
     const el = track.current;
-    if (el?.clientWidth) setIndex(Math.max(0, Math.min(count, Math.round(Math.abs(el.scrollLeft) / el.clientWidth))));
+    if (!el?.clientWidth) return;
+    const next = Math.max(0, Math.min(count, Math.round(Math.abs(el.scrollLeft) / el.clientWidth)));
+    if (next !== index) onIndexChange?.(next);
+    setIndex(next);
   };
   const go = (target: number) => {
     const el = track.current;

@@ -7,14 +7,15 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useAskCredits } from '@/hooks/useAskCredits';
 import { assignHomeV2Templates, type CardTemplate, mustShowBothPhotos } from '@/lib/cardTemplates';
 const TEMPLATE_FORMAT: Record<CardTemplate, PreviewFormat> = { cinematic: 'cinematic', 'bold-type': 'bold', 'color-block': 'color', 'split-vs': 'split' };
-import { useLiveDebateFeed } from '@/hooks/useLiveDebateFeed';
+import { POLL_SELECT, useLiveDebateFeed } from '@/hooks/useLiveDebateFeed';
+import { savedDropIds, yesterdaySlides } from '@/lib/yesterdayResults';
 import { useFriendsOnPolls } from '@/hooks/useFriendsOnPolls';
 import { useT } from '@/hooks/useT';
 import { useNavigate } from 'react-router-dom';
 import { isPackOnly } from '@/lib/campaignPack';
 import { migrateGuestVotesToUser, recordGuestVote, type GuestVoteRecord } from '@/lib/guestVoteMigration';
 import { categoryLabel } from '@/lib/pollText';
-import { defaultDropSettings, dropSnapshot, dropStorageKey, editorialDay, marketCode, restoreDrop, validDropSize, validEvidence, type DropSettings } from './previewState';
+import { defaultDropSettings, dropSnapshot, dropStartAt, dropStorageKey, editorialDay, shiftDay, marketCode, restoreDrop, validDropSize, validEvidence, type DropSettings } from './previewState';
 import type { PreviewFormat, PreviewPoll } from './previewData';
 
 type Choice = 'A' | 'B';
@@ -84,7 +85,36 @@ export function useHomeV2Integration(categoryFilter: string | null = null, colle
     if (!user || !day) return null;
     try { return localStorage.getItem(dropStorageKey(user.id, market, day)); } catch { return null; }
   }, [user?.id, market, day, settings.size, idsKey]);
-  const voteIds = useMemo(() => [...new Set([...ids, ...restoreDrop(savedDrop, [], settings.size)])], [idsKey, savedDrop, settings.size]);
+  // Yesterday's results: the Drop this person was given yesterday on this device; when they did not
+  // open the app yesterday, the questions released during yesterday's Drop day. Members only, like the Drop.
+  const yesterday = day ? shiftDay(day, -1) : null;
+  const yesterdaySaved = useMemo(() => {
+    if (!user || !yesterday) return [];
+    try { return savedDropIds(localStorage.getItem(dropStorageKey(user.id, market, yesterday))); } catch { return []; }
+  }, [user?.id, market, yesterday]);
+  const yesterdayQuery = useQuery({ queryKey: ['home-v2-yesterday', user?.id, market, yesterday, settings.hour, yesterdaySaved.join(',')], enabled: !!user && !!profile && !!yesterday && !!day, staleTime: 60_000, queryFn: async () => {
+    let rows: SourcePoll[] = [];
+    if (yesterdaySaved.length) {
+      const { data, error } = await supabase.from('polls').select(POLL_SELECT).in('id', yesterdaySaved);
+      if (error) throw error;
+      rows = yesterdaySaved.map(id => (data as unknown as SourcePoll[] || []).find(p => p.id === id)).filter((p): p is SourcePoll => !!p);
+    } else {
+      const from = dropStartAt(yesterday!, settings)?.toISOString(), to = dropStartAt(day!, settings)?.toISOString();
+      if (!from || !to) return { rows, counts: [] };
+      const { data, error } = await supabase.from('polls').select(POLL_SELECT).eq('is_active', true).is('campaign_id', null)
+        .or(`and(starts_at.gte.${from},starts_at.lt.${to}),and(starts_at.is.null,created_at.gte.${from},created_at.lt.${to})`)
+        .order('created_at').order('id').limit(40);
+      if (error) throw error;
+      rows = (data as unknown as SourcePoll[]) || [];
+    }
+    // Same genuine-only aggregate as the feed; unreadable counts hide results, never the questions.
+    let counts: Awaited<ReturnType<typeof fetchGenuineCounts>> = [];
+    try { counts = rows.length ? await fetchGenuineCounts(rows.map(p => p.id)) : []; } catch { counts = []; }
+    return { rows, counts };
+  }});
+  const yesterdaySources = useMemo(() => (yesterdayQuery.data?.rows || []).filter(p => !isPackOnly(p) && questionEligibleFor(p, { signedIn: !!user, market, gender: profile?.gender, ageRange: profile?.age_range }, marketCode)), [yesterdayQuery.data, user, profile, market]);
+  const yesterdayKey = yesterdaySources.map(p => p.id).join(',');
+  const voteIds = useMemo(() => [...new Set([...ids, ...restoreDrop(savedDrop, [], settings.size), ...yesterdaySources.map(p => p.id)])], [idsKey, savedDrop, settings.size, yesterdayKey]);
   // Counts and the person's answers stay on screen while a new batch loads, so cards do not flicker or move.
   const evidenceQuery = useQuery({ queryKey: ['home-v2-source-counts', idsKey], enabled: ids.length > 0, placeholderData: keepPreviousData, queryFn: async () => {
     // Server aggregate of genuine votes: the same totals for guests, members and admins, without exposing vote rows.
@@ -115,20 +145,20 @@ export function useHomeV2Integration(categoryFilter: string | null = null, colle
     return () => { cancelled = true; };
   }, [authLoading, user?.id, profile, qc]);
   const templates = useMemo(() => assignHomeV2Templates(eligible), [eligible]);
-  const polls: PreviewPoll[] = useMemo(() => eligible.map(p => {
-    const counts = evidenceQuery.data?.find(r => r.poll_id === p.id);
+  const toPreview = (p: SourcePoll, counts: { real_votes_a?: number; real_votes_b?: number } | undefined, template: CardTemplate | undefined): PreviewPoll => {
     // Invented draft examples never become claims about real people.
     const evidence = validEvidence(counts?.real_votes_a, counts?.real_votes_b, p.tags?.includes('home-v2-example') ? 'example' : 'recorded');
     const requested = p.tags?.find(tag => tag.startsWith('home-v2-format:'))?.split(':')[1];
     const formats: PreviewFormat[] = ['split', 'cinematic', 'bold', 'color', 'split', 'insight'];
-    const format = requested && formats.includes(requested as PreviewFormat) && !(mustShowBothPhotos(p) && requested !== 'insight') ? requested as PreviewFormat : TEMPLATE_FORMAT[templates.get(p.id) ?? 'cinematic'];
+    const format = requested && formats.includes(requested as PreviewFormat) && !(mustShowBothPhotos(p) && requested !== 'insight') ? requested as PreviewFormat : TEMPLATE_FORMAT[template ?? 'cinematic'];
     return { id: p.id, format, sourceKind: 'poll', category: { en: categoryLabel(p.category, 'en'), ar: categoryLabel(p.category, 'ar') },
       question: { en: p.question, ar: p.question_ar || p.question }, optionA: { en: p.option_a, ar: p.option_a_ar || p.option_a }, optionB: { en: p.option_b, ar: p.option_b_ar || p.option_b },
       context: p.subtitle ? { en: p.subtitle, ar: p.subtitle_ar || p.subtitle } : undefined,
       heroImage: p.image_a_url || '', imageA: p.image_a_url || '', imageB: p.image_b_url || '', votes: evidence.total, votesA: evidence.kind === 'unavailable' ? undefined : counts?.real_votes_a, votesB: evidence.kind === 'unavailable' ? undefined : counts?.real_votes_b, percentA: evidence.percentA, evidenceKind: evidence.kind,
       releasedAt: p.starts_at || p.created_at || undefined, endsAt: p.ends_at || undefined, hotTake: Boolean(p.is_hot_take),
       tabs: ['for-you', 'trending', 'local'], insight: { en: t('More evidence is needed for a reliable finding.'), ar: 'لسه محتاجين أدلة أكتر عشان نعرض نتيجة موثوقة.' } };
-  }), [eligible, templates, evidenceQuery.data, t]);
+  };
+  const polls: PreviewPoll[] = useMemo(() => eligible.map(p => toPreview(p, evidenceQuery.data?.find(r => r.poll_id === p.id), templates.get(p.id))), [eligible, templates, evidenceQuery.data, t]);
 
   const dropIds = useMemo(() => {
     if (!user || !day || !ids.length || votesQuery.isLoading) return [];
@@ -141,6 +171,14 @@ export function useHomeV2Integration(categoryFilter: string | null = null, colle
     return next.slice(0, settings.size);
   }, [user?.id, market, day, idsKey, settings.size, votesQuery.isLoading, votes, dropCandidates]);
   const dropPolls = dropIds.map(id => polls.find(p => p.id === id)).filter((p): p is PreviewPoll => !!p);
+  // Shown only once today's Drop is known, so a question never sits in both.
+  const dropReady = !!user && !!day && ids.length > 0 && !votesQuery.isLoading;
+  const yesterdayPolls: PreviewPoll[] = useMemo(() => {
+    if (!dropReady) return [];
+    const slides = yesterdaySlides(yesterdaySources, dropIds, settings.size);
+    const formats = assignHomeV2Templates(slides);
+    return slides.map(p => toPreview(p, yesterdayQuery.data?.counts.find(r => r.poll_id === p.id), formats.get(p.id)));
+  }, [dropReady, yesterdaySources, dropIds.join(','), settings.size, yesterdayQuery.data, t]);
   // Release order from the collection query (newest first); eligibility and targeting already applied above.
   const collectionPolls = useMemo(() => (collectionId ? collectionQuery.data?.pages.flatMap(p => p.polls) || [] : [])
     .map(source => polls.find(p => p.id === source.id)).filter((p): p is PreviewPoll => !!p), [collectionId, collectionQuery.data, polls]);
@@ -169,7 +207,7 @@ export function useHomeV2Integration(categoryFilter: string | null = null, colle
   const vote = useCallback(async (pollId: string, choice: Choice) => {
     if (livePolls.some(p => p.id === pollId)) { navigate(`/live-ask/${pollId}`); return; }
     if (pendingRef.current || votes[pollId]) return;
-    const poll = eligible.find(p => p.id === pollId);
+    const poll = eligible.find(p => p.id === pollId) || yesterdaySources.find(p => p.id === pollId);
     if (!poll) throw new Error(t('This question is not available for your account.'));
     if (!user) {
       // Match classic Home: five local guest votes, no database write or credit award.
@@ -199,16 +237,16 @@ export function useHomeV2Integration(categoryFilter: string | null = null, colle
       const { error } = await supabase.from('votes').insert({ poll_id: pollId, user_id: user.id, choice, category: poll.category || null,
         voter_country: profile.country, voter_age_range: profile.age_range, voter_gender: profile.gender, voter_city: profile.city });
       if (error && error.code !== '23505') throw error;
-      await Promise.all([votesQuery.refetch(), evidenceQuery.refetch()]);
+      await Promise.all([votesQuery.refetch(), evidenceQuery.refetch(), yesterdaySources.some(p => p.id === pollId) ? yesterdayQuery.refetch() : null]);
       const after = await creditsQuery.refetch();
       setAward(!error ? Math.max(0, (after.data ?? 0) - (before.data ?? 0)) : 0);
       for (const key of ['user-voted-ids', 'user-vote-choices', 'user-vote-count', 'daily-queue-voted']) qc.invalidateQueries({ queryKey: [key] });
     } finally { pendingRef.current = false; setPendingId(null); }
-  }, [user, profile, eligible, votes, voteIds, pendingId, livePolls, navigate, t, creditsQuery, votesQuery, evidenceQuery, qc]);
-  return { polls, livePolls, votes, dropPolls, dropIds, day, market, settings, configureDrop, now, credits: creditsQuery.data ?? 0, award, clearAward: () => setAward(0), vote, pendingId, friendsByPoll: friendsQuery.data || {}, interests: profile?.category_interests || [],
+  }, [user, profile, eligible, yesterdaySources, yesterdayQuery, votes, voteIds, pendingId, livePolls, navigate, t, creditsQuery, votesQuery, evidenceQuery, qc]);
+  return { polls, livePolls, votes, dropPolls, dropIds, yesterdayPolls, yesterday, day, market, settings, configureDrop, now, credits: creditsQuery.data ?? 0, award, clearAward: () => setAward(0), vote, pendingId, friendsByPoll: friendsQuery.data || {}, interests: profile?.category_interests || [],
     loading: authLoading || feedQuery.isLoading || votesQuery.isLoading, error: feedQuery.error || votesQuery.error,
     // True once the loaded questions have their own counts and answers, not a previous batch's.
-    settled: !(authLoading || feedQuery.isLoading || votesQuery.isLoading) && !feedQuery.isFetchingNextPage && !votesQuery.isPlaceholderData && !evidenceQuery.isPlaceholderData && !evidenceQuery.isLoading,
+    settled: !(authLoading || feedQuery.isLoading || votesQuery.isLoading) && !feedQuery.isFetchingNextPage && !votesQuery.isPlaceholderData && !evidenceQuery.isPlaceholderData && !evidenceQuery.isLoading && !(yesterdayQuery.isLoading && yesterdayQuery.fetchStatus !== 'idle'),
     hasMore: feedQuery.hasNextPage, loadMore: feedQuery.fetchNextPage, loadingMore: feedQuery.isFetchingNextPage, categoryLoading: !!categoryFilter && (categoryQuery.isLoading || categoryQuery.isFetchingNextPage), categoryHasMore: !!categoryFilter && categoryQuery.hasNextPage, categoryLoadMore: categoryQuery.fetchNextPage, categoryError: categoryFilter ? categoryQuery.error : null, reload: categoryFilter ? categoryQuery.refetch : feedQuery.refetch,
     collectionPolls, collectionLoading: !!collectionId && (authLoading || collectionQuery.isLoading || collectionQuery.isFetchingNextPage || votesQuery.isLoading), collectionHasMore: !!collectionId && collectionQuery.hasNextPage, collectionLoadMore: collectionQuery.fetchNextPage, collectionError: collectionId ? collectionQuery.error : null, collectionReload: collectionQuery.refetch };
 }

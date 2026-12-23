@@ -35,6 +35,7 @@ import { planCarousels, withCarousels, type CarouselPlan } from '@/lib/feedCarou
 import { extendSession, sessionComplete } from '@/lib/feedSession';
 import { shareOrigin } from '@/lib/sharePreview';
 import PollCarousel from '@/components/home-v2-preview/PollCarousel';
+import { movedPastLastSlide, reachedLastSlide, yesterdaySeenKey } from '@/lib/yesterdayResults';
 import { categoryLabel } from '@/lib/pollText';
 import CategoryTile from '@/components/category/CategoryTile';
 
@@ -85,6 +86,21 @@ export default function HomeV2Preview() {
   const dropComplete = dropTotal > 0 && completedDrops === dropTotal;
   // Presentation only: an inactive or empty Drop is hidden and its questions stay in the feed.
   const showDrop = settings.active && dropTotal > 0;
+  // Yesterday's results sit above today's Drop; once every slide has been seen they fold into one line.
+  const yesterdayPolls = integration.yesterdayPolls;
+  const showYesterday = showDrop && yesterdayPolls.length > 0;
+  const yesterdayIds = useMemo(() => new Set(showYesterday ? yesterdayPolls.map(p => p.id) : []), [showYesterday, yesterdayPolls]);
+  const seenKey = user && integration.yesterday ? yesterdaySeenKey(user.id, integration.market, integration.yesterday) : null;
+  const [yesterdayCollapsed, setYesterdayCollapsed] = useState(false);
+  useEffect(() => {
+    let seen = false;
+    try { seen = !!seenKey && localStorage.getItem(seenKey) === '1'; } catch { /* storage unavailable */ }
+    setYesterdayCollapsed(seen);
+  }, [seenKey]);
+  const onYesterdaySlide = (index: number) => {
+    if (seenKey && reachedLastSlide(index, yesterdayPolls.length)) { try { localStorage.setItem(seenKey, '1'); } catch { /* still folds for this visit */ } }
+    if (movedPastLastSlide(index, yesterdayPolls.length)) setYesterdayCollapsed(true);
+  };
   const creditBump = integration.award;
   const nextRelease = nextDropAt(integration.now, settings);
   // Story circles present questions Home already loaded; a circle with nothing real to show is hidden (Friends and Live Ask always stay).
@@ -208,12 +224,12 @@ export default function HomeV2Preview() {
     if (skipped.has(poll.id)) return false;
     if (categoryFilter && mapToVersaCategory(poll.category.en) !== categoryFilter) return false;
     if (activeTab === 'following') return Boolean(integration.friendsByPoll[poll.id]?.length);
-    if (activeTab === 'for-you') return Boolean(categoryFilter) || !showDrop || !integration.dropIds.includes(poll.id);
+    if (activeTab === 'for-you') return Boolean(categoryFilter) || !showDrop || (!integration.dropIds.includes(poll.id) && !yesterdayIds.has(poll.id));
     return poll.tabs.includes(activeTab);
   }).sort((a, b) => activeTab === 'for-you' ? Number(integration.interests.includes(b.category.en)) - Number(integration.interests.includes(a.category.en)) : 0);
     // Main feed: questions nearest a result (5–9 real votes) lead; the rest keep the existing arrangement.
     return activeTab === 'for-you' && !categoryFilter ? nearResultFirst(ranked, p => p.sourceKind === 'poll' ? p.votes : 0, rest => variedCategoryOrder(rest, p => mapToVersaCategory(p.category.en))) : ranked;
-  }, [allPolls, activeTab, skipped, integration.dropIds, integration.friendsByPoll, integration.interests, categoryFilter, showDrop]);
+  }, [allPolls, activeTab, skipped, integration.dropIds, integration.friendsByPoll, integration.interests, categoryFilter, showDrop, yesterdayIds]);
   // For You keeps one order for the whole visit: unanswered questions first, new batches added below,
   // answered questions after them, nothing shown twice.
   const mainFeed = activeTab === 'for-you' && !categoryFilter;
@@ -407,6 +423,15 @@ export default function HomeV2Preview() {
 
           {activeTab === 'for-you' && !categoryFilter && showDrop && (
             <section className="mt-2" aria-labelledby="daily-drop-heading">
+              {showYesterday && (yesterdayCollapsed ? (
+                <Button type="button" data-testid="yesterday-collapsed" onClick={() => setYesterdayCollapsed(false)} className="mx-3 mb-2 flex min-h-9 items-center gap-1.5 text-start text-[12px] font-extrabold text-[var(--v2-muted)]">
+                  {t("Yesterday's results")}<Check className="h-3.5 w-3.5 text-[var(--v2-accent)]" aria-hidden="true" />
+                </Button>
+              ) : (
+                <div data-testid="yesterday-results" className="mb-3">
+                  <PollCarousel title={t("Yesterday's results")} polls={yesterdayPolls} votes={votes} lang={lang} t={t} onIndexChange={onYesterdaySlide} renderSlide={poll => renderCard(poll, false, true)} />
+                </div>
+              ))}
               <div className="mb-1 flex items-center justify-between gap-3 px-3">
                 <h1 id="daily-drop-heading" className="m-0 flex items-center gap-2 font-display text-[17px] font-bold tracking-[-.03em]">{settings.active && <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--v2-live)]" />}{t('Today’s Drop')}</h1>
                 <span className="whitespace-nowrap rounded-full bg-[var(--v2-accent-soft)] px-2.5 py-1 text-[10px] font-extrabold text-[var(--v2-accent)]">{t('{done} of {total} completed', { done: completedDrops, total: dropTotal })}</span>

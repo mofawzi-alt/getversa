@@ -1,4 +1,6 @@
 import { authorizePublishRequest } from "../_shared/publish-auth.ts";
+import { genuineResults } from "../_shared/genuine-results.ts";
+import { morningDropCopy, releasedYesterday, yesterdayWinner, type YesterdayQuestion } from "../_shared/morning-drop-copy.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -42,18 +44,9 @@ serve(async (req: Request): Promise<Response> => {
 
     const polls = freshCount ?? 0;
 
-    // Provocative, culturally-relevant morning push templates
-    const morningCopy = [
-      { title: "Egypt has spoken… but they're wrong 👀", body: "New debates just dropped. Go prove the majority wrong." },
-      { title: "Be honest — you already have an opinion", body: `${polls} fresh polls waiting. Swipe your truth.` },
-      { title: "The street is divided this morning", body: "Your vote could flip the results. Don't just watch." },
-      { title: "☀️ Your morning dilemma is here", body: "One swipe. Define your day. Egypt's watching." },
-      { title: "You're either with the 70% or the bold 30%", body: `${polls} new debate${polls === 1 ? '' : 's'}. Which side are you on?` },
-      { title: "This one's going to start arguments 🔥", body: "New polls live. Get your opinion in before your friends do." },
-    ];
-    const pick = morningCopy[Math.floor(Math.random() * morningCopy.length)];
-    const title = pick.title;
-    const body = pick.body;
+    // Yesterday's result leads the morning line when one of yesterday's questions for everyone in
+    // Egypt has ten or more genuine votes. Only the winning option's name is quoted, never a figure.
+    const winner = await yesterdayResult(supabase).catch((e) => { console.error("yesterday result unavailable", e); return null; });
 
     console.log(`Daily poll batch notify — ${polls} fresh polls`);
 
@@ -71,7 +64,7 @@ serve(async (req: Request): Promise<Response> => {
     const alreadySentUserIds = new Set((recentSends ?? []).map((row) => row.user_id));
 
     // Fetch all users
-    const { data: users, error: usersError } = await supabase.from("users").select("id");
+    const { data: users, error: usersError } = await supabase.from("users").select("id, preferred_language, country");
     if (usersError) throw usersError;
 
     if (!users?.length) {
@@ -110,8 +103,8 @@ serve(async (req: Request): Promise<Response> => {
             user_id: u.id,
             notification_type: "daily_poll_batch",
             priority: 3,
-            title,
-            body,
+            // English or Arabic per the person's own language setting.
+            ...morningDropCopy({ lang: u.preferred_language, country: u.country, winner, fresh: polls }),
             url: "/home",
             data: { fresh_count: polls },
           }),
@@ -139,6 +132,34 @@ serve(async (req: Request): Promise<Response> => {
     );
   }
 });
+
+/** Yesterday's clearest genuine result among questions shown to everyone in Egypt. */
+// deno-lint-ignore no-explicit-any
+async function yesterdayResult(supabase: any) {
+  const now = new Date();
+  const since = new Date(now.getTime() - 72 * 60 * 60 * 1000).toISOString();
+  const { data, error } = await supabase.from("polls")
+    .select("id, option_a, option_b, option_a_ar, option_b_ar, created_at, starts_at, tags, target_country, target_gender, target_age_range")
+    .eq("is_active", true).is("campaign_id", null)
+    .or(`created_at.gte.${since},starts_at.gte.${since}`).limit(500);
+  if (error) throw error;
+  const everyone = (v?: string | null) => !v || v.trim().toLowerCase() === "all";
+  // deno-lint-ignore no-explicit-any
+  const questions = (data || []).filter((p: any) => releasedYesterday(p.starts_at || p.created_at, now)
+    && !(p.tags || []).includes("pack-only") && !(p.tags || []).includes("home-v2-example")
+    && (everyone(p.target_country) || ["eg", "egypt"].includes(p.target_country.trim().toLowerCase()))
+    && everyone(p.target_gender) && everyone(p.target_age_range));
+  if (!questions.length) return null;
+  // deno-lint-ignore no-explicit-any
+  const { data: totals, error: totalsError } = await genuineResults(supabase, questions.map((p: any) => p.id));
+  if (totalsError) throw totalsError;
+  // deno-lint-ignore no-explicit-any
+  const rows: YesterdayQuestion[] = questions.map((p: any) => {
+    const t = (totals || []).find((r) => r.poll_id === p.id);
+    return { option_a: p.option_a, option_b: p.option_b, option_a_ar: p.option_a_ar, option_b_ar: p.option_b_ar, votes_a: t?.votes_a ?? 0, votes_b: t?.votes_b ?? 0 };
+  });
+  return yesterdayWinner(rows);
+}
 
 const TIMED_COPY = [
   { title: "New questions just dropped 👀", body: "Fresh debates are live. Add your voice before the results settle." },

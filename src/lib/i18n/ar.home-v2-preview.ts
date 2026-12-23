@@ -210,6 +210,7 @@ const arHomeV2Preview: Record<string, string> = {
   'Sign in so your pick counts': 'سجّل دخولك عشان اختيارك يتحسب',
   'You answered {answered} of {count}': 'جاوبت {answered} من {count}',
   'Back to the feed': 'ارجع للأسئلة',
+  "Yesterday's results": 'نتايج امبارح',
 };
 
 export default arHomeV2Preview;

@@ -192,3 +192,9 @@
 - [x] Temporary image-only zoom on shared poll cards and stories, with gesture and timer safeguards.
 - [x] 172 tests pass; two-finger phone-size checks in English/Arabic for feed, split cards, carousels and Daily Pulse. No publishing or Capgo upload.
 - [ ] Owner iPhone check; signed-in Drop and other story viewers not exercised in the browser.
+
+## Morning return — 23 Dec
+- [x] "Yesterday's results" carousel above Today's Drop (pick + result if voted, choose first if not, hidden when empty, folds to one line once seen).
+- [x] Morning Drop push leads with yesterday's winning option from 10+ genuine votes, else "N new choices are waiting"; English/Arabic per person. Live from the next morning send.
+- [x] 198 tests pass; signed-in phone-size checks in English and Arabic with stand-in answers and counts in the test browser only. Not published, no Capgo upload.
+- [ ] Owner iPhone check; the notification itself was not sent as a test.
