@@ -48,4 +48,4 @@
 - The main Home V2 feed order comes from `orderMainFeed` (`src/lib/feedPriority.ts`) over `get_home_feed_candidates`; category, collection and classic feeds keep their own order, and a failed read falls back to the weighted order so Home never goes empty.
 - Server-side notification senders read totals through `_shared/genuine-results.ts`, never `get_poll_results`, because the latter can add starter votes.
 - Feed carousels come from `planCarousels`/`withCarousels` (`src/lib/feedCarousels.ts`), chosen once per visit and removed from single cards; cards in `PollCarousel` take `inCarousel` and answer by tap only, because sideways movement is the track's native scrolling.
-- For You's per-visit order comes from `extendSession` (`src/lib/feedSession.ts`), gated by the integration's `settled` flag: placed questions never move, batches append, answered ones come last.
+- For You's visit order: `extendSession` (`src/lib/feedSession.ts`), so shown cards never move.
