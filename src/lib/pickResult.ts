@@ -4,7 +4,9 @@ export type PickStanding = 'majority' | 'minority' | 'tie';
 export interface PickResult {
   /** early = under ten genuine votes: raw counts only, never percentages. */
   mode: 'early' | 'full';
+  /** Genuine votes only; the display-only guest pick is never part of this total. */
   total: number; votesA: number; votesB: number;
+  uncountedPick?: boolean;
   /** Rounded shares; 0 in early mode so a caller cannot show them by accident. */
   percentA: number; percentB: number;
   standing: PickStanding;
@@ -28,7 +30,7 @@ export function pickResult(votesA: unknown, votesB: unknown, choice: 'A' | 'B' |
   // Percentages still wait for ten genuine votes, whatever the guest's own pick adds on screen.
   const full = resultsReady(genuineA + genuineB);
   const percentA = full ? Math.round((a / total) * 100) : 0;
-  return { mode: full ? 'full' : 'early', total, votesA: a, votesB: b, percentA, percentB: full ? 100 - percentA : 0,
+  return { mode: full ? 'full' : 'early', total: genuineA + genuineB, uncountedPick: Boolean(extra), votesA: a, votesB: b, percentA, percentB: full ? 100 - percentA : 0,
     standing: mine === other ? 'tie' : mine > other ? 'majority' : 'minority' };
 }
 
@@ -42,8 +44,11 @@ export const STANDING_TEXT: Record<PickStanding, string> = {
 const arabicDigits = (n: number) => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 
 /** "Early result · 9 votes" under ten genuine votes, "12 votes" from ten. */
-export function pickCountLabel(result: Pick<PickResult, 'mode' | 'total'>, lang: string = 'en'): string {
+export function pickCountLabel(result: Pick<PickResult, 'mode' | 'total' | 'uncountedPick'>, lang: string = 'en'): string {
   const votes = lang === 'ar' ? `${arabicDigits(result.total)} صوت` : `${result.total} ${result.total === 1 ? 'vote' : 'votes'}`;
   if (result.mode === 'full') return votes;
+  if (result.uncountedPick) return lang === 'ar'
+    ? `نتيجة مبدئية · ${arabicDigits(result.total)} أصوات + انت`
+    : `Early result · ${votes} + you`;
   return lang === 'ar' ? `نتيجة مبدئية · ${votes}` : `Early result · ${votes}`;
 }
