@@ -8,7 +8,7 @@ import { Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import ShareToStoryButton from '@/components/stories/ShareToStoryButton';
-import versaLogoImg from '@/assets/versa-wordmark.png';
+import versaLogoImg from '@/assets/versa-silver-wordmark.png.asset.json';
 
 // ── Onboarding poll option map for personalized descriptions ──
 const POLL_OPTIONS: Record<number, { question: string; optionA: string; optionB: string; tagA: string; tagB: string }> = {
@@ -416,7 +416,7 @@ export default function PersonalityRevealScreen({ onComplete }: PersonalityRevea
       await new Promise<void>((resolve, reject) => {
         logo.onload = () => resolve();
         logo.onerror = reject;
-        logo.src = versaLogoImg;
+        logo.src = versaLogoImg.url;
       });
       const destH = 50;
       const destW = (logo.width / logo.height) * destH;
@@ -424,7 +424,7 @@ export default function PersonalityRevealScreen({ onComplete }: PersonalityRevea
     } catch {
       // fallback text
       ctx.font = 'bold 36px "Space Grotesk", sans-serif';
-      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      ctx.fillStyle = '#9b9b9b';
       ctx.fillText('VERSA', W / 2, H - 70);
     }
 

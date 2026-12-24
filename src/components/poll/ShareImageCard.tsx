@@ -1,3 +1,4 @@
+import { drawVersaWordmark } from '@/lib/versaBrand';
 import { useRef, useCallback } from 'react';
 import { Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -238,7 +239,7 @@ export default function ShareImageCard({
 
     ctx.font = 'bold 48px system-ui, -apple-system, sans-serif';
     ctx.fillStyle = 'rgba(255,255,255,0.3)';
-    ctx.fillText('VERSA', W / 2, H - 72);
+    await drawVersaWordmark(ctx, W / 2, H - 72, 48);
 
     ctx.font = '24px system-ui, -apple-system, sans-serif';
     ctx.fillStyle = 'rgba(255,255,255,0.24)';

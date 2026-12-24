@@ -1,3 +1,4 @@
+import { drawVersaWordmark } from '@/lib/versaBrand';
 import { resultsReady } from '@/lib/resultGate';
 import { useMemo, useRef, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -119,7 +120,7 @@ function ShareableResultCard({ poll, rank, badge }: { poll: WeeklyPoll; rank?: n
 
     ctx.font = 'bold 48px system-ui';
     ctx.fillStyle = 'rgba(255,255,255,0.3)';
-    ctx.fillText('VERSA', W / 2, H - 80);
+    await drawVersaWordmark(ctx, W / 2, H - 80, 48);
     ctx.font = '24px system-ui';
     ctx.fillStyle = 'rgba(255,255,255,0.2)';
     ctx.fillText('This Week on Versa', W / 2, H - 40);

@@ -1,3 +1,4 @@
+import VersaLogo from '@/components/VersaLogo';
 import { resultsReady } from '@/lib/resultGate';
 import LowVotes from '@/components/poll/LowVotes';
 import { motion } from 'framer-motion';
@@ -64,7 +65,7 @@ export default function VerdictResultCard({
       >
         <div className="rounded-3xl bg-white shadow-2xl overflow-hidden">
           <div className="flex items-center justify-between px-5 pt-5 pb-3">
-            <span className="text-[10px] font-bold tracking-[0.25em] text-gray-900">VERSA</span>
+            <VersaLogo size="sm" className="[&_img]:!h-[10px]" />
             <span className="text-[10px] font-semibold tracking-wider uppercase text-gray-400">{t('Result')}</span>
           </div>
 

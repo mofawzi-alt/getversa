@@ -249,3 +249,8 @@
 - [x] Same look in Today's Drop, Yesterday's results and collections (owner confirmed).
 - [x] Tests pass; phone-size checks in English and Arabic, long text, video with sound button, signed-in Drop and full-screen view; no votes written.
 - [ ] Owner approval, then publish. No Capgo upload until approved. Real iPhone / Android device check (notch, home bar) still with the owner.
+
+## Silver Versa branding — 24 Dec
+- [x] Use the uploaded logo for app icons and card marks; use its silver lettering only for headers and share images.
+- [x] Verify Home, sign-in and Privacy silver wordmarks in the phone-size preview; compilation passed.
+- [x] Save the change without publishing or touching Capgo.

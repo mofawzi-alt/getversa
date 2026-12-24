@@ -1,3 +1,4 @@
+import { drawVersaWordmark } from '@/lib/versaBrand';
 import { useRef, useCallback, useState } from 'react';
 import { Share2, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -230,7 +231,7 @@ export default function ShareDuelResultCard({
     // Brand wordmark
     ctx.font = 'bold 56px system-ui, -apple-system, sans-serif';
     ctx.fillStyle = 'rgba(255,255,255,0.35)';
-    ctx.fillText('VERSA', W / 2, H - 60);
+    await drawVersaWordmark(ctx, W / 2, H - 60, 56);
 
     return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.93));
   }, [matchRate, matches, myChoices, myName, otherChoices, otherName, polls, displayHost]);

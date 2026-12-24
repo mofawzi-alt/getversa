@@ -1,3 +1,4 @@
+import VersaLogo from '@/components/VersaLogo';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -379,7 +380,7 @@ export default function HomeV2Preview() {
       <main className="mx-auto w-full max-w-[720px]">
         <div className="v2-glass v2-feed-header sticky top-0 z-40 v2-safe-header" data-hidden={headerHidden && !overlayOpen}>
           <header className="flex h-[42px] items-center gap-1.5 px-3">
-            <div className="font-display text-[22px] font-extrabold leading-none tracking-[-.06em] text-[var(--v2-accent)]">VERSA</div>
+            <VersaLogo size="sm" className="[&_img]:!h-[22px]" />
             <Button type="button" onClick={() => setSheet('search')} aria-label={t('Search content')}
               className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-full bg-[var(--v2-canvas)] px-3 text-[12px] text-[var(--v2-subtle)]">
               <Search className="h-4 w-4 flex-none" /><span className="truncate">{t('Search content')}</span>

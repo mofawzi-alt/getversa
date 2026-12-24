@@ -1,3 +1,4 @@
+import VersaLogo from '@/components/VersaLogo';
 import VoteGestureArea from '@/components/poll/VoteGestureArea';
 import VoteHint from '@/components/poll/VoteHint';
 import { resultsReady } from '@/lib/resultGate';
@@ -245,7 +246,7 @@ function SharedPollPage() {
       <div className="min-h-screen flex flex-col bg-[#0F172A]">
         {/* Header */}
         <div className="pt-safe px-4 pt-6 pb-2 text-center">
-          <p className="text-xs font-bold tracking-[0.2em] uppercase text-white/40 mb-3">VERSA</p>
+          <VersaLogo size="sm" className="mb-3 [&_img]:!h-3" />
           <p className="text-sm text-white/60 italic">
             {t('{n} voted on this — what would you choose?', { n: sharerName })}
           </p>
@@ -322,7 +323,7 @@ function SharedPollPage() {
         >
           <div className="rounded-3xl bg-white shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between px-5 pt-5 pb-3">
-              <span className="text-[10px] font-bold tracking-[0.25em] text-gray-900">VERSA</span>
+              <VersaLogo size="sm" className="[&_img]:!h-[10px]" />
               <span className="text-[10px] font-semibold tracking-wider uppercase text-gray-400">{t('Result')}</span>
             </div>
 
@@ -461,7 +462,7 @@ function SharedPollPage() {
           animate={{ opacity: 1, y: 0 }}
           className="text-center space-y-6 max-w-sm w-full"
         >
-          <p className="text-xs font-bold tracking-[0.2em] uppercase text-white/40">VERSA</p>
+          <VersaLogo size="sm" className="[&_img]:!h-3" />
           <h2 className="text-xl font-bold text-white leading-tight">
             {t('Create a free account to save your votes and see your taste profile.')}
           </h2>
@@ -579,7 +580,7 @@ function SharedPollPage() {
     return (
       <div className="min-h-screen flex flex-col bg-[#0F172A]">
         <div className="pt-safe px-4 pt-6 pb-2 text-center">
-          <p className="text-xs font-bold tracking-[0.2em] uppercase text-white/40">VERSA</p>
+          <VersaLogo size="sm" className="[&_img]:!h-3" />
         </div>
         <div className="px-6 py-4 text-center">
           <h1 className="text-xl font-bold text-white leading-tight" dir="auto">{gPt.question}</h1>

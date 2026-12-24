@@ -1,7 +1,7 @@
 import { useRef, useCallback, useState } from 'react';
 import { Share2 } from 'lucide-react';
 import { toast } from 'sonner';
-import versaLogoImg from '@/assets/versa-logo.png';
+import versaLogoImg from '@/assets/versa-silver-wordmark.png.asset.json';
 
 interface Props {
   userAName: string;
@@ -133,7 +133,7 @@ export default function ShareCompatibilityImage({ userAName, userBName, score, t
       await new Promise<void>((resolve, reject) => {
         logo.onload = () => resolve();
         logo.onerror = reject;
-        logo.src = versaLogoImg;
+        logo.src = versaLogoImg.url;
       });
       const logoH = 50;
       const logoW = (logo.width / logo.height) * logoH;
@@ -142,7 +142,7 @@ export default function ShareCompatibilityImage({ userAName, userBName, score, t
       ctx.filter = 'none';
     } catch {
       ctx.font = 'bold 36px "Space Grotesk", sans-serif';
-      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      ctx.fillStyle = '#9b9b9b';
       ctx.fillText('VERSA', W / 2, H - 120);
     }
 

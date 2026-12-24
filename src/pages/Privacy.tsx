@@ -1,3 +1,4 @@
+import VersaLogo from '@/components/VersaLogo';
 import { ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -14,7 +15,7 @@ export default function Privacy() {
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="mr-3">
             <ArrowLeft className="h-5 w-5" />
           </Button>
-          <span className="text-lg font-bold text-[#E8392A] tracking-tight">Versa</span>
+          <VersaLogo size="sm" className="[&_img]:!h-[18px]" />
         </div>
       </header>
 

@@ -1,3 +1,4 @@
+import { drawVersaWordmark } from '@/lib/versaBrand';
 import { includeInBrowseResults } from '@/lib/browseResults';
 import { useState, useRef, useCallback, useMemo, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -93,7 +94,7 @@ function useShareImage() {
 
     ctx.font = 'bold 48px system-ui';
     ctx.fillStyle = 'rgba(255,255,255,0.3)';
-    ctx.fillText('VERSA', W / 2, H - 80);
+    await drawVersaWordmark(ctx, W / 2, H - 80, 48);
     ctx.font = '24px system-ui';
     ctx.fillStyle = 'rgba(255,255,255,0.2)';
     ctx.fillText('Decision Infrastructure', W / 2, H - 40);
