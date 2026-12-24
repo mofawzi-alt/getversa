@@ -274,14 +274,14 @@ export default function PreviewCard(props: PreviewCardProps) {
 
   return (
     <article ref={cardRef} data-testid={`vote-card-${poll.id}`} id={`preview-${poll.id}`} {...swipe} aria-busy={props.pending || false} style={{ touchAction: 'pan-y' }} data-layout={format} data-cat={catKey} className={`${props.pending ? 'pointer-events-none' : ''} relative touch-pan-y v2-card-shadow v2-feed-card overflow-hidden bg-[var(--v2-surface)] ${fill ? 'min-h-full w-full' : ''}`}>
-      {!revealed && !props.inCarousel && <VoteHint label={t('Swipe or tap to choose')} />}
+      {!revealed && !props.inCarousel && <VoteHint compact label={t('Swipe or tap to choose')} />}
       {isLive && (
         <>
         {header()}
         <div className={`p-3.5 ${immersive ? 'flex flex-1 flex-col' : ''}`}>
           <p className="m-0 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[var(--v2-live)]"><HandHeart className="h-3.5 w-3.5" />{t('Help someone decide')}</p>
           {/* Matches production Live Ask: one uploaded photo plus two text options. */}
-          <div className={`relative mt-3 overflow-hidden rounded-[10px] bg-[var(--v2-dark)] ${immersive ? 'flex-1' : ''}`} style={immersive ? { minHeight: 0 } : { width: '100%', aspectRatio: '1 / 1', maxHeight: '62dvh' }}>
+          <div data-hint-anchor className={`relative mt-3 overflow-hidden rounded-[10px] bg-[var(--v2-dark)] ${immersive ? 'flex-1' : ''}`} style={immersive ? { minHeight: 0 } : { width: '100%', aspectRatio: '1 / 1', maxHeight: '62dvh' }}>
             <img data-pinch-image src={poll.heroImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
           </div>
           <h2 className="mb-0 mt-3 font-display text-[22px] font-bold leading-[1.12] tracking-[-0.03em]">“{question}”</h2>
@@ -296,7 +296,7 @@ export default function PreviewCard(props: PreviewCardProps) {
         <div className="v2-compare mt-2 grid min-h-0 flex-1 grid-cols-2 gap-1.5 px-3">
           {(['A', 'B'] as Choice[]).map(side => (
             <Button key={side} {...answerProps(side)} className="v2-col flex min-h-0 min-w-0 flex-col text-start disabled:cursor-default">
-              <span className="v2-stage relative block min-h-0 w-full flex-1 overflow-hidden rounded-[14px]"><CardMedia poll={shown} side={side} alt={label(side)} /></span>
+              <span data-hint-anchor className="v2-stage relative block min-h-0 w-full flex-1 overflow-hidden rounded-[14px]"><CardMedia poll={shown} side={side} alt={label(side)} /></span>
               <Answer poll={shown} side={side} lang={lang} choice={choice} revealed={revealed} />
             </Button>
           ))}
@@ -305,7 +305,7 @@ export default function PreviewCard(props: PreviewCardProps) {
 
       {(format === 'editorial' || format === 'video') && <>
         {header()}
-        <div className={`v2-stage relative min-h-0 flex-1 overflow-hidden ${format === 'video' ? 'v2-stage-video' : ''}`}>
+        <div data-hint-anchor className={`v2-stage relative min-h-0 flex-1 overflow-hidden ${format === 'video' ? 'v2-stage-video' : ''}`}>
           <CardMedia poll={poll} alt="" />
           {poll.video && <div className="absolute end-3 top-3 z-20"><SoundButton t={t} /></div>}
         </div>
@@ -318,7 +318,7 @@ export default function PreviewCard(props: PreviewCardProps) {
         <div className="v2-type-panel flex min-h-0 flex-1 flex-col px-4 pb-4 pt-5">
           <h2 className="v2-type-q font-display" data-long={question.length > 60}>{question}</h2>
           {context && <p className="v2-ctx v2-type-ctx">{context}</p>}
-          <span className="min-h-5 flex-1" />
+          <span data-hint-anchor className="min-h-5 flex-1" />
           {answers}
         </div>
       </>}
