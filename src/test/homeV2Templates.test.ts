@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { homeLayout, mixLayouts } from '@/lib/cardTemplates';
 import { isDecorativeSubtitle } from '@/lib/decorativeSubtitle';
-import { timeAgo } from '@/lib/timeAgo';
+import { headerNote, timeAgo } from '@/lib/timeAgo';
 
 const p = (question: string, a = 'yes it is fine with me', b = 'no not at all for me', extra = {}) =>
   ({ id: question, question, option_a: a, option_b: b, image_a_url: 'a.jpg', image_b_url: 'b.jpg', ...extra });
@@ -11,21 +11,23 @@ describe('Home layout chosen automatically', () => {
     expect(homeLayout(p('Cardio or weights?', 'Cardio', 'Weights', { video_url: 'v.mp4', presentation_style: 'type' }))).toEqual({ layout: 'video' });
     expect(homeLayout(p('Basbousa or kunafa?', 'Basbousa', 'Kunafa', { video_a_url: 'a.mp4', video_b_url: 'b.mp4' }))).toEqual({ layout: 'compare' });
   });
-  it('two option photos → side by side, one photo → single photo, no photo → typography', () => {
-    expect(homeLayout(p('Stay in or go out tonight')).layout).toBe('compare');
-    expect(homeLayout(p('Stay in or go out tonight', undefined, undefined, { image_b_url: null })).layout).toBe('editorial');
-    expect(homeLayout(p('Stay in or go out tonight', undefined, undefined, { image_b_url: 'a.jpg' })).layout).toBe('editorial');
+  it('two option photos → side by side; a neutral cover → single photo; no photo → typography', () => {
+    expect(homeLayout(p('Stay in or go out tonight'))).toEqual({ layout: 'compare', alt: 'type' });
+    expect(homeLayout(p('Stay in or go out tonight', undefined, undefined, { image_b_url: 'a.jpg' }))).toEqual({ layout: 'editorial', alt: 'type' });
     expect(homeLayout(p('Stay in or go out tonight', undefined, undefined, { image_a_url: null, image_b_url: null }))).toEqual({ layout: 'type' });
   });
+  it('never shows only one option’s photo: without a neutral cover the alternative is typography', () => {
+    // Only one option has a photo: typography, not that photo alone.
+    expect(homeLayout(p('Stay in or go out tonight', undefined, undefined, { image_b_url: null }))).toEqual({ layout: 'type' });
+    // Admin asked for single photo, but the two photos differ: stays side by side, switching to typography.
+    expect(homeLayout(p('Stay in or go out tonight', undefined, undefined, { presentation_style: 'editorial' }))).toEqual({ layout: 'compare', alt: 'type' });
+    expect(homeLayout(p('Nike or Adidas?', 'Nike', 'Adidas', { presentation_style: 'editorial' }))).toEqual({ layout: 'compare', alt: 'type' });
+    expect(homeLayout(p('Stay in or go out tonight', undefined, undefined, { image_b_url: 'a.jpg', presentation_style: 'editorial' }))).toEqual({ layout: 'editorial' });
+  });
   it("uses Admin's presentation style when the question has the media for it", () => {
-    expect(homeLayout(p('Stay in or go out tonight', undefined, undefined, { presentation_style: 'editorial' }))).toEqual({ layout: 'editorial' });
     expect(homeLayout(p('Stay in or go out tonight', undefined, undefined, { presentation_style: 'type' }))).toEqual({ layout: 'type' });
     // Video-first without a full-card video falls back to automatic.
     expect(homeLayout(p('Stay in or go out tonight', undefined, undefined, { presentation_style: 'video' })).layout).toBe('compare');
-  });
-  it('never shows a named pair with only one option’s photo', () => {
-    expect(homeLayout(p('Nike or Adidas?', 'Nike', 'Adidas'))).toEqual({ layout: 'compare', alt: 'type' });
-    expect(homeLayout(p('Nike or Adidas?', 'Nike', 'Adidas', { presentation_style: 'editorial' })).layout).toBe('compare');
   });
 });
 
@@ -58,5 +60,12 @@ describe('Card details', () => {
     expect(timeAgo('2026-12-24T09:00:00Z', now, 'en')).toMatch(/^3\s?h/);
     expect(timeAgo('2026-12-22T09:00:00Z', now, 'en')).toMatch(/^2\s?d/);
     expect(timeAgo(undefined, now, 'en')).toBe('');
+  });
+  it('header shows time ago for seven days, then today’s picks, then nothing', () => {
+    const now = Date.parse('2026-12-24T12:00:00Z');
+    expect(headerNote('2026-12-18T09:00:00Z', 12, now, 'en')).toEqual({ kind: 'ago', text: expect.stringMatching(/^6\s?d/) });
+    expect(headerNote('2026-12-17T11:00:00Z', 12, now, 'en')).toEqual({ kind: 'today', count: 12 });
+    expect(headerNote('2026-04-01T09:00:00Z', 0, now, 'en')).toBeNull();
+    expect(headerNote('2026-04-01T09:00:00Z', undefined, now, 'en')).toBeNull();
   });
 });

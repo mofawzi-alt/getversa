@@ -17,7 +17,7 @@ vi.mock('@/hooks/useGenderSplitTeaser', () => ({ useGenderSplitTeaser: () => ({ 
 function mount(format: PreviewFormat = 'compare', extra = {}) {
   const onVote = vi.fn();
   const view = render(<MemoryRouter><QueryClientProvider client={new QueryClient()}>
-    <PreviewCard poll={{ ...previewPolls[0], format }} lang="en" t={s => s} revealed={false}
+    <PreviewCard poll={{ ...previewPolls[0], format }} lang="en" t={(s, v) => s.replace(/\{(\w+)\}/g, (m, k) => String(v?.[k] ?? m))} revealed={false}
       onVote={onVote} onSkip={vi.fn()} onReveal={vi.fn()} onImmersive={vi.fn()} {...extra} />
   </QueryClientProvider></MemoryRouter>);
   const card = view.getByRole('article');
@@ -251,6 +251,19 @@ describe('Home card layouts', () => {
       expect(heading.closest('.v2-stage')).toBeNull();
       view.unmount();
     }
+  });
+  it('an older question shows today’s picks instead of its age, or nothing, and Skip sits inside the card under the answers', () => {
+    const old = new Date(Date.now() - 30 * 86_400_000).toISOString();
+    const busy = mount('compare', { poll: { ...previewPolls[0], format: 'compare', releasedAt: old, picksToday: 12 } });
+    const head = busy.container.querySelector('.v2-card-head')!;
+    expect(head.querySelector('time')).toBeNull();
+    expect(head.textContent).toContain('12 picks today');
+    const skip = busy.container.querySelector('[data-testid="card-skip"]')!;
+    expect(busy.card.contains(skip)).toBe(true);
+    expect(skip.closest('.v2-card-footer')).toBeNull();
+    busy.unmount();
+    const quiet = mount('compare', { poll: { ...previewPolls[0], format: 'compare', releasedAt: old } });
+    expect(quiet.container.querySelector('.v2-card-head p')!.textContent).toBe(`Versa · ${previewPolls[0].category.en}`);
   });
   it('uses the layout the feed chose over the question’s own', () => {
     const view = mount('compare', { format: 'type' });

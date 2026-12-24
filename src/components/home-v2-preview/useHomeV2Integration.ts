@@ -1,4 +1,5 @@
-import { fetchGenuineCounts } from '@/lib/genuineCounts';
+import { fetchGenuineCounts, fetchGenuineWindowCounts } from '@/lib/genuineCounts';
+import { isRecent } from '@/lib/timeAgo';
 import { questionEligibleFor } from '@/lib/audienceMatch';
 import { isHomeVideoTest } from '@/lib/homeVideoTest';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -128,6 +129,14 @@ export function useHomeV2Integration(categoryFilter: string | null = null, colle
     // A missing/unreadable genuine-only source suppresses evidence, not the voting experience.
     try { return await fetchGenuineCounts(ids); } catch { return []; }
   }});
+  // Card header for questions older than seven days: genuine picks made today (device's day), from the same server aggregate.
+  const dayStart = useMemo(() => { const start = new Date(now); start.setHours(0, 0, 0, 0); return start.toISOString(); }, [now.toDateString()]);
+  const olderIds = useMemo(() => eligible.filter(p => !isRecent(p.starts_at || p.created_at, now.getTime())).map(p => p.id), [eligible, dayStart]);
+  const todayQuery = useQuery({ queryKey: ['home-v2-today-picks', dayStart, olderIds.join(',')], enabled: olderIds.length > 0, placeholderData: keepPreviousData, staleTime: 5 * 60_000, queryFn: async () => {
+    // Unreadable activity just leaves the header as "Versa · category".
+    try { return await fetchGenuineWindowCounts(dayStart, { pollIds: olderIds }); } catch { return []; }
+  }});
+  const todayPicks = useMemo(() => new Map((todayQuery.data || []).map(row => [row.poll_id, row.real_votes_a + row.real_votes_b])), [todayQuery.data]);
   const votesQuery = useQuery({ queryKey: ['home-v2-votes', user?.id, voteIds.join(',')], enabled: !authLoading && (!user || voteIds.length > 0), placeholderData: keepPreviousData, queryFn: async () => {
     if (!user) {
       try {
@@ -162,10 +171,10 @@ export function useHomeV2Integration(categoryFilter: string | null = null, colle
       context: p.subtitle && !isDecorativeSubtitle(p.subtitle) ? { en: p.subtitle, ar: p.subtitle_ar || p.subtitle } : undefined,
       heroImage: media.kind === 'full-video' ? media.poster : media.stillA, imageA: media.stillA, imageB: media.stillB,
       ...(media.video ? { video: media.video } : {}), ...(media.videoA ? { videoA: media.videoA } : {}), ...(media.videoB ? { videoB: media.videoB } : {}), votes: evidence.total, votesA: evidence.kind === 'unavailable' ? undefined : counts?.real_votes_a, votesB: evidence.kind === 'unavailable' ? undefined : counts?.real_votes_b, percentA: evidence.percentA, evidenceKind: evidence.kind,
-      releasedAt: p.starts_at || p.created_at || undefined, endsAt: p.ends_at || undefined, hotTake: Boolean(p.is_hot_take),
+      releasedAt: p.starts_at || p.created_at || undefined, picksToday: todayPicks.get(p.id), endsAt: p.ends_at || undefined, hotTake: Boolean(p.is_hot_take),
       tabs: ['for-you', 'trending', 'local'], insight: { en: t('More evidence is needed for a reliable finding.'), ar: 'لسه محتاجين أدلة أكتر عشان نعرض نتيجة موثوقة.' } };
   };
-  const polls: PreviewPoll[] = useMemo(() => eligible.map(p => toPreview(p, evidenceQuery.data?.find(r => r.poll_id === p.id))), [eligible, evidenceQuery.data, t]);
+  const polls: PreviewPoll[] = useMemo(() => eligible.map(p => toPreview(p, evidenceQuery.data?.find(r => r.poll_id === p.id))), [eligible, evidenceQuery.data, todayPicks, t]);
 
   const dropIds = useMemo(() => {
     if (!user || !day || !ids.length || votesQuery.isLoading) return [];
@@ -237,7 +246,7 @@ export function useHomeV2Integration(categoryFilter: string | null = null, colle
       const { error } = await supabase.from('votes').insert({ poll_id: pollId, user_id: user.id, choice, category: poll.category || null,
         voter_country: profile.country, voter_age_range: profile.age_range, voter_gender: profile.gender, voter_city: profile.city });
       if (error && error.code !== '23505') throw error;
-      await Promise.all([votesQuery.refetch(), evidenceQuery.refetch(), yesterdaySources.some(p => p.id === pollId) ? yesterdayQuery.refetch() : null]);
+      await Promise.all([votesQuery.refetch(), evidenceQuery.refetch(), olderIds.includes(pollId) ? todayQuery.refetch() : null, yesterdaySources.some(p => p.id === pollId) ? yesterdayQuery.refetch() : null]);
       const after = await creditsQuery.refetch();
       setAward(!error ? Math.max(0, (after.data ?? 0) - (before.data ?? 0)) : 0);
       for (const key of ['user-voted-ids', 'user-vote-choices', 'user-vote-count', 'daily-queue-voted']) qc.invalidateQueries({ queryKey: [key] });

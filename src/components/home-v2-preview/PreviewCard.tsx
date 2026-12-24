@@ -20,7 +20,7 @@ import PollOptionImage from '@/components/poll/PollOptionImage';
 import { motion } from 'framer-motion';
 import { BarChart3, Check, ChevronRight, Eye, HandHeart, Maximize2, Share2, Sparkles, Users, Volume2, VolumeX } from 'lucide-react';
 import { mapToVersaCategory } from '@/lib/categoryMeta';
-import { timeAgo } from '@/lib/timeAgo';
+import { headerNote } from '@/lib/timeAgo';
 import versaMark from '@/assets/versa-logo-icon.png';
 import { type LocalizedText, type PreviewFormat, type PreviewLanguage, type PreviewPoll } from './previewData';
 
@@ -79,16 +79,17 @@ function SoundButton({ t, light = false }: { t: PreviewT; light?: boolean }) {
   );
 }
 
-/** Small post header on every question card: Versa · category · how long ago. */
+/** Small post header on every question card: Versa · category, then how long ago (first seven days) or today's picks. */
 function CardHeader({ poll, lang, t, onImmersive, hideExpand = false, sound = false }: Pick<PreviewCardProps, 'poll' | 'lang' | 't' | 'onImmersive'> & { hideExpand?: boolean; sound?: boolean }) {
-  const ago = timeAgo(poll.releasedAt, Date.now(), lang);
+  const note = headerNote(poll.releasedAt, poll.picksToday, Date.now(), lang);
   return (
     <div className="v2-card-head flex h-11 flex-none items-center gap-2 px-3">
       <img src={versaMark} alt="" className="h-6 w-6 flex-none rounded-full object-cover" />
       <p className="m-0 min-w-0 flex-1 truncate text-[12px] text-[var(--v2-muted)]">
         <strong className="font-extrabold text-[var(--v2-ink)]">{poll.sourceKind === 'live' || poll.format === 'live' ? t('Live Ask') : 'Versa'}</strong>
         {poll.sourceKind !== 'live' && poll.format !== 'live' && <><span aria-hidden="true"> · </span><span className="v2-cat-name font-bold">{text(poll.category, lang)}</span></>}
-        {ago && <><span aria-hidden="true"> · </span><time dateTime={poll.releasedAt}>{ago}</time></>}
+        {note?.kind === 'ago' && note.text && <><span aria-hidden="true"> · </span><time dateTime={poll.releasedAt}>{note.text}</time></>}
+        {note?.kind === 'today' && <><span aria-hidden="true"> · </span><span data-testid="card-today">{t(note.count === 1 ? '{count} pick today' : '{count} picks today', { count: formatVotes(note.count, lang) })}</span></>}
       </p>
       {sound && <SoundButton t={t} light />}
       {!hideExpand && <Button type="button" onClick={onImmersive} aria-label={t('Full screen')} className="grid h-8 w-8 flex-none place-items-center rounded-full text-[var(--v2-muted)]"><Maximize2 className="h-4 w-4" /></Button>}
@@ -193,6 +194,13 @@ export default function PreviewCard(props: PreviewCardProps) {
 
   const label = (side: Choice) => text(side === 'A' ? poll.optionA : poll.optionB, lang);
   const answerProps = (side: Choice) => ({ type: 'button' as const, onClick: () => voteChoice(side), disabled: revealed, 'data-chosen': choice === side, 'data-vote-side': side, 'aria-label': label(side) });
+  // Skip sits right under the answer boxes, inside the card it belongs to.
+  const skipRow = !revealed && (
+    <div className="v2-skip flex items-center gap-3" data-testid="card-skip">
+      <Button type="button" onClick={() => onSkip(poll.id)} className="v2-skip-btn">{t('Skip')}</Button>
+      <Button type="button" onClick={() => onReveal(poll.id)} className="v2-skip-btn"><Eye className="h-3 w-3" />{t('Skip & view results')}</Button>
+    </div>
+  );
   const answers = (
     <div className="v2-answers grid grid-cols-2 gap-2">
       {(['A', 'B'] as Choice[]).map(side => (
@@ -277,6 +285,7 @@ export default function PreviewCard(props: PreviewCardProps) {
           </div>
           <h2 className="mb-0 mt-3 font-display text-[22px] font-bold leading-[1.12] tracking-[-0.03em]">“{question}”</h2>
           <div className="mt-2.5">{answers}</div>
+          {skipRow}
         </div>
         </>
       )}
@@ -292,6 +301,7 @@ export default function PreviewCard(props: PreviewCardProps) {
             </Button>
           ))}
         </div>
+        {skipRow && <div className="px-3">{skipRow}</div>}
       </>}
 
       {(format === 'editorial' || format === 'video') && <>
@@ -301,7 +311,7 @@ export default function PreviewCard(props: PreviewCardProps) {
           {poll.video && <div className="absolute end-3 top-3 z-20"><SoundButton t={t} /></div>}
         </div>
         <div className="pt-2.5">{heading}</div>
-        <div className="px-3 pt-2.5">{answers}</div>
+        <div className="px-3 pt-2.5">{answers}{skipRow}</div>
       </>}
 
       {format === 'type' && <>
@@ -311,6 +321,7 @@ export default function PreviewCard(props: PreviewCardProps) {
           {context && <p className="v2-ctx v2-type-ctx">{context}</p>}
           <span className="min-h-5 flex-1" />
           {answers}
+          {skipRow}
         </div>
       </>}
 
@@ -335,17 +346,9 @@ export default function PreviewCard(props: PreviewCardProps) {
           </div>
         ) : result && <p data-testid="pick-standing" data-standing={result.standing} className="m-0 pb-1 text-[12px] font-extrabold text-[var(--v2-accent)]">{t(STANDING_TEXT[result.standing])}</p>}
         {result && !user && <Button type="button" onClick={() => navigate('/auth')} data-testid="pick-sign-in" className="flex min-h-9 items-center text-[12px] font-bold text-[var(--v2-accent)] underline">{t('Sign in so your pick counts')}</Button>}
-        {(!revealed || (isDrop && onNext)) && <div className="flex min-h-9 items-center gap-1">
-          {!revealed ? (
-            <>
-              <Button type="button" onClick={() => onSkip(poll.id)} className="min-h-9 rounded-lg px-1.5 text-[11px] font-bold text-[var(--v2-muted)]">{t('Skip')}</Button>
-              <Button type="button" onClick={() => onReveal(poll.id)} className="flex min-h-9 items-center gap-1 rounded-lg px-1.5 text-[11px] font-bold text-[var(--v2-muted)]"><Eye className="h-3.5 w-3.5" />{t('Skip & view results')}</Button>
-            </>
-          ) : null}
+        {isDrop && revealed && onNext && <div className="flex min-h-9 items-center gap-1">
           <span className="flex-1" />
-          {isDrop && revealed && onNext && (
-            <Button type="button" onClick={onNext} className="flex min-h-10 items-center gap-1 rounded-xl bg-[var(--v2-accent)] px-3 text-[10px] font-extrabold text-[var(--v2-on-accent)]">{t('Next question')}<ChevronRight className="v2-rtl-flip h-3.5 w-3.5" /></Button>
-          )}
+          <Button type="button" onClick={onNext} className="flex min-h-10 items-center gap-1 rounded-xl bg-[var(--v2-accent)] px-3 text-[10px] font-extrabold text-[var(--v2-on-accent)]">{t('Next question')}<ChevronRight className="v2-rtl-flip h-3.5 w-3.5" /></Button>
         </div>}
         {choice && user && format === 'type' && <Button onClick={() => navigate('/taste-profile')} className="v2-taste-link mt-1 flex min-h-11 w-full items-center gap-2 border-t border-[var(--v2-line)] text-start text-[11px] font-semibold text-[var(--v2-accent)]"><Sparkles className="h-4 w-4" />{t('Explore your Taste Profile & Decision Identity')}<ChevronRight className="v2-rtl-flip ms-auto h-4 w-4" /></Button>}
         {revealed && showBreakdown && <ResultBreakdown poll={poll} lang={lang} t={t} />}

@@ -206,7 +206,9 @@ body:has(.v2-portal.v2-immersive) > [role="dialog"].fixed, body:has(.v2-portal.v
   --v2-insight-muted: #5b6282;
 }
 .v2-feed-card { display: flex; flex-direction: column; min-height: var(--v2-card-h); }
-.v2-feed-card[data-layout="type"], .v2-feed-card.v2-insight { min-height: var(--v2-card-h-short); }
+.v2-feed-card[data-layout="type"] { min-height: var(--v2-card-h-short); }
+/* Results card: only as tall as its content, so nothing floats in empty space. */
+.v2-feed-card.v2-insight { min-height: 0; }
 .v2-feed-card[data-layout="live"] { min-height: 0; }
 
 /* Each category has its own accent; blue and white stay the brand. */
@@ -254,7 +256,7 @@ body:has(.v2-portal.v2-immersive) > [role="dialog"].fixed, body:has(.v2-portal.v
 
 /* "Egypt said" results card. */
 .v2-insight-panel { background: #e9eeff; color: #141a33; }
-.v2-insight-figure { font-size: clamp(40px, 13vw, 58px); font-weight: 800; line-height: 1; color: var(--v2-accent); font-variant-numeric: tabular-nums; }
+.v2-insight-figure { font-size: clamp(36px, 11.5vw, 50px); font-weight: 800; line-height: 1; color: var(--v2-accent); font-variant-numeric: tabular-nums; }
 .v2-insight-vs { font-size: .62em; }
 .v2-insight-bar { display: flex; gap: 4px; height: 12px; }
 .v2-insight-bar > span { flex: 1 1 0; border-radius: 999px; background: color-mix(in srgb, var(--v2-accent) 34%, #ffffff); }
@@ -275,3 +277,9 @@ body:has(.v2-portal.v2-immersive) > [role="dialog"].fixed, body:has(.v2-portal.v
 .v2-answers .v2-answer { height: 100%; }
 .v2-col > .v2-answer { min-height: 58px; }
 .v2-col .v2-answer-label { -webkit-line-clamp: 2; }
+
+/* Skip row: small, directly under the answer boxes of its own card. */
+.v2-skip { flex: none; min-height: 28px; padding-top: 2px; }
+.v2-skip-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 2px; font-size: 10.5px; font-weight: 700; color: var(--v2-muted); }
+.v2-type-panel .v2-skip-btn { color: inherit; opacity: .72; }
+.v2-carousel-slide .v2-skip, .v2-carousel-slide .v2-skip-btn { min-height: 24px; }

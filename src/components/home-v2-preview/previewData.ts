@@ -36,6 +36,8 @@ export interface PreviewPoll {
   timeLeft?: LocalizedText;
   /** Source timestamps and the editors' hot-take flag, used only to place a question in a story circle. */
   releasedAt?: string;
+  /** Genuine picks made today, read only for questions older than seven days (card header). */
+  picksToday?: number;
   endsAt?: string;
   hotTake?: boolean;
   finding?: LocalizedText;

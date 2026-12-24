@@ -130,7 +130,7 @@ export type HomeLayout = 'compare' | 'editorial' | 'video' | 'type';
 /** Admin's optional "presentation style" choices; empty means automatic. */
 export const PRESENTATION_STYLES: { value: HomeLayout; label: string }[] = [
   { value: 'compare', label: 'Side-by-side comparison (two photos or two option videos)' },
-  { value: 'editorial', label: 'Single photo, question underneath' },
+  { value: 'editorial', label: 'Single neutral cover photo (same photo set on both options)' },
   { value: 'video', label: 'Video-first (needs a full-card video)' },
   { value: 'type', label: 'Colourful typography, no photo' },
 ];
@@ -140,10 +140,11 @@ interface LayoutPoll extends TemplatePoll, QuestionMediaFields { presentation_st
 /**
  * The Home layout for one question, and the layout it may switch to when the same one
  * would appear a third time in a row (none when the layout is fixed).
- * Videos decide first. Two named options with a photo each are shown side by side or with
- * no photo at all, never with one option's photo alone. Then Admin's choice, when the
- * question has the media for it. Otherwise: two photos side by side, one photo on top,
- * no photo as typography.
+ * Videos decide first. The single-photo layout needs a neutral cover: one picture shared by
+ * both options. One option's photo is never shown alone, because it would favour that option;
+ * such a question uses typography instead. Then Admin's choice, when the question has the
+ * media for it. Otherwise: two photos side by side (typography as the alternative), a
+ * neutral cover on top, anything else as typography.
  */
 export function homeLayout(poll: LayoutPoll): { layout: HomeLayout; alt?: HomeLayout } {
   const media = questionMedia(poll);
@@ -151,13 +152,13 @@ export function homeLayout(poll: LayoutPoll): { layout: HomeLayout; alt?: HomeLa
   if (media.kind === 'option-video') return { layout: 'compare' };
   const a = media.stillA, b = media.stillB;
   const style = poll.presentation_style;
-  const namedPair = mustShowBothPhotos(poll);
+  const pair = Boolean(a && b && a !== b);
+  const cover = Boolean(a && a === b);
   if (style === 'type') return { layout: 'type' };
-  if (style === 'compare' && a && b) return { layout: 'compare' };
-  if (style === 'editorial' && (a || b) && !namedPair) return { layout: 'editorial' };
-  if (namedPair) return { layout: 'compare', alt: 'type' };
-  if (a && b && a !== b) return { layout: 'compare', alt: isOpinionQuestion(poll.question) ? 'type' : 'editorial' };
-  if (a || b) return { layout: 'editorial', alt: 'type' };
+  if (style === 'compare' && pair) return { layout: 'compare' };
+  if (style === 'editorial' && cover) return { layout: 'editorial' };
+  if (pair) return { layout: 'compare', alt: 'type' };
+  if (cover) return { layout: 'editorial', alt: 'type' };
   return { layout: 'type' };
 }
 

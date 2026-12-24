@@ -43,7 +43,7 @@
 - AI question-image wording lives in `supabase/functions/_shared/image-standards.ts` (`editorialImageStandard`) and every image path passes the question plus both options to it; per-function prompts add only market, cast, scene brief and dimensions, so the owner-approved pair rules cannot drift between paths.
 - Question likes are read and written only through `src/lib/pollLikes.ts` (`get_poll_likes` batched per screen, `set_poll_like` idempotent on/off) and shown with `LikeButton`; they are `poll_reactions` rows of kind `like`, never votes, so counts stay correct under repeated taps and never open a per-card live connection.
 - Ask Versa (`ask-versa` function) answers only an exact-match question with 10+ genuine votes, writes every number itself, and validates the model's one-sentence phrasing against that question's own figures; the model never sees the user's wording or other questions, so numbers and groups cannot be invented.
-- Two named options with a photo each (`mustShowBothPhotos`) show side by side or as typography with no photo, never with one option's photo alone, so neither option is favoured.
+- Single-photo Home cards need a neutral cover (same image on both options, `homeLayout`); two option photos show side by side or as typography, never one alone, so neither option is favoured. Card header note: `headerNote`.
 
 - Main Home V2 feed order: `orderMainFeed` (`src/lib/feedPriority.ts`) over `get_home_feed_candidates`; other feeds keep their own order; a failed read falls back to the weighted order.
 - Server senders read totals via `_shared/genuine-results.ts`, never `get_poll_results` (starter votes).

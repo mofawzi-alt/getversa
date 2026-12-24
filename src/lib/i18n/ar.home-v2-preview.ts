@@ -77,6 +77,8 @@ const arHomeV2Preview: Record<string, string> = {
   'Useful decisions, not just another feed.': 'قرارات مفيدة، مش مجرد محتوى جديد.',
   'Explore the breakdown': 'اكتشف التحليل',
   'Hide breakdown': 'إخفاء التحليل',
+  '{count} pick today': '{count} اختيار النهارده',
+  '{count} picks today': '{count} اختيار النهارده',
   'Skip': 'تخطي',
   'Skip & view results': 'تخطي وشوف النتائج',
   'Next question': 'السؤال التالي',
