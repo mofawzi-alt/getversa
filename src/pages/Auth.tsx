@@ -25,6 +25,8 @@ import {
 import { hapticSuccess, hapticError } from '@/lib/haptics';
 import SocialAuthButtons from '@/components/auth/SocialAuthButtons';
 import { useT } from '@/hooks/useT';
+import { returnPath } from '@/lib/authReturn';
+import { trackSignupStep } from '@/lib/visitTracking';
 
 const loginSchema = z.object({
   email: z.string().email('Please enter a valid email'),
@@ -96,6 +98,9 @@ export default function Auth() {
     await refreshProfile(targetUser.id);
   };
 
+  // Admin analytics, step 1 of 3: the sign-up screen was shown to a guest.
+  useEffect(() => { if (!isLogin && !user) void trackSignupStep('shown'); }, [isLogin, user]);
+
   // Biometric state (Face ID / Touch ID on native)
   const [bioType, setBioType] = useState<'face' | 'fingerprint' | 'iris' | 'generic' | 'none'>('none');
   const [bioAvailable, setBioAvailable] = useState(false);
@@ -132,7 +137,7 @@ export default function Auth() {
           console.error('Pending profile save failed:', profileError);
         }
       }
-      if (!cancelled) navigate('/home', { replace: true });
+      if (!cancelled) navigate(returnPath(), { replace: true });
     })();
     return () => { cancelled = true; };
   }, [user, loading, navigate]);
@@ -149,7 +154,7 @@ export default function Auth() {
       hapticSuccess();
       markBiometricUnlocked();
       toast.success(t('Welcome back!'));
-      navigate('/home', { replace: true });
+      navigate(returnPath(), { replace: true });
     } else {
       setEmail(bioEmail);
       toast(t('{n} can only unlock an existing session — after logout, sign in with your password first.', { n: bioLabel }), { duration: 4200 });
@@ -203,7 +208,7 @@ export default function Auth() {
             // Fresh password sign-in counts as a deliberate unlock for this session.
             markBiometricUnlocked();
           }
-          navigate('/home');
+          navigate(returnPath());
         }
       } catch { toast.error(t('An unexpected error occurred')); }
       finally { setLoading(false); }
@@ -257,7 +262,7 @@ export default function Auth() {
       toast.success(t('Welcome to Versa! 🔥'));
 
       // If they came from trying to vote, go home (vote intent poll handled there)
-      navigate('/home', { replace: true });
+      navigate(returnPath(), { replace: true });
     } catch (signupError) {
       const message = signupError instanceof Error ? signupError.message : t('An unexpected error occurred');
       toast.error(message);

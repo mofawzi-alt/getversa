@@ -119,3 +119,24 @@ export async function trackVisit(userId: string | null) {
     /* tracking must never break the app */
   }
 }
+
+export type SignupStep = 'shown' | 'created' | 'completed';
+const stepsSent = new Set<string>();
+
+/** Sign-up funnel for Admin analytics: sign-up screen shown, account created, profile completed. */
+export async function trackSignupStep(step: SignupStep, userId: string | null = null) {
+  try {
+    const native = Capacitor?.isNativePlatform?.() === true;
+    if (!native && isPreviewOrDevHost(window.location.hostname)) return;
+    if (isBot(navigator.userAgent)) return;
+    const id = visitId();
+    const key = `${id}:${step}`;
+    if (stepsSent.has(key)) return;
+    stepsSent.add(key);
+    await trackVisit(userId);
+    const { error } = await supabase.rpc('record_signup_step', { p_session_id: id, p_step: step });
+    if (error) stepsSent.delete(key);
+  } catch {
+    /* tracking must never break the app */
+  }
+}

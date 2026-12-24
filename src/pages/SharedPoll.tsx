@@ -18,6 +18,9 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { pollText } from '@/lib/pollText';
 import { useT } from '@/hooks/useT';
 import SharePreviewHead from '@/components/poll/SharePreviewHead';
+import { guestChoices, recordGuestVote } from '@/lib/guestVoteMigration';
+import { trackSignupStep } from '@/lib/visitTracking';
+import { Link } from 'react-router-dom';
 
 
 interface Poll {
@@ -97,8 +100,10 @@ function SharedPollPage() {
         .eq('user_id', user.id)
         .eq('poll_id', id)
         .maybeSingle();
-      if (!existing) return;
-      setMyChoice(existing.choice as 'A' | 'B');
+      // Back from Sign Up: the pick made here as a guest is being added to the account, so show it straight away.
+      const choice = (existing?.choice as 'A' | 'B' | undefined) || guestChoices()[id];
+      if (!choice) return;
+      setMyChoice(choice);
       const results = await fetchGenuineResults([id]).catch(() => []);
       if (results?.[0]) {
         setPercentA(results[0].percent_a);
@@ -108,6 +113,9 @@ function SharedPollPage() {
       setPhase('results');
     })();
   }, [user, id]);
+
+  // Admin analytics, step 1 of 3: this page's own sign-up prompt counts as the sign-up screen being shown.
+  useEffect(() => { if (!user && (phase === 'signup' || showNudge)) void trackSignupStep('shown'); }, [user, phase, showNudge]);
 
   const handleVote = useCallback(async (choice: 'A' | 'B') => {
     if (!poll || isVoting) return;
@@ -122,6 +130,9 @@ function SharedPollPage() {
         choice,
         ...(poll.category ? { category: poll.category } : {}),
       });
+    } else {
+      // Kept on this device only, so it can become a real vote if the person signs up. Not counted until then.
+      recordGuestVote({ pollId: poll.id, choice, category: poll.category || null });
     }
 
     // Fetch results
@@ -472,6 +483,11 @@ function SharedPollPage() {
             </Button>
           </div>
 
+          <p className="text-xs leading-snug text-white/50" data-testid="shared-signup-legal">
+            {t("By continuing you confirm you're 18+ and agree to the")}{' '}
+            <Link to="/terms" className="underline">{t('Terms')}</Link> {t('and')}{' '}
+            <Link to="/privacy" className="underline">{t('Privacy Policy')}</Link>.
+          </p>
           <button
             onClick={() => navigate('/auth?mode=signup')}
             className="text-white/70 text-sm font-semibold underline underline-offset-4 hover:text-white transition-colors"
@@ -523,6 +539,11 @@ function SharedPollPage() {
                 {t('Continue with Apple')}
               </Button>
             </div>
+            <p className="text-xs leading-snug text-white/50" >
+              {t("By continuing you confirm you're 18+ and agree to the")}{' '}
+              <Link to="/terms" className="underline">{t('Terms')}</Link> {t('and')}{' '}
+              <Link to="/privacy" className="underline">{t('Privacy Policy')}</Link>.
+            </p>
             <button
               onClick={() => navigate('/auth?mode=signup')}
               className="block mx-auto text-white/70 text-sm font-semibold underline underline-offset-4 hover:text-white transition-colors"

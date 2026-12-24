@@ -134,6 +134,13 @@
       "when": 1798062385225,
       "tag": "0018_visit_and_signup_source_tracking",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798105032309,
+      "tag": "0019_signup_step_tracking",
+      "breakpoints": true
     }
   ]
 }

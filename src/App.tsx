@@ -9,6 +9,8 @@ import { profileComplete } from "@/lib/demographics";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import VisitTracker from "@/components/VisitTracker";
+import AuthFlowBridge from "@/components/AuthFlowBridge";
+import { returnPath } from "@/lib/authReturn";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SwNavigationBridge from "@/components/SwNavigationBridge";
 import ErrorBoundary from "@/components/ErrorBoundary";
@@ -92,7 +94,8 @@ function SmartLanding() {
   }, [user]);
 
   if (user || (!showOverlay)) {
-    return <Navigate to="/home" replace />;
+    // A person who just signed up goes back to the screen they started from; everyone else goes Home.
+    return <Navigate to={user ? returnPath() : "/home"} replace />;
   }
 
   return (
@@ -172,6 +175,7 @@ function AppInner() {
       <BrowserRouter>
         <SwNavigationBridge />
         <NativeDeepLinks />
+        <AuthFlowBridge />
         <Suspense fallback={<RouteFallback />}>
           <DemographicsGuard><Routes>
             <Route path="/" element={<SmartLanding />} />

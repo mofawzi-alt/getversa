@@ -16,9 +16,12 @@ export type Database = {
     Tables: {
       app_visits: {
         Row: {
+          account_created_at: string | null
           created_at: string
           device_type: string
+          profile_completed_at: string | null
           session_id: string
+          signup_shown_at: string | null
           surface: string
           user_id: string | null
           utm_campaign: string | null
@@ -26,18 +29,24 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          account_created_at?: string | null
           created_at?: string
           device_type: string
+          profile_completed_at?: string | null
           session_id: string
+          signup_shown_at?: string | null
           surface: string
           user_id?: string | null
           utm_campaign?: string | null
           utm_source?: string | null
         }
         Update: {
+          account_created_at?: string | null
           created_at?: string
           device_type?: string
+          profile_completed_at?: string | null
           session_id?: string
+          signup_shown_at?: string | null
           surface?: string
           user_id?: string | null
           utm_campaign?: string | null
@@ -4295,6 +4304,16 @@ export type Database = {
           voted_at: string
         }[]
       }
+      get_signup_funnel: {
+        Args: { p_days?: number }
+        Returns: {
+          completed: number
+          created: number
+          dimension: string
+          label: string
+          shown: number
+        }[]
+      }
       get_similar_voters: {
         Args: { p_limit?: number; p_user_id: string }
         Returns: {
@@ -4390,6 +4409,10 @@ export type Database = {
           msg_id: number
           read_ct: number
         }[]
+      }
+      record_signup_step: {
+        Args: { p_session_id: string; p_step: string }
+        Returns: undefined
       }
       record_visit: {
         Args: {
