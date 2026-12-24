@@ -290,10 +290,10 @@ body:has(.v2-portal.v2-immersive) > [role="dialog"].fixed, body:has(.v2-portal.v
 .v2-carousel-slide .v2-feed-card > .v2-stage.v2-stage, .v2-immersive .v2-feed-card > .v2-stage.v2-stage,
 .v2-carousel-slide .v2-feed-card .v2-col > .v2-stage.v2-stage, .v2-immersive .v2-feed-card .v2-col > .v2-stage.v2-stage { flex: 1 1 0; height: auto; }
 .v2-carousel-slide .v2-feed-card > .v2-compare.v2-compare, .v2-immersive .v2-feed-card > .v2-compare.v2-compare { flex: 1 1 0; }
-/* Answer boxes: one line each; only an option too long for one line wraps to two. */
+/* Keep short answers compact; wrap longer labels in the actual space left by results. */
 .v2-feed-card .v2-answer.v2-answer { min-height: 42px; padding: 6px 10px; font-size: 13.5px; border-radius: 12px; }
-.v2-feed-card .v2-answer-label.v2-answer-label { -webkit-line-clamp: 1; }
-.v2-feed-card .v2-answer-label.v2-answer-label[data-long="true"] { -webkit-line-clamp: 2; font-size: 12px; line-height: 1.2; }
+.v2-feed-card .v2-answer-label.v2-answer-label { display: block; -webkit-line-clamp: unset; white-space: normal; overflow: visible; }
+.v2-feed-card .v2-answer-label.v2-answer-label[data-long="true"] { font-size: 12px; line-height: 1.2; }
 .v2-feed-card .v2-answer-figure { font-size: 16px; }
 /* One meta line: votes or the person's standing, then skip, like and share. */
 .v2-card-footer > .v2-meta.v2-meta.v2-meta { flex-wrap: nowrap; min-height: 40px; column-gap: 2px; }
