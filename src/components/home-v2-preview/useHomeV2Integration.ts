@@ -199,7 +199,7 @@ export function useHomeV2Integration(categoryFilter: string | null = null, colle
   }});
   const livePolls: PreviewPoll[] = (liveQuery.data || []).map(a => ({ id: a.id, sourceKind: 'live', format: 'live',
     category: { en: 'Community Live Ask', ar: 'سؤال مباشر من المجتمع' }, question: { en: a.question, ar: a.question }, optionA: { en: a.option_a, ar: a.option_a }, optionB: { en: a.option_b, ar: a.option_b },
-    heroImage: a.photo_url, imageA: a.photo_url, imageB: a.photo_url, votes: 0, percentA: 0, evidenceKind: 'unavailable', tabs: ['for-you', 'local'], author: { en: t('A community member'), ar: 'حد من المجتمع' } }));
+    heroImage: a.photo_url, imageA: a.photo_url, imageB: a.photo_url, votes: 0, percentA: 0, evidenceKind: 'unavailable', tabs: ['for-you', 'local'], releasedAt: a.created_at }));
 
   useEffect(() => {
     if (!user) return;

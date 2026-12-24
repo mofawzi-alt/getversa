@@ -18,7 +18,7 @@ import PreviewShare from './PreviewShare';
 import LikeButton from '@/components/poll/LikeButton';
 import PollOptionImage from '@/components/poll/PollOptionImage';
 import { motion } from 'framer-motion';
-import { BarChart3, Check, ChevronRight, Eye, HandHeart, Maximize2, Radio, Share2, Sparkles, Users, Volume2, VolumeX } from 'lucide-react';
+import { BarChart3, Check, ChevronRight, Eye, HandHeart, Maximize2, Share2, Sparkles, Users, Volume2, VolumeX } from 'lucide-react';
 import { mapToVersaCategory } from '@/lib/categoryMeta';
 import { timeAgo } from '@/lib/timeAgo';
 import versaMark from '@/assets/versa-logo-icon.png';
@@ -86,8 +86,8 @@ function CardHeader({ poll, lang, t, onImmersive, hideExpand = false, sound = fa
     <div className="v2-card-head flex h-11 flex-none items-center gap-2 px-3">
       <img src={versaMark} alt="" className="h-6 w-6 flex-none rounded-full object-cover" />
       <p className="m-0 min-w-0 flex-1 truncate text-[12px] text-[var(--v2-muted)]">
-        <strong className="font-extrabold text-[var(--v2-ink)]">Versa</strong>
-        <span aria-hidden="true"> · </span><span className="v2-cat-name font-bold">{text(poll.category, lang)}</span>
+        <strong className="font-extrabold text-[var(--v2-ink)]">{poll.sourceKind === 'live' || poll.format === 'live' ? t('Live Ask') : 'Versa'}</strong>
+        {poll.sourceKind !== 'live' && poll.format !== 'live' && <><span aria-hidden="true"> · </span><span className="v2-cat-name font-bold">{text(poll.category, lang)}</span></>}
         {ago && <><span aria-hidden="true"> · </span><time dateTime={poll.releasedAt}>{ago}</time></>}
       </p>
       {sound && <SoundButton t={t} light />}
@@ -177,8 +177,6 @@ export default function PreviewCard(props: PreviewCardProps) {
   const shown: PreviewPoll = result ? { ...poll, votesA: result.votesA, votesB: result.votesB, percentA: result.mode === 'full' ? result.percentA : poll.percentA } : poll;
   const recordedCount = t(poll.votes === 1 ? '{count} recorded vote' : '{count} recorded votes', { count: formatVotes(poll.votes, lang) });
   const context = poll.context ? text(poll.context, lang) : null;
-  const [authorName, authorPlace] = poll.author ? text(poll.author, lang).split(' · ') : ['', ''];
-  const author = { name: authorName, place: authorPlace };
   // The feed may swap in the question's alternative layout so one layout never shows three times running.
   const format = props.format ?? poll.format;
   const isLive = format === 'live';
@@ -269,15 +267,10 @@ export default function PreviewCard(props: PreviewCardProps) {
     <article ref={cardRef} data-testid={`vote-card-${poll.id}`} id={`preview-${poll.id}`} {...swipe} aria-busy={props.pending || false} style={{ touchAction: 'pan-y' }} data-layout={format} data-cat={catKey} className={`${props.pending ? 'pointer-events-none' : ''} relative touch-pan-y v2-card-shadow v2-feed-card overflow-hidden bg-[var(--v2-surface)] ${fill ? 'min-h-full w-full' : ''}`}>
       {!revealed && !props.inCarousel && <VoteHint label={t('Swipe or tap to choose')} />}
       {isLive && (
+        <>
+        {header()}
         <div className={`p-3.5 ${immersive ? 'flex flex-1 flex-col' : ''}`}>
-          <p className="m-0 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[var(--v2-live)]"><HandHeart className="h-3.5 w-3.5" />{t('Help someone decide')}<span className="ms-auto text-[var(--v2-muted)]">{t('Live Ask')}</span></p>
-          <div className="mt-2.5 flex items-center gap-2.5">
-            <span className="grid h-8 w-8 flex-none place-items-center rounded-full bg-[var(--v2-accent-soft)] font-display text-base font-bold text-[var(--v2-accent)]">{author.name.charAt(0) || <Users className="h-5 w-5" />}</span>
-            <div className="min-w-0 flex-1">
-              <p className="m-0 truncate text-[13px] font-bold">{t('{name} is asking the community', { name: author.name })}</p>
-              <p className="mb-0 mt-0.5 flex items-center gap-1 text-[10px] font-bold text-[var(--v2-muted)]"><Radio className="h-3 w-3 text-[var(--v2-live)]" />{[author.place, poll.timeLeft && text(poll.timeLeft, lang)].filter(Boolean).join(' · ')}</p>
-            </div>
-          </div>
+          <p className="m-0 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[var(--v2-live)]"><HandHeart className="h-3.5 w-3.5" />{t('Help someone decide')}</p>
           {/* Matches production Live Ask: one uploaded photo plus two text options. */}
           <div className={`relative mt-3 overflow-hidden rounded-[10px] bg-[var(--v2-dark)] ${immersive ? 'flex-1' : ''}`} style={immersive ? { minHeight: 0 } : { width: '100%', aspectRatio: '1 / 1', maxHeight: '62dvh' }}>
             <img data-pinch-image src={poll.heroImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
@@ -285,6 +278,7 @@ export default function PreviewCard(props: PreviewCardProps) {
           <h2 className="mb-0 mt-3 font-display text-[22px] font-bold leading-[1.12] tracking-[-0.03em]">“{question}”</h2>
           <div className="mt-2.5">{answers}</div>
         </div>
+        </>
       )}
 
       {format === 'compare' && <>

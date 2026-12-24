@@ -218,6 +218,26 @@ describe('Home video questions', () => {
 });
 
 describe('Home card layouts', () => {
+  for (const lang of ['en', 'ar'] as const) {
+    for (const immersive of [false, true]) {
+      it(`keeps Live Ask identity out of the ${lang} ${immersive ? 'full-screen' : 'feed'} card`, () => {
+        const releasedAt = new Date(Date.now() - 3 * 3600_000).toISOString();
+        const view = mount('live', { lang, immersive,
+          t: (key: string) => lang === 'ar' && key === 'Live Ask' ? 'سؤال مباشر' : key,
+          poll: { ...previewPolls[0], format: 'live', sourceKind: 'live', releasedAt,
+            author: { en: 'Private Asker · Private City', ar: 'Private Asker · Private City' } },
+        });
+        const head = view.container.querySelector('.v2-card-head')!;
+        expect(head.textContent).toMatch(lang === 'ar' ? /^سؤال مباشر · / : /^Live Ask · /);
+        expect(head.querySelector('time')?.getAttribute('dateTime')).toBe(releasedAt);
+        expect(head.textContent).not.toContain(previewPolls[0].category[lang]);
+        expect(view.card.textContent).not.toContain('Private Asker');
+        expect(view.card.textContent).not.toContain('Private City');
+        expect(view.container.querySelectorAll('.v2-card-head img')).toHaveLength(1);
+        view.unmount();
+      });
+    }
+  }
   it('shows a small header with Versa, the category and how long ago, and the question outside the picture', () => {
     const released = new Date(Date.now() - 3 * 3600_000).toISOString();
     for (const format of ['compare', 'editorial', 'video', 'type'] as PreviewFormat[]) {
