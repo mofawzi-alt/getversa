@@ -15,7 +15,7 @@ import { pollText } from '@/lib/pollText';
 import { pickResult } from '@/lib/pickResult';
 import { fetchGenuineCounts } from '@/lib/genuineCounts';
 import { nextPackStep, orderPack, packSummaryTitle } from '@/lib/campaignPack';
-import { GUEST_VOTE_LIMIT, guestChoices, guestVoteCount, recordGuestPick } from '@/lib/guestVoteMigration';
+import { guestChoices, guestPickStep, guestVoteCount, recordGuestPick } from '@/lib/guestVoteMigration';
 import { shareOrigin } from '@/lib/sharePreview';
 
 export default function BrandCampaign() {
@@ -100,12 +100,13 @@ export default function BrandCampaign() {
     if (answers[poll.id]) return;
     if (!user) {
       // Same guest allowance as Home: display-only picks, then the invitation to join.
-      if (guestVoteCount() >= GUEST_VOTE_LIMIT) {
+      const guestStep = guestPickStep(guestVoteCount());
+      if (guestStep !== 'join') recordGuestPick({ pollId: poll.id, choice, category: poll.category || null });
+      if (guestStep !== 'show') {
         try { sessionStorage.setItem('versa_vote_intent', poll.id); } catch { /* storage unavailable */ }
         navigate('/auth?mode=signup&reason=vote');
         return;
       }
-      recordGuestPick({ pollId: poll.id, choice, category: poll.category || null });
       setGuestPicks(prev => ({ ...prev, [poll.id]: choice }));
       return;
     }

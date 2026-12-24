@@ -193,6 +193,19 @@ const dict: Record<string, string> = {
   "of {n} voters": "من {n} مصوّت",
   "Swipe to choose. See what the world prefers.": "اسحب واختار. شوف العالم بيفضّل إيه.",
   "Start Voting": "ابدأ التصويت",
+  // Short sign-up and required profile screen
+  "Save your 5 picks and see how you compare": "احفظ اختياراتك وشوف نفسك مقارنة بالناس",
+  "By continuing you confirm you're 18+ and agree to the": "لما تكمّل بتأكد إن سنك 18 سنة أو أكتر وإنك موافق على",
+  "Terms": "الشروط",
+  "or use email": "أو استخدم الإيميل",
+  "Almost there": "قربت تخلّص",
+  "Tell us about you": "عرّفنا عليك",
+  "Takes 10 seconds. Helps us show you what people like you are voting on.": "بياخد 10 ثواني. بيساعدنا نوريك اللي زيك بيصوّتوا على إيه.",
+  "Please select your country": "اختار دولتك",
+  "Profile completed!": "ملفك اكتمل!",
+  "Your info is private. Used only to personalize your feed.": "بياناتك خاصة. بنستخدمها بس عشان نخصص لك المحتوى.",
+  "Male": "ذكر",
+  "Female": "أنثى",
 };
 
 export default dict;

@@ -4,7 +4,8 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import NativeDeepLinks from "@/components/NativeDeepLinks";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { profileComplete } from "@/lib/demographics";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import VisitTracker from "@/components/VisitTracker";
@@ -111,11 +112,14 @@ function SmartLanding() {
 
 // DemographicsGuard — forces OAuth users to complete demographics before using the app
 import CompleteDemographicsModal from "@/components/onboarding/CompleteDemographicsModal";
+const PROFILE_FREE_PATHS = ['/auth', '/reset-password', '/privacy', '/privacy-policy', '/terms', '/support'];
 function DemographicsGuard({ children }: { children: React.ReactNode }) {
   const { user, profile, loading } = useAuth();
+  const { pathname } = useLocation();
+  // Signing in, resetting a password and the legal pages stay reachable; everything else waits for the four details.
+  if (PROFILE_FREE_PATHS.some(p => pathname === p || pathname.startsWith(`${p}/`))) return <>{children}</>;
   if (loading || !user || !profile) return <>{children}</>;
-  const incomplete = !profile.age_range || !profile.gender || !profile.city;
-  if (incomplete) return <CompleteDemographicsModal />;
+  if (!profileComplete(profile)) return <CompleteDemographicsModal />;
   return <>{children}</>;
 }
 
@@ -169,7 +173,7 @@ function AppInner() {
         <SwNavigationBridge />
         <NativeDeepLinks />
         <Suspense fallback={<RouteFallback />}>
-          <Routes>
+          <DemographicsGuard><Routes>
             <Route path="/" element={<SmartLanding />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/reset-password" element={<ResetPassword />} />
@@ -226,7 +230,7 @@ function AppInner() {
             <Route path="/live-ask/mine" element={<ProtectedRoute><MyLiveAsks /></ProtectedRoute>} />
             <Route path="/live-ask/:id" element={<ProtectedRoute><LiveAskView /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
-          </Routes>
+          </Routes></DemographicsGuard>
         </Suspense>
       </BrowserRouter>
     </>

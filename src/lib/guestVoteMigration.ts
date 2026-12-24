@@ -3,11 +3,11 @@
 // from re-serving the same polls that were already answered while signed out.
 
 import { supabase } from '@/integrations/supabase/client';
+import { profileComplete } from '@/lib/demographics';
 
 const GUEST_VOTE_DATA_KEY = 'versa_guest_votes_data'; // [{ pollId, choice, category? }]
 const GUEST_VOTED_IDS_KEY = 'versa_guest_voted_polls'; // string[] (legacy + dedup)
 const GUEST_VOTE_COUNT_KEY = 'versa_guest_votes';
-const MIGRATION_DONE_KEY = 'versa_guest_votes_migrated';
 
 export type GuestVoteRecord = {
   pollId: string;
@@ -28,6 +28,15 @@ export function recordGuestVote(rec: GuestVoteRecord) {
 
 /** Guests may make this many display-only picks before they are asked to join (same as Home). */
 export const GUEST_VOTE_LIMIT = 5;
+
+/**
+ * What a guest's tap does: the first five picks show on their screen, the sixth is saved too and
+ * opens Sign Up, and later taps only open Sign Up so the allowance stays at five.
+ */
+export function guestPickStep(count: number): 'show' | 'save-and-join' | 'join' {
+  if (count < GUEST_VOTE_LIMIT) return 'show';
+  return count === GUEST_VOTE_LIMIT ? 'save-and-join' : 'join';
+}
 
 export function guestVoteCount(): number {
   try { return Number(localStorage.getItem(GUEST_VOTE_COUNT_KEY) || '0') || 0; } catch { return 0; }
@@ -63,7 +72,9 @@ export async function migrateGuestVotesToUser(
   } | null
 ): Promise<number> {
   try {
-    if (localStorage.getItem(MIGRATION_DONE_KEY) === '1') return 0;
+    // Picks become real votes only once age range, gender, country and city are all on the account;
+    // until then they stay on the device and are tried again on the next visit.
+    if (!profileComplete(profile)) return 0;
 
     let records: GuestVoteRecord[] = [];
     try {
@@ -78,10 +89,7 @@ export async function migrateGuestVotesToUser(
       if (raw) legacyIds = JSON.parse(raw);
     } catch {}
 
-    if (records.length === 0 && legacyIds.length === 0) {
-      localStorage.setItem(MIGRATION_DONE_KEY, '1');
-      return 0;
-    }
+    if (records.length === 0 && legacyIds.length === 0) return 0;
 
     // Skip polls the user already voted on (e.g. signed in on another device).
     const { data: existing } = await supabase
@@ -113,7 +121,6 @@ export async function migrateGuestVotesToUser(
       }
     }
 
-    localStorage.setItem(MIGRATION_DONE_KEY, '1');
     try { localStorage.removeItem(GUEST_VOTE_DATA_KEY); } catch {}
     try { localStorage.removeItem(GUEST_VOTED_IDS_KEY); } catch {}
     try { localStorage.removeItem(GUEST_VOTE_COUNT_KEY); } catch {}

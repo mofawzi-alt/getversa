@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { Loader2, Eye, EyeOff, ChevronDown, Fingerprint, ScanFace } from 'lucide-react';
+import { Loader2, Eye, EyeOff, Fingerprint, ScanFace } from 'lucide-react';
 import { z } from 'zod';
 import { supabase } from '@/integrations/supabase/client';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -25,50 +25,6 @@ import {
 import { hapticSuccess, hapticError } from '@/lib/haptics';
 import SocialAuthButtons from '@/components/auth/SocialAuthButtons';
 import { useT } from '@/hooks/useT';
-
-const AGE_RANGES = ['18-24', '25-34', '35-44', '45-54', '55-64', '65+'];
-const GENDERS = ['Male', 'Female'];
-const COUNTRIES = [
-  'Egypt', 'Saudi Arabia', 'United Arab Emirates', 'Qatar', 'Kuwait', 'Bahrain', 'Oman',
-  'Jordan', 'Lebanon', 'Syria', 'Iraq', 'Palestine', 'Yemen'
-];
-const CITIES: Record<string, string[]> = {
-  'Saudi Arabia': ['Riyadh', 'Jeddah', 'Mecca', 'Medina', 'Dammam', 'Khobar', 'Dhahran', 'Tabuk', 'Abha', 'Taif', 'Jubail', 'Yanbu', 'Buraidah', 'Najran', 'Hail', 'Jazan'],
-  'United Arab Emirates': ['Dubai', 'Abu Dhabi', 'Sharjah', 'Ajman', 'Ras Al Khaimah', 'Fujairah', 'Umm Al Quwain', 'Al Ain'],
-  'Qatar': ['Doha', 'Al Wakrah', 'Al Khor', 'Lusail', 'Al Rayyan', 'Umm Salal'],
-  'Kuwait': ['Kuwait City', 'Hawalli', 'Salmiya', 'Farwaniya', 'Jahra', 'Ahmadi', 'Mangaf'],
-  'Bahrain': ['Manama', 'Muharraq', 'Riffa', 'Hamad Town', 'Isa Town', 'Sitra'],
-  'Oman': ['Muscat', 'Salalah', 'Sohar', 'Nizwa', 'Sur', 'Ibri', 'Barka', 'Rustaq'],
-  'Jordan': ['Amman', 'Zarqa', 'Irbid', 'Aqaba', 'Madaba', 'Salt', 'Jerash', 'Mafraq'],
-  'Lebanon': ['Beirut', 'Tripoli', 'Sidon', 'Tyre', 'Jounieh', 'Byblos', 'Zahle', 'Baalbek'],
-  'Syria': ['Damascus', 'Aleppo', 'Homs', 'Latakia', 'Hama', 'Tartus', 'Deir ez-Zor', 'Raqqa'],
-  'Iraq': ['Baghdad', 'Basra', 'Erbil', 'Mosul', 'Sulaymaniyah', 'Najaf', 'Karbala', 'Kirkuk', 'Duhok'],
-  'Palestine': ['Ramallah', 'Gaza', 'Nablus', 'Hebron', 'Bethlehem', 'Jenin', 'Tulkarm', 'Jericho'],
-  'Yemen': ['Sanaa', 'Aden', 'Taiz', 'Hodeidah', 'Mukalla', 'Ibb', 'Dhamar'],
-  'Egypt': ['Cairo', 'Alexandria', 'Giza', 'Sharm El Sheikh', 'Hurghada', 'Luxor', 'Aswan', 'Mansoura', 'Tanta', 'Port Said', 'Suez', 'Ismailia'],
-};
-
-function detectCountry(): string {
-  try {
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (tz.includes('Riyadh')) return 'Saudi Arabia';
-    if (tz.includes('Dubai')) return 'United Arab Emirates';
-    if (tz.includes('Qatar') || tz.includes('Doha')) return 'Qatar';
-    if (tz.includes('Kuwait')) return 'Kuwait';
-    if (tz.includes('Bahrain')) return 'Bahrain';
-    if (tz.includes('Muscat')) return 'Oman';
-    if (tz.includes('Amman')) return 'Jordan';
-    if (tz.includes('Beirut')) return 'Lebanon';
-    if (tz.includes('Damascus')) return 'Syria';
-    if (tz.includes('Baghdad')) return 'Iraq';
-    if (tz.includes('Gaza') || tz.includes('Hebron')) return 'Palestine';
-    if (tz.includes('Aden')) return 'Yemen';
-    if (tz.includes('Cairo')) return 'Egypt';
-  } catch {
-    // Timezone detection is best-effort only.
-  }
-  return '';
-}
 
 const loginSchema = z.object({
   email: z.string().email('Please enter a valid email'),
@@ -102,8 +58,6 @@ const clearPendingSignupProfile = () => {
   }
 };
 
-const selectClass = "flex h-10 w-full rounded-md border border-input bg-secondary/80 px-3 py-2 text-base ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm text-foreground appearance-none cursor-pointer border-border/50 focus:border-accent focus:ring-accent/30";
-
 export default function Auth() {
   const { t } = useT();
   const [searchParams] = useSearchParams();
@@ -114,12 +68,7 @@ export default function Auth() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState('');
-  const [ageRange, setAgeRange] = useState('');
-  const [gender, setGender] = useState('');
-  const [country, setCountry] = useState(detectCountry());
-  const [city, setCity] = useState('');
   const [loading, setLoading] = useState(false);
-  const [ageConfirm, setAgeConfirm] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const { user, session, signIn, signUp, refreshProfile } = useAuth();
   const navigate = useNavigate();
@@ -187,11 +136,6 @@ export default function Auth() {
     })();
     return () => { cancelled = true; };
   }, [user, loading, navigate]);
-
-  // Reset city when country changes
-  useEffect(() => { setCity(''); }, [country]);
-
-  const availableCities = CITIES[country] || [];
 
   const bioLabel = bioType === 'face' ? 'Face ID' : bioType === 'fingerprint' ? 'Touch ID' : 'Biometrics';
   const BioIcon = bioType === 'face' ? ScanFace : Fingerprint;
@@ -266,26 +210,17 @@ export default function Auth() {
       return;
     }
 
-    // Signup — validate all fields
-    if (!termsAccepted) { toast.error(t('Please agree to the Terms first.')); return; }
+    // Sign-up is name, email and password only; age range, gender, country and city are asked on the
+    // required profile screen straight after, for every sign-up method.
     const validation = loginSchema.safeParse({ email, password });
     if (!validation.success) { toast.error(validation.error.errors[0].message); return; }
     if (!name.trim()) { toast.error(t('Please enter your name')); return; }
-    if (!ageRange) { toast.error(t('Please select your age range')); return; }
-    if (!gender) { toast.error(t('Please select your gender')); return; }
-    if (!city) { toast.error(t('Please select your city')); return; }
 
     setLoading(true);
     try {
       const signupMetadata = {
         name: name.trim(),
         username: name.trim(),
-        age_range: ageRange,
-        gender,
-        country,
-        city,
-        nationality: country,
-        city_of_residence: city,
       };
       const { error, user: createdUser, session: createdSession } = await signUp(email, password, signupMetadata);
       if (error) {
@@ -343,7 +278,7 @@ export default function Auth() {
         <div className="text-center flex flex-col items-center">
           <VersaLogo size="lg" />
           {isVoteIntent && !isLogin ? (
-            <p className="text-foreground font-display font-bold mt-2 text-sm">{t('Sign up free to add your vote 🔥')}<br /><span className="text-muted-foreground font-normal text-xs">{t('Takes 30 seconds')}</span></p>
+            <h1 className="text-foreground font-display font-bold mt-3 text-lg leading-snug">{t('Save your 5 picks and see how you compare')}</h1>
           ) : (
             <p className="text-muted-foreground mt-2">{isLogin ? t('Welcome back.') : t('Join the conversation')}</p>
           )}
@@ -352,11 +287,18 @@ export default function Auth() {
         {/* Auth Form */}
         <div className="bg-card/80 backdrop-blur-lg rounded-2xl p-5 shadow-card border border-border/50">
           {/* Social sign-in (Apple required by App Store guideline 4.8) */}
-          <SocialAuthButtons mode={isLogin ? 'signin' : 'signup'} disabled={!termsAccepted} />
+          <SocialAuthButtons mode={isLogin ? 'signin' : 'signup'} disabled={isLogin && !termsAccepted} />
+          {!isLogin && (
+            <p className="mt-3 text-center text-xs leading-snug text-muted-foreground" data-testid="signup-legal">
+              {t("By continuing you confirm you're 18+ and agree to the")}{' '}
+              <Link to="/terms" className="text-accent underline">{t('Terms')}</Link> {t('and')}{' '}
+              <Link to="/privacy" className="text-accent underline">{t('Privacy Policy')}</Link>.
+            </p>
+          )}
 
           <div className="my-4 flex items-center gap-3">
             <div className="h-px flex-1 bg-border" />
-            <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{t('or')} {isLogin ? t('sign in with email') : t('with email')}</span>
+            <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{isLogin ? `${t('or')} ${t('sign in with email')}` : t('or use email')}</span>
             <div className="h-px flex-1 bg-border" />
           </div>
 
@@ -441,89 +383,7 @@ export default function Auth() {
               </div>
             </div>
 
-            {/* Signup-only demographic fields */}
-            {!isLogin && (
-              <>
-                <div className="space-y-1.5">
-                  <Label className="text-card-foreground text-xs">{t('Age range')}</Label>
-                  <div className="relative">
-                    <select
-                      value={ageRange}
-                      onChange={(e) => setAgeRange(e.target.value)}
-                      className={selectClass}
-                      disabled={loading}
-                    >
-                      <option value="" disabled>{t('Select age range')}</option>
-                      {AGE_RANGES.map(a => <option key={a} value={a}>{a}</option>)}
-                    </select>
-                    <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label className="text-card-foreground text-xs">{t('Gender')}</Label>
-                  <div className="relative">
-                    <select
-                      value={gender}
-                      onChange={(e) => setGender(e.target.value)}
-                      className={selectClass}
-                      disabled={loading}
-                    >
-                      <option value="" disabled>{t('Select gender')}</option>
-                      {GENDERS.map(g => <option key={g} value={g}>{g}</option>)}
-                    </select>
-                    <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label className="text-card-foreground text-xs">{t('Country')}</Label>
-                  <div className="relative">
-                    <select
-                      value={country}
-                      onChange={(e) => setCountry(e.target.value)}
-                      className={selectClass}
-                      disabled={loading}
-                    >
-                      <option value="" disabled>{t('Select country')}</option>
-                      {COUNTRIES.map(c => <option key={c} value={c}>{c}</option>)}
-                    </select>
-                    <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label className="text-card-foreground text-xs">{t('City')}</Label>
-                  <div className="relative">
-                    <select
-                      value={city}
-                      onChange={(e) => setCity(e.target.value)}
-                      className={selectClass}
-                      disabled={loading || !country}
-                    >
-                      <option value="" disabled>{country ? t('Select city') : t('Select country first')}</option>
-                      {availableCities.map(c => <option key={c} value={c}>{c}</option>)}
-                    </select>
-                    <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-2 mt-1">
-                  <Checkbox
-                    id="age-confirm"
-                    checked={ageConfirm}
-                    onCheckedChange={(checked) => setAgeConfirm(checked === true)}
-                    disabled={loading}
-                    className="mt-0.5"
-                  />
-                  <label htmlFor="age-confirm" className="text-xs text-muted-foreground leading-tight cursor-pointer">
-                    {t('I confirm that I am 18 years of age or older.')}
-                  </label>
-                </div>
-              </>
-            )}
-
-            <div className="flex items-start gap-2 mt-1">
+            {isLogin && <div className="flex items-start gap-2 mt-1">
               <Checkbox
                 id="terms-accepted"
                 checked={termsAccepted}
@@ -536,12 +396,12 @@ export default function Auth() {
                 <Link to="/terms" className="text-accent underline">{t('Terms of Service / EULA')}</Link> {t('and')}{' '}
                 <Link to="/privacy" className="text-accent underline">{t('Privacy Policy')}</Link>
               </label>
-            </div>
+            </div>}
 
             <Button
               type="submit"
               className="w-full bg-accent hover:bg-accent/90 text-accent-foreground font-semibold h-12 rounded-full shadow-accent transition-all hover:scale-[1.02] mt-2"
-              disabled={loading || !termsAccepted || (!isLogin && !ageConfirm)}
+              disabled={loading || (isLogin && !termsAccepted)}
             >
               {loading ? (
                 <Loader2 className="h-5 w-5 animate-spin" />

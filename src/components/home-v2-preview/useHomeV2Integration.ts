@@ -13,7 +13,7 @@ import { useFriendsOnPolls } from '@/hooks/useFriendsOnPolls';
 import { useT } from '@/hooks/useT';
 import { useNavigate } from 'react-router-dom';
 import { isPackOnly } from '@/lib/campaignPack';
-import { migrateGuestVotesToUser, recordGuestVote, type GuestVoteRecord } from '@/lib/guestVoteMigration';
+import { guestPickStep, guestVoteCount, migrateGuestVotesToUser, recordGuestPick, type GuestVoteRecord } from '@/lib/guestVoteMigration';
 import { categoryLabel } from '@/lib/pollText';
 import { defaultDropSettings, dropSnapshot, dropStartAt, dropStorageKey, editorialDay, shiftDay, marketCode, restoreDrop, validDropSize, validEvidence, type DropSettings } from './previewState';
 import type { PreviewFormat, PreviewPoll } from './previewData';
@@ -210,20 +210,14 @@ export function useHomeV2Integration(categoryFilter: string | null = null, colle
     const poll = eligible.find(p => p.id === pollId) || yesterdaySources.find(p => p.id === pollId);
     if (!poll) throw new Error(t('This question is not available for your account.'));
     if (!user) {
-      // Match classic Home: five local guest votes, no database write or credit award.
-      let count = 0;
-      try { count = Number(localStorage.getItem('versa_guest_votes') || '0') || 0; } catch { /* storage unavailable */ }
-      if (count >= 5) {
+      // Five display-only guest picks; the sixth is saved as well and opens Sign Up. No database write or credit award.
+      const step = guestPickStep(guestVoteCount());
+      if (step !== 'join') recordGuestPick({ pollId, choice, category: poll.category || null });
+      if (step !== 'show') {
         try { sessionStorage.setItem('versa_vote_intent', pollId); } catch { /* storage unavailable */ }
         navigate('/auth?mode=signup&reason=vote');
         return;
       }
-      recordGuestVote({ pollId, choice, category: poll.category || null });
-      try {
-        const ids: string[] = JSON.parse(localStorage.getItem('versa_guest_voted_polls') || '[]');
-        localStorage.setItem('versa_guest_voted_polls', JSON.stringify([...new Set([...ids, pollId])]));
-        localStorage.setItem('versa_guest_votes', String(count + 1));
-      } catch { /* local choice can still render when storage is unavailable */ }
       await votesQuery.refetch();
       qc.invalidateQueries({ queryKey: ['user-vote-count'] });
       return;

@@ -17,7 +17,7 @@ vi.mock('@/lib/guestVoteMigration', async importOriginal => ({
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { from: mocks.from } }));
 import { useHomeV2Integration } from './useHomeV2Integration';
 
-const sourcePolls = Array.from({ length: 6 }, (_, i) => ({ id: `poll-${i}`, question: `Question ${i}`,
+const sourcePolls = Array.from({ length: 7 }, (_, i) => ({ id: `poll-${i}`, question: `Question ${i}`,
   option_a: 'A', option_b: 'B', image_a_url: '/a.png', image_b_url: '/b.png', category: 'Lifestyle',
   target_country: i === 0 ? 'Egypt' : 'UAE' }));
 function mount() {
@@ -56,7 +56,7 @@ describe('Home V2 guest access', () => {
     expect(mocks.migrate).not.toHaveBeenCalled();
   });
 
-  it('persists five distinct guest choices, prevents duplicates and gates the sixth without awarding credits or writing votes', async () => {
+  it('persists five guest choices, prevents duplicates, saves the sixth before Sign Up and saves nothing after it, without awarding credits or writing votes', async () => {
     const { result, unmount } = mount();
     await waitFor(() => expect(result.current.loading).toBe(false));
     for (let i = 0; i < 5; i++) await act(async () => { await result.current.vote(`poll-${i}`, 'A'); });
@@ -68,6 +68,10 @@ describe('Home V2 guest access', () => {
     await act(async () => { await result.current.vote('poll-5', 'B'); });
     expect(mocks.navigate).toHaveBeenCalledWith('/auth?mode=signup&reason=vote');
     expect(sessionStorage.getItem('versa_vote_intent')).toBe('poll-5');
+    expect(JSON.parse(localStorage.getItem('versa_guest_votes_data') || '[]')[5]).toEqual({ pollId: 'poll-5', choice: 'B', category: 'Lifestyle' });
+    await act(async () => { await result.current.vote('poll-6', 'A'); });
+    expect(mocks.navigate).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(localStorage.getItem('versa_guest_votes_data') || '[]')).toHaveLength(6);
     expect(result.current.votes['poll-5']).toBeUndefined();
     expect(result.current.award).toBe(0);
     expect(result.current.polls[0].votes).toBe(0);

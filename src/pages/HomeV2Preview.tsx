@@ -302,6 +302,17 @@ export default function HomeV2Preview() {
     if (index >= 0) setDropIndex(index);
     window.setTimeout(() => document.getElementById(`preview-${poll.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
   };
+  // After joining, bring the person back to the question whose pick opened Sign Up.
+  useEffect(() => {
+    if (!user) return;
+    let id: string | null = null;
+    try { id = sessionStorage.getItem('versa_vote_intent'); } catch { /* storage unavailable */ }
+    if (!id) return;
+    const card = document.getElementById(`preview-${id}`);
+    if (!card) return;
+    try { sessionStorage.removeItem('versa_vote_intent'); } catch { /* storage unavailable */ }
+    card.scrollIntoView({ block: 'center' });
+  });
   const openCategories = () => setSheet('categories');
   const renderCard = (poll: PreviewPoll, isDrop = false, inCarousel = false, carouselNext?: () => void) => (
     <PreviewCard
