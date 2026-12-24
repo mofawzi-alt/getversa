@@ -1,5 +1,6 @@
 import { fetchGenuineCounts } from '@/lib/genuineCounts';
 import { questionEligibleFor } from '@/lib/audienceMatch';
+import { isHomeVideoTest } from '@/lib/homeVideoTest';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -77,7 +78,10 @@ export function useHomeV2Integration(categoryFilter: string | null = null, colle
     }) as SourcePoll[];
   }, [feedQuery.data, categoryQuery.data, categoryFilter, collectionQuery.data, collectionId]);
   // A pack-only question is answered inside its brand pack, never as a separate Home card.
-  const eligible = useMemo(() => raw.filter(p => !isPackOnly(p) && questionEligibleFor(p, { signedIn: !!user, market, gender: profile?.gender, ageRange: profile?.age_range }, marketCode)), [raw, user, profile, market]);
+  const eligible = useMemo(() => raw.filter(p => !isPackOnly(p) && questionEligibleFor(
+    !collectionId && !categoryFilter && isHomeVideoTest(p.id, now.getTime()) ? { ...p, target_country: null, target_countries: [], target_gender: null, target_age_range: null } : p,
+    { signedIn: !!user, market, gender: profile?.gender, ageRange: profile?.age_range }, marketCode,
+  )), [raw, user, profile, market, collectionId, categoryFilter, now]);
   const ids = useMemo(() => eligible.map(p => p.id), [eligible]);
   const baseIds = useMemo(() => new Set(feedQuery.data?.pages.flatMap(page => page.polls.map(p => p.id)) || []), [feedQuery.data]);
   const dropCandidates = useMemo(() => ids.filter(id => baseIds.has(id)), [ids, baseIds]);

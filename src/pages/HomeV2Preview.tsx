@@ -33,6 +33,7 @@ import { VERSA_CATEGORIES, mapToVersaCategory } from '@/lib/categoryMeta';
 import { nearResultFirst } from '@/lib/feedPriority';
 import { planCarousels, withCarousels, type CarouselPlan } from '@/lib/feedCarousels';
 import { extendSession, sessionComplete } from '@/lib/feedSession';
+import { homeVideoTestCandidates, isHomeVideoTest, placeHomeVideoTest } from '@/lib/homeVideoTest';
 import { shareOrigin } from '@/lib/sharePreview';
 import PollCarousel from '@/components/home-v2-preview/PollCarousel';
 import { movedPastLastSlide, reachedLastSlide, yesterdaySeenKey } from '@/lib/yesterdayResults';
@@ -79,7 +80,7 @@ export default function HomeV2Preview() {
   const openUserGroup = storyGroups.find(group => group.user_id === openUserStoryId) ?? null;
   const savedScroll = useRef(0);
   const allPolls = useMemo(() => [...polls, ...livePolls], [polls, livePolls]);
-  const dailyDropPolls = dropPolls;
+  const dailyDropPolls = dropPolls.filter(p => !isHomeVideoTest(p.id, integration.now.getTime()));
   const currentDrop = dailyDropPolls[dropIndex];
   const dropTotal = dailyDropPolls.length;
   const completedDrops = dropProgress(dailyDropPolls.map(p => p.id), votes);
@@ -87,7 +88,7 @@ export default function HomeV2Preview() {
   // Presentation only: an inactive or empty Drop is hidden and its questions stay in the feed.
   const showDrop = settings.active && dropTotal > 0;
   // Yesterday's results sit above today's Drop; once every slide has been seen they fold into one line.
-  const yesterdayPolls = integration.yesterdayPolls;
+  const yesterdayPolls = integration.yesterdayPolls.filter(p => !isHomeVideoTest(p.id, integration.now.getTime()));
   const showYesterday = showDrop && yesterdayPolls.length > 0;
   const yesterdayIds = useMemo(() => new Set(showYesterday ? yesterdayPolls.map(p => p.id) : []), [showYesterday, yesterdayPolls]);
   const seenKey = user && integration.yesterday ? yesterdaySeenKey(user.id, integration.market, integration.yesterday) : null;
@@ -163,9 +164,9 @@ export default function HomeV2Preview() {
   const overlayOpen = Boolean(sheet || activeStory || immersive || openUserGroup);
   useEffect(() => {
     if (integration.loading) return;
-    const next = dropPolls.findIndex(p => !votes[p.id]);
-    setDropIndex(next < 0 ? dropPolls.length : next);
-  }, [integration.day, integration.market, user?.id, integration.dropIds.join(','), integration.loading]);
+    const next = dailyDropPolls.findIndex(p => !votes[p.id]);
+    setDropIndex(next < 0 ? dailyDropPolls.length : next);
+  }, [integration.day, integration.market, user?.id, dailyDropPolls.map(p => p.id).join(','), integration.loading]);
   useEffect(() => {
     if (!overlayOpen) return;
     savedScroll.current = window.scrollY;
@@ -224,12 +225,12 @@ export default function HomeV2Preview() {
     if (skipped.has(poll.id)) return false;
     if (categoryFilter && mapToVersaCategory(poll.category.en) !== categoryFilter) return false;
     if (activeTab === 'following') return Boolean(integration.friendsByPoll[poll.id]?.length);
-    if (activeTab === 'for-you') return Boolean(categoryFilter) || !showDrop || (!integration.dropIds.includes(poll.id) && !yesterdayIds.has(poll.id));
+    if (activeTab === 'for-you') return Boolean(categoryFilter) || isHomeVideoTest(poll.id, integration.now.getTime()) || !showDrop || (!integration.dropIds.includes(poll.id) && !yesterdayIds.has(poll.id));
     return poll.tabs.includes(activeTab);
   }).sort((a, b) => activeTab === 'for-you' ? Number(integration.interests.includes(b.category.en)) - Number(integration.interests.includes(a.category.en)) : 0);
     // Main feed: questions nearest a result (5–9 real votes) lead; the rest keep the existing arrangement.
     return activeTab === 'for-you' && !categoryFilter ? nearResultFirst(ranked, p => p.sourceKind === 'poll' ? p.votes : 0, rest => variedCategoryOrder(rest, p => mapToVersaCategory(p.category.en))) : ranked;
-  }, [allPolls, activeTab, skipped, integration.dropIds, integration.friendsByPoll, integration.interests, categoryFilter, showDrop, yesterdayIds]);
+  }, [allPolls, activeTab, skipped, integration.dropIds, integration.friendsByPoll, integration.interests, categoryFilter, showDrop, yesterdayIds, integration.now]);
   // For You keeps one order for the whole visit: unanswered questions first, new batches added below,
   // answered questions after them, nothing shown twice.
   const mainFeed = activeTab === 'for-you' && !categoryFilter;
@@ -238,7 +239,7 @@ export default function HomeV2Preview() {
   useEffect(() => { setSessionOrder([]); carouselPlans.current = null; }, [user?.id]);
   useEffect(() => {
     if (!mainFeed || !integration.settled) return;
-    setSessionOrder(previous => extendSession(previous, feed.map(p => ({ id: p.id, answered: Boolean(votes[p.id]), releasedAt: p.releasedAt })), !integration.hasMore));
+    setSessionOrder(previous => extendSession(previous, homeVideoTestCandidates(feed.map(p => ({ id: p.id, answered: Boolean(votes[p.id]), releasedAt: p.releasedAt })), integration.now.getTime()), !integration.hasMore));
   }, [mainFeed, integration.settled, integration.hasMore, feed, votes]);
   const sessionFeed = useMemo(() => {
     if (!mainFeed) return feed;
@@ -251,12 +252,12 @@ export default function HomeV2Preview() {
   const feedEntries = useMemo(() => {
     if (!mainFeed) return feed.map(item => ({ kind: 'card' as const, item }));
     if (!carouselPlans.current && sessionFeed.length > 0) {
-      const plans = planCarousels(sessionFeed, p => p.sourceKind === 'poll' ? mapToVersaCategory(p.category.en) : null, p => p.format !== 'insight' && !votes[p.id] && !revealed.has(p.id));
+      const plans = planCarousels(sessionFeed, p => p.sourceKind === 'poll' ? mapToVersaCategory(p.category.en) : null, p => !isHomeVideoTest(p.id, integration.now.getTime()) && p.format !== 'insight' && !votes[p.id] && !revealed.has(p.id));
       const shown = new Set(withCarousels(sessionFeed, plans).flatMap(entry => entry.kind === 'carousel' ? [entry.category] : []));
       carouselPlans.current = plans.filter(plan => shown.has(plan.category));
     }
-    return withCarousels(sessionFeed, carouselPlans.current || []);
-  }, [feed, sessionFeed, mainFeed, votes, revealed]);
+    return placeHomeVideoTest(withCarousels(sessionFeed, carouselPlans.current || []), integration.now.getTime());
+  }, [feed, sessionFeed, mainFeed, votes, revealed, integration.now]);
   // The next batch loads by itself a few cards before the bottom; no tap needed.
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {

@@ -1,12 +1,14 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ query: {} as any, requests: [] as any[], from: vi.fn(), rpc: vi.fn() }));
 vi.mock('@tanstack/react-query', () => ({ useInfiniteQuery: (options: any) => { mocks.query = options; return options; }, useQueryClient: () => ({ fetchQuery: (options: any) => options.queryFn() }) }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { from: mocks.from, rpc: mocks.rpc } }));
 import { useLiveDebateFeed } from './useLiveDebateFeed';
+import { VIDEO_TEST_IDS, VIDEO_TEST_START } from '@/lib/homeVideoTest';
 
 describe('Home V2 newly published questions', () => {
   beforeEach(() => {
+    vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2027-01-01T00:00:00Z'));
     mocks.requests = [];
     mocks.rpc.mockClear();
     // The priority list is unavailable unless a test supplies it: the feed must then keep its weighted order.
@@ -22,11 +24,25 @@ describe('Home V2 newly published questions', () => {
           return chain;
         };
       }
-      chain.then = (resolve: any) => Promise.resolve({ data: request.orders[0] === 'created_at'
+      chain.then = (resolve: any) => Promise.resolve({ data: request.filters.some((f: any[]) => f[0] === 'in' && f[2]?.[0] === VIDEO_TEST_IDS[0])
+        ? VIDEO_TEST_IDS.map(id => ({ id })) : request.orders[0] === 'created_at'
         ? [{ id: 'new-low-weight', weight_score: 0 }, { id: 'older-0', weight_score: 100 }]
         : Array.from({ length: 40 }, (_, i) => ({ id: `older-${i}`, weight_score: 100 })), error: null }).then(resolve);
       return chain;
     });
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('loads all three named video questions on the first Home page during the test only', async () => {
+    vi.mocked(Date.now).mockReturnValue(VIDEO_TEST_START);
+    useLiveDebateFeed(true, true);
+    const page = await mocks.query.queryFn({ pageParam: 0 });
+    expect(page.polls.slice(0, 3).map((p: any) => p.id)).toEqual([...VIDEO_TEST_IDS]);
+    const videoRequest = mocks.requests.find(r => r.filters.some((f: any[]) => f[0] === 'in' && f[2]?.[0] === VIDEO_TEST_IDS[0]));
+    expect(videoRequest.filters).toContainEqual(['eq', 'is_active', true]);
+    expect(videoRequest.filters.some((f: any[]) => f[0] === 'or' && f[1].startsWith('starts_at.is.null'))).toBe(true);
+    expect(videoRequest.filters.some((f: any[]) => f[0] === 'or' && f[1].startsWith('ends_at.is.null'))).toBe(true);
+    expect(new Set(page.polls.map((p: any) => p.id)).size).toBe(page.polls.length);
   });
 
   it('includes new low-weight questions ahead of the first 40 weighted questions without duplicates', async () => {

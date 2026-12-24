@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { orderMainFeed, type FeedCandidate } from '@/lib/feedPriority';
+import { VIDEO_TEST_IDS, videoTestActive } from '@/lib/homeVideoTest';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchGenuineCounts, genuineSplit, type GenuineCount } from '@/lib/genuineCounts';
 type PollCard = any;
@@ -84,14 +85,25 @@ export function useLiveDebateFeed(enabled: boolean = true, includeFreshPolls: bo
           .order('poll(id)', { ascending: true })
           .range(from, to)
         : null;
-      const [{ data: sourceRows, error }, { data: freshPolls, error: freshError }] = await Promise.all([collectionRequest ?? weightedRequest, freshRequest]);
+      // Fetch the test questions explicitly: old questions may sit beyond the first page.
+      const videoTestRequest = mainFeed && pageParam === 0 && videoTestActive(nowMs)
+        ? supabase.from('polls').select(POLL_SELECT).in('id', [...VIDEO_TEST_IDS]).eq('is_active', true)
+          .or(`starts_at.is.null,starts_at.lte.${now}`).or(`ends_at.is.null,ends_at.gt.${now}`)
+        : Promise.resolve({ data: [], error: null });
+      const [{ data: sourceRows, error }, { data: freshPolls, error: freshError }, { data: videoTests, error: videoTestError }] = await Promise.all([collectionRequest ?? weightedRequest, freshRequest, videoTestRequest]);
       const rawPolls: any[] = collectionRequest ? ((sourceRows as any[]) || []).map(row => row.poll).filter(Boolean) : ((sourceRows as any[]) || []);
       if (pageIds) { const rank = new Map(pageIds.map((id, i) => [id, i] as [string, number])); rawPolls.sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0)); }
       const hasMore = order ? order.length > to + 1 : rawPolls.length === PAGE_SIZE;
       if (error) throw error;
       if (freshError) throw freshError;
-      const freshIds = new Set((freshPolls || []).map(p => p.id));
-      const mergedPolls = [...(freshPolls || []), ...(rawPolls || []).filter(p => !freshIds.has(p.id))];
+      if (videoTestError) throw videoTestError;
+      const supplement = [...(videoTests || []), ...(freshPolls || [])];
+      const seen = new Set<string>();
+      const mergedPolls = [...supplement, ...(rawPolls || [])].filter(p => {
+        if (seen.has(p.id)) return false;
+        seen.add(p.id);
+        return true;
+      });
 
       const polls = mergedPolls.filter((p) => {
         if (p.ends_at && new Date(p.ends_at).getTime() <= nowMs) return false;

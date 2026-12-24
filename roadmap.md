@@ -228,3 +228,10 @@
 - [x] "Heater or blanket?" does not exist (questions or calendar); nothing created, video not uploaded.
 - [x] One sound button per Home video card; shared on/off choice across questions; both option videos sound together. Tested (unit + phone-size browser, no picks).
 - [ ] Real iPhone / iPhone-app sound not checked.
+
+## Seven-day Home video test — 24 Dec
+- [x] Confirmed Basbousa appears on published Home for fresh guests (card 44 before this change).
+- [x] Cardio audience changed to everyone; text, photos, videos, votes and schedule untouched.
+- [x] Home-only seven-day exception through 31 Dec 11:35 UTC: three named video questions as standalone For You cards 2, 5, 8, everyone including guests; no duplicates in Drop/carousels.
+- [x] Verified guest/member Home placement, including already-answered questions; 243 tests pass and build OK.
+- [ ] Publish the seven-day test.
