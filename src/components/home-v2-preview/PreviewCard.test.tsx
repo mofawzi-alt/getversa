@@ -252,18 +252,29 @@ describe('Home card layouts', () => {
       view.unmount();
     }
   });
-  it('an older question shows today’s picks instead of its age, or nothing, and Skip sits inside the card under the answers', () => {
+  it('an older question shows today’s picks instead of its age, or nothing', () => {
     const old = new Date(Date.now() - 30 * 86_400_000).toISOString();
     const busy = mount('compare', { poll: { ...previewPolls[0], format: 'compare', releasedAt: old, picksToday: 12 } });
     const head = busy.container.querySelector('.v2-card-head')!;
     expect(head.querySelector('time')).toBeNull();
     expect(head.textContent).toContain('12 picks today');
-    const skip = busy.container.querySelector('[data-testid="card-skip"]')!;
-    expect(busy.card.contains(skip)).toBe(true);
-    expect(skip.closest('.v2-card-footer')).toBeNull();
     busy.unmount();
     const quiet = mount('compare', { poll: { ...previewPolls[0], format: 'compare', releasedAt: old } });
     expect(quiet.container.querySelector('.v2-card-head p')!.textContent).toBe(`Versa · ${previewPolls[0].category.en}`);
+  });
+  it('keeps votes, skip, like and share on one meta line, and merges the standing with the sign-in prompt after a pick', () => {
+    const before = mount('compare');
+    const meta = before.container.querySelector('.v2-meta')!;
+    expect(before.container.querySelectorAll('.v2-card-footer > *')).toHaveLength(1);
+    const skip = meta.querySelector('[data-testid="card-skip"]')!;
+    expect([...skip.querySelectorAll('button')].map(b => b.getAttribute('aria-label'))).toEqual(['Skip', 'Skip & view results']);
+    expect(skip.textContent).toBe('');
+    before.unmount();
+    const after = mount('compare', { poll: { ...previewPolls[0], format: 'compare', sourceKind: 'poll', evidenceKind: 'recorded', votes: 12, votesA: 8, votesB: 4, percentA: 67 }, choice: 'A', revealed: true });
+    const line = after.container.querySelector('.v2-meta [data-testid="card-count"]')!;
+    expect(line.textContent).toBe("You're with the majority · Sign in to count it");
+    expect(after.container.querySelector('[data-testid="card-skip"]')).toBeNull();
+    expect(after.container.querySelectorAll('.v2-card-footer > *')).toHaveLength(1);
   });
   it('uses the layout the feed chose over the question’s own', () => {
     const view = mount('compare', { format: 'type' });

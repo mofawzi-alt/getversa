@@ -256,7 +256,7 @@ body:has(.v2-portal.v2-immersive) > [role="dialog"].fixed, body:has(.v2-portal.v
 
 /* "Egypt said" results card. */
 .v2-insight-panel { background: #e9eeff; color: #141a33; }
-.v2-insight-figure { font-size: clamp(36px, 11.5vw, 50px); font-weight: 800; line-height: 1; color: var(--v2-accent); font-variant-numeric: tabular-nums; }
+.v2-insight-figure { font-size: clamp(40px, 13vw, 56px); font-weight: 800; line-height: 1; color: var(--v2-accent); font-variant-numeric: tabular-nums; }
 .v2-insight-vs { font-size: .62em; }
 .v2-insight-bar { display: flex; gap: 4px; height: 12px; }
 .v2-insight-bar > span { flex: 1 1 0; border-radius: 999px; background: color-mix(in srgb, var(--v2-accent) 34%, #ffffff); }
@@ -279,7 +279,22 @@ body:has(.v2-portal.v2-immersive) > [role="dialog"].fixed, body:has(.v2-portal.v
 .v2-col .v2-answer-label { -webkit-line-clamp: 2; }
 
 /* Skip row: small, directly under the answer boxes of its own card. */
-.v2-skip { flex: none; min-height: 28px; padding-top: 2px; }
-.v2-skip-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 2px; font-size: 10.5px; font-weight: 700; color: var(--v2-muted); }
-.v2-type-panel .v2-skip-btn { color: inherit; opacity: .72; }
-.v2-carousel-slide .v2-skip, .v2-carousel-slide .v2-skip-btn { min-height: 24px; }
+/* ---- Proportions: the media leads, the text under it stays compact. ---- */
+.v2-feed-card[data-layout="compare"], .v2-feed-card[data-layout="video"], .v2-feed-card[data-layout="editorial"] { min-height: 0; }
+/* Video and single-photo cards: the media takes about two thirds of the visible screen. */
+.v2-feed-card[data-layout="video"] > .v2-stage, .v2-feed-card[data-layout="editorial"] > .v2-stage { flex: none; height: min(calc(var(--v2-avail) * .66), 640px); }
+/* Comparison: two tall portrait pictures, about 60% of the visible screen. */
+.v2-feed-card[data-layout="compare"] > .v2-compare { flex: none; }
+.v2-feed-card[data-layout="compare"] .v2-col > .v2-stage { flex: none; height: min(calc(var(--v2-avail) * .6), 600px); }
+/* Collections and the full-screen view keep sharing out the height they have. */
+.v2-carousel-slide .v2-feed-card > .v2-stage.v2-stage, .v2-immersive .v2-feed-card > .v2-stage.v2-stage,
+.v2-carousel-slide .v2-feed-card .v2-col > .v2-stage.v2-stage, .v2-immersive .v2-feed-card .v2-col > .v2-stage.v2-stage { flex: 1 1 0; height: auto; }
+.v2-carousel-slide .v2-feed-card > .v2-compare.v2-compare, .v2-immersive .v2-feed-card > .v2-compare.v2-compare { flex: 1 1 0; }
+/* Answer boxes: one line each; only an option too long for one line wraps to two. */
+.v2-feed-card .v2-answer.v2-answer { min-height: 42px; padding: 6px 10px; font-size: 13.5px; border-radius: 12px; }
+.v2-feed-card .v2-answer-label.v2-answer-label { -webkit-line-clamp: 1; }
+.v2-feed-card .v2-answer-label.v2-answer-label[data-long="true"] { -webkit-line-clamp: 2; font-size: 12px; line-height: 1.2; }
+.v2-feed-card .v2-answer-figure { font-size: 16px; }
+/* One meta line: votes or the person's standing, then skip, like and share. */
+.v2-card-footer > .v2-meta.v2-meta.v2-meta { flex-wrap: nowrap; min-height: 40px; column-gap: 2px; }
+.v2-meta-icon { display: grid; place-items: center; flex: none; width: 34px; height: 36px; border-radius: 999px; color: var(--v2-muted); }

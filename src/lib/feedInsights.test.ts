@@ -12,6 +12,10 @@ describe('"Egypt said" results cards in the feed', () => {
     expect(INSIGHT_EVERY).toBeLessThanOrEqual(10);
     expect(insightSlots(30)).toEqual([INSIGHT_FIRST, INSIGHT_FIRST + INSIGHT_EVERY, INSIGHT_FIRST + 2 * INSIGHT_EVERY]);
   });
+  it('never puts a results card among the first three cards', () => {
+    expect(Math.min(...insightSlots(200))).toBeGreaterThanOrEqual(3);
+    expect(withInsights(cards(30), [{ id: 'x' }, { id: 'y' }]).slice(0, 3).every(entry => entry.kind === 'card')).toBe(true);
+  });
   it('uses only questions that are ready, from further down the feed, never twice', () => {
     const entries = cards(30, 20);
     const chosen = chooseInsights([], entries, ready);

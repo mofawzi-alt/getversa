@@ -209,6 +209,7 @@ const arHomeV2Preview: Record<string, string> = {
   'Invite a friend': 'اعزم صاحبك',
   'Come answer with me on Versa': 'تعالى جاوب معايا على فيرسا',
   '{category} — {count} questions': '{category} — {count} أسئلة',
+  'Sign in to count it': 'سجّل عشان يتحسب',
   'Sign in so your pick counts': 'سجّل دخولك عشان اختيارك يتحسب',
   'You answered {answered} of {count}': 'جاوبت {answered} من {count}',
   'Back to the feed': 'ارجع للأسئلة',

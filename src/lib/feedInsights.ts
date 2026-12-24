@@ -1,6 +1,6 @@
 import type { FeedEntry } from './feedCarousels';
 
-/** A results card sits after the first five feed items, then one every nine: roughly every 8–10 cards. */
+/** A results card sits after the first five feed items (never among the first three, so Home opens on a question), then one every nine: roughly every 8–10 cards. */
 export const INSIGHT_FIRST = 5;
 export const INSIGHT_EVERY = 9;
 

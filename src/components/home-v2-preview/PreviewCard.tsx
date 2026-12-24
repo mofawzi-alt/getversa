@@ -18,7 +18,7 @@ import PreviewShare from './PreviewShare';
 import LikeButton from '@/components/poll/LikeButton';
 import PollOptionImage from '@/components/poll/PollOptionImage';
 import { motion } from 'framer-motion';
-import { BarChart3, Check, ChevronRight, Eye, HandHeart, Maximize2, Share2, Sparkles, Users, Volume2, VolumeX } from 'lucide-react';
+import { BarChart3, Check, ChevronRight, Eye, HandHeart, Maximize2, Share2, SkipForward, Sparkles, Users, Volume2, VolumeX } from 'lucide-react';
 import { mapToVersaCategory } from '@/lib/categoryMeta';
 import { headerNote } from '@/lib/timeAgo';
 import versaMark from '@/assets/versa-logo-icon.png';
@@ -153,7 +153,7 @@ function Answer({ poll, side, lang, choice, revealed }: { poll: PreviewPoll; sid
   return (
     <span className="v2-answer" data-revealed={revealed}>
       {revealed && canShowPercentages(poll.votes, poll.evidenceKind) && <motion.span className="v2-answer-fill" initial={{ width: 0 }} animate={{ width: `${percent}%` }} />}
-      <span className="v2-answer-label v2-option-label">{text(isA ? poll.optionA : poll.optionB, lang)}</span>
+      <span className="v2-answer-label v2-option-label" data-long={text(isA ? poll.optionA : poll.optionB, lang).length > 24}>{text(isA ? poll.optionA : poll.optionB, lang)}</span>
       {chosen && <Check className="h-4 w-4 flex-none" aria-label={text({ en: 'Your pick', ar: 'اختيارك' }, lang)} />}
       {figure && <span data-testid={`option-figure-${side}`} className="v2-answer-figure font-display">{figure}</span>}
     </span>
@@ -194,11 +194,11 @@ export default function PreviewCard(props: PreviewCardProps) {
 
   const label = (side: Choice) => text(side === 'A' ? poll.optionA : poll.optionB, lang);
   const answerProps = (side: Choice) => ({ type: 'button' as const, onClick: () => voteChoice(side), disabled: revealed, 'data-chosen': choice === side, 'data-vote-side': side, 'aria-label': label(side) });
-  // Skip sits right under the answer boxes, inside the card it belongs to.
-  const skipRow = !revealed && (
-    <div className="v2-skip flex items-center gap-3" data-testid="card-skip">
-      <Button type="button" onClick={() => onSkip(poll.id)} className="v2-skip-btn">{t('Skip')}</Button>
-      <Button type="button" onClick={() => onReveal(poll.id)} className="v2-skip-btn"><Eye className="h-3 w-3" />{t('Skip & view results')}</Button>
+  // Skip lives on the card's one meta line as two small icons, never as a row of its own.
+  const skipIcons = !revealed && (
+    <div className="flex flex-none items-center" data-testid="card-skip">
+      <Button type="button" onClick={() => onSkip(poll.id)} aria-label={t('Skip')} title={t('Skip')} className="v2-meta-icon"><SkipForward className="v2-rtl-flip h-[17px] w-[17px]" /></Button>
+      <Button type="button" onClick={() => onReveal(poll.id)} aria-label={t('Skip & view results')} title={t('Skip & view results')} className="v2-meta-icon"><Eye className="h-[17px] w-[17px]" /></Button>
     </div>
   );
   const answers = (
@@ -220,7 +220,8 @@ export default function PreviewCard(props: PreviewCardProps) {
   );
   const header = (sound = false) => <CardHeader poll={poll} lang={lang} t={t} onImmersive={onImmersive} hideExpand={immersive} sound={sound} />;
 
-  const breakdownToggle = <Button type="button" onClick={() => setShowBreakdown(value => !value)} className="flex min-h-11 items-center gap-1 text-[10px] font-bold text-[var(--v2-accent)]"><BarChart3 className="h-3.5 w-3.5" />{showBreakdown ? t('Hide breakdown') : t('Explore the breakdown')}</Button>;
+  // Breakdowns need a profile, so the icon shows for members only.
+  const breakdownToggle = user && <Button type="button" onClick={() => setShowBreakdown(value => !value)} aria-expanded={showBreakdown} aria-label={showBreakdown ? t('Hide breakdown') : t('Explore the breakdown')} title={t('Explore the breakdown')} className={`v2-meta-icon ${showBreakdown ? 'text-[var(--v2-accent)]' : ''}`}><BarChart3 className="h-[17px] w-[17px]" /></Button>;
 
   // Mouse drag (desktop preview); fingers are handled by useVoteGesture below.
   const begin = (id: number, x: number, y: number) => {
@@ -285,7 +286,6 @@ export default function PreviewCard(props: PreviewCardProps) {
           </div>
           <h2 className="mb-0 mt-3 font-display text-[22px] font-bold leading-[1.12] tracking-[-0.03em]">“{question}”</h2>
           <div className="mt-2.5">{answers}</div>
-          {skipRow}
         </div>
         </>
       )}
@@ -293,7 +293,7 @@ export default function PreviewCard(props: PreviewCardProps) {
       {format === 'compare' && <>
         {header(Boolean(shown.videoA || shown.videoB))}
         {heading}
-        <div className="v2-compare mt-2.5 grid min-h-0 flex-1 grid-cols-2 gap-1.5 px-3">
+        <div className="v2-compare mt-2 grid min-h-0 flex-1 grid-cols-2 gap-1.5 px-3">
           {(['A', 'B'] as Choice[]).map(side => (
             <Button key={side} {...answerProps(side)} className="v2-col flex min-h-0 min-w-0 flex-col text-start disabled:cursor-default">
               <span className="v2-stage relative block min-h-0 w-full flex-1 overflow-hidden rounded-[14px]"><CardMedia poll={shown} side={side} alt={label(side)} /></span>
@@ -301,7 +301,6 @@ export default function PreviewCard(props: PreviewCardProps) {
             </Button>
           ))}
         </div>
-        {skipRow && <div className="px-3">{skipRow}</div>}
       </>}
 
       {(format === 'editorial' || format === 'video') && <>
@@ -310,8 +309,8 @@ export default function PreviewCard(props: PreviewCardProps) {
           <CardMedia poll={poll} alt="" />
           {poll.video && <div className="absolute end-3 top-3 z-20"><SoundButton t={t} /></div>}
         </div>
-        <div className="pt-2.5">{heading}</div>
-        <div className="px-3 pt-2.5">{answers}{skipRow}</div>
+        <div className="pt-2">{heading}</div>
+        <div className="px-3 pt-2">{answers}</div>
       </>}
 
       {format === 'type' && <>
@@ -321,35 +320,28 @@ export default function PreviewCard(props: PreviewCardProps) {
           {context && <p className="v2-ctx v2-type-ctx">{context}</p>}
           <span className="min-h-5 flex-1" />
           {answers}
-          {skipRow}
         </div>
       </>}
 
 
-      <div className="v2-card-footer flex-none bg-[var(--v2-surface)] px-3 py-1">
-        <div className="flex items-center gap-1.5 text-[12px] text-[var(--v2-muted)]">
-          <Users className="h-3.5 w-3.5" />
-          <span data-testid="card-count"><>{poll.evidenceKind === 'unavailable' ? t('More evidence is needed for a reliable finding.') : result ? pickCountLabel(result, lang) : isEarlyResult(poll.votes, poll.evidenceKind) ? (choice ? lowVoteLabel(poll.votes, lang) : chooseLabel(poll.votes, lang)) : poll.votes === 0 ? t('No recorded votes yet') : recordedCount}{poll.evidenceKind === 'example' ? ` · ${t('Example data')}` : ''}</></span>
-          <span className="flex-1" />
-          {revealed && !props.inCarousel && breakdownToggle}
-          {!choice && revealed && <span>{t('Result revealed without voting')}</span>}
+      {/* One small meta line: votes (or the person's standing after their pick), then skip, like and share. */}
+      <div className="v2-card-footer flex-none bg-[var(--v2-surface)] px-3">
+        <div className="v2-meta flex items-center gap-0.5 text-[12px] text-[var(--v2-muted)]">
+          {!result && <Users className="me-1 h-3.5 w-3.5 flex-none" />}
+          <p data-testid="card-count" className="m-0 min-w-0 flex-1 truncate">
+            {result
+              ? <><strong data-testid="pick-standing" data-standing={result.standing} className="font-extrabold text-[var(--v2-accent)]">{t(STANDING_TEXT[result.standing])}</strong>{user && ` · ${pickCountLabel(result, lang)}`}</>
+              : <>{poll.evidenceKind === 'unavailable' ? t('More evidence is needed for a reliable finding.') : isEarlyResult(poll.votes, poll.evidenceKind) ? (choice ? lowVoteLabel(poll.votes, lang) : chooseLabel(poll.votes, lang)) : poll.votes === 0 ? t('No recorded votes yet') : recordedCount}{!choice && revealed ? ` · ${t('Result revealed without voting')}` : ''}</>}
+            {poll.evidenceKind === 'example' ? ` · ${t('Example data')}` : ''}
+            {result && !user && <> · <Button type="button" onClick={() => navigate('/auth')} data-testid="pick-sign-in" className="inline font-bold text-[var(--v2-accent)] underline">{t('Sign in to count it')}</Button></>}
+          </p>
+          {skipIcons}
+          {revealed && breakdownToggle}
           {!isLive && <LikeButton pollId={poll.id} t={t} lang={lang} />}
           {!isLive && <Button type="button" onClick={() => setShowShare(value => !value)} aria-expanded={showShare} aria-label={t('Share')} title={t('Share')} className={`v2-share-toggle grid h-9 w-9 flex-none place-items-center rounded-full ${showShare ? 'bg-[var(--v2-accent-soft)] text-[var(--v2-accent)]' : 'text-[var(--v2-ink)]'}`}><Share2 className="h-[19px] w-[19px]" /></Button>}
+          {props.inCarousel && choice && props.onCarouselNext && <Button type="button" onClick={props.onCarouselNext} data-testid="carousel-next" className="-me-1.5 flex min-h-9 flex-none items-center gap-0.5 px-1.5 text-[12px] font-extrabold text-[var(--v2-accent)]">{t('Next')}<ChevronRight className="v2-rtl-flip h-4 w-4" /></Button>}
+          {isDrop && revealed && onNext && <Button type="button" onClick={onNext} className="ms-1 flex min-h-8 flex-none items-center gap-0.5 rounded-xl bg-[var(--v2-accent)] px-2.5 text-[11px] font-extrabold text-[var(--v2-on-accent)]">{t('Next question')}<ChevronRight className="v2-rtl-flip h-3.5 w-3.5" /></Button>}
         </div>
-        {/* Collections: result line, breakdown and Next share one fixed row, so every slide lines up. */}
-        {props.inCarousel ? revealed && (
-          <div className="flex min-h-9 items-center gap-2">
-            {result && <p data-testid="pick-standing" data-standing={result.standing} className="m-0 min-w-0 truncate text-[12px] font-extrabold text-[var(--v2-accent)]">{t(STANDING_TEXT[result.standing])}</p>}
-            <span className="flex-1" />
-            {breakdownToggle}
-            {choice && props.onCarouselNext && <Button type="button" onClick={props.onCarouselNext} data-testid="carousel-next" className="-me-1.5 flex min-h-9 flex-none items-center gap-1 px-1.5 text-[12px] font-extrabold text-[var(--v2-accent)]">{t('Next')}<ChevronRight className="v2-rtl-flip h-4 w-4" /></Button>}
-          </div>
-        ) : result && <p data-testid="pick-standing" data-standing={result.standing} className="m-0 pb-1 text-[12px] font-extrabold text-[var(--v2-accent)]">{t(STANDING_TEXT[result.standing])}</p>}
-        {result && !user && <Button type="button" onClick={() => navigate('/auth')} data-testid="pick-sign-in" className="flex min-h-9 items-center text-[12px] font-bold text-[var(--v2-accent)] underline">{t('Sign in so your pick counts')}</Button>}
-        {isDrop && revealed && onNext && <div className="flex min-h-9 items-center gap-1">
-          <span className="flex-1" />
-          <Button type="button" onClick={onNext} className="flex min-h-10 items-center gap-1 rounded-xl bg-[var(--v2-accent)] px-3 text-[10px] font-extrabold text-[var(--v2-on-accent)]">{t('Next question')}<ChevronRight className="v2-rtl-flip h-3.5 w-3.5" /></Button>
-        </div>}
         {choice && user && format === 'type' && <Button onClick={() => navigate('/taste-profile')} className="v2-taste-link mt-1 flex min-h-11 w-full items-center gap-2 border-t border-[var(--v2-line)] text-start text-[11px] font-semibold text-[var(--v2-accent)]"><Sparkles className="h-4 w-4" />{t('Explore your Taste Profile & Decision Identity')}<ChevronRight className="v2-rtl-flip ms-auto h-4 w-4" /></Button>}
         {revealed && showBreakdown && <ResultBreakdown poll={poll} lang={lang} t={t} />}
         {showShare && !isLive && <PreviewShare poll={poll} lang={lang} t={t} choice={choice} resultsVisible={revealed && canShowPercentages(poll.votes, poll.evidenceKind)} />}
