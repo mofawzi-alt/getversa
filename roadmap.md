@@ -221,4 +221,10 @@
 - [x] Changed video fields only; existing option photos retained as fallbacks, Cardio gets its extracted full-card poster. Four extra option stills saved in poll-images under the question IDs, named <option>-20261224-still.jpg.
 - [x] Verified unchanged question fields and vote-row counts (3 / 8 / 15); activation untouched, notification triggers not invoked.
 - [x] Browser: four real option videos play on Home (one question selected locally at a time); Cardio file plays directly, existing Female audience preserved. No picks submitted.
-- [ ] Re-publish approved web state.
+- [x] Re-publish approved web state.
+
+## Videos with sound + Home sound button — 24 Dec
+- [x] Re-uploaded the five videos with sound (new file names ...-sound-20261224.mp4) plus five stills; only video fields changed on 681ac911 (Basbousa A / Kunafa B), 1006d573 (Foul & Ta'ameya A / Avocado Toast B), 471e2c1f (Cardio full-card + poster).
+- [x] "Heater or blanket?" does not exist (questions or calendar); nothing created, video not uploaded.
+- [x] One sound button per Home video card; shared on/off choice across questions; both option videos sound together. Tested (unit + phone-size browser, no picks).
+- [ ] Real iPhone / iPhone-app sound not checked.

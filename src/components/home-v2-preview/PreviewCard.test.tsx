@@ -180,6 +180,28 @@ describe('Home video questions', () => {
     expect(onVote).toHaveBeenCalledTimes(1);
     expect(onVote).toHaveBeenCalledWith(previewPolls[0].id, 'B');
   });
+  it('shows one sound button that starts muted, stays on for the next video question, and plays both option sounds together', async () => {
+    const { cardSound } = await import('@/lib/videoSound');
+    cardSound.set(false);
+    const first = mount('split', { poll: { ...previewPolls[0], format: 'split', videoA: 'https://x/a.mp4', videoB: 'https://x/b.mp4' } });
+    const buttons = first.container.querySelectorAll('[data-testid="card-sound"]');
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0].getAttribute('aria-label')).toBe('Unmute video');
+    const videos = () => Array.from(first.container.querySelectorAll('video'));
+    expect(videos().map(v => v.muted)).toEqual([true, true]);
+    fireEvent.click(buttons[0]);
+    expect(videos().map(v => v.muted)).toEqual([false, false]);
+    expect(buttons[0].getAttribute('aria-label')).toBe('Mute video');
+    expect(first.onVote).not.toHaveBeenCalled();
+    first.unmount();
+    // The next video question starts with sound, without another tap.
+    const next = mount('cinematic', { poll: { ...previewPolls[1], format: 'cinematic', video: 'https://x/full.mp4' } });
+    expect(next.container.querySelector('video')!.muted).toBe(false);
+    fireEvent.click(next.container.querySelector('[data-testid="card-sound"]')!);
+    expect(next.container.querySelector('video')!.muted).toBe(true);
+    next.unmount();
+    expect(mount('split').container.querySelector('[data-testid="card-sound"]')).toBeNull();
+  });
   it('keeps the still picture and drops the video when the video fails to load', () => {
     const { container } = mount('cinematic', { poll: { ...previewPolls[0], format: 'cinematic', video: 'https://x/broken.mp4', heroImage: 'https://x/still.jpg' } });
     fireEvent.error(container.querySelector('video')!);

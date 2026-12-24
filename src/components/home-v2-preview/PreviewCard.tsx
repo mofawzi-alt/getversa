@@ -1,4 +1,5 @@
-import { useCallback, useRef, useState, type PointerEvent } from 'react';
+import { useCallback, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
+import { cardSound } from '@/lib/videoSound';
 import { useImagePinch } from '@/hooks/useImagePinch';
 import { useVoteGesture } from '@/hooks/useVoteGesture';
 import VoteHint from '@/components/poll/VoteHint';
@@ -19,7 +20,7 @@ import PreviewShare from './PreviewShare';
 import LikeButton from '@/components/poll/LikeButton';
 import PollOptionImage from '@/components/poll/PollOptionImage';
 import { motion } from 'framer-motion';
-import { BarChart3, Bookmark, Check, ChevronRight, Eye, HandHeart, Maximize2, Radio, Share2, Sparkles, Users } from 'lucide-react';
+import { BarChart3, Bookmark, Check, ChevronRight, Eye, HandHeart, Maximize2, Radio, Share2, Sparkles, Users, Volume2, VolumeX } from 'lucide-react';
 import { AGE_BANDS, AGE_SHARES, type LocalizedText, type PreviewLanguage, type PreviewPoll } from './previewData';
 
 export type PreviewT = (key: string, vars?: Record<string, string | number>) => string;
@@ -61,7 +62,34 @@ const OptionBar = ({ percent }: { percent: number }) => (
   <span className="absolute inset-x-3 bottom-1.5 block h-1 overflow-hidden rounded-full"><span className="absolute inset-0 bg-current opacity-20" /><span className="relative block h-full bg-current" style={{ width: `${percent}%` }} /></span>
 );
 
-function TopRow({ poll, lang, t, onImmersive, dark = true, hideExpand = false }: Pick<PreviewCardProps, 'poll' | 'lang' | 't' | 'onImmersive'> & { dark?: boolean; hideExpand?: boolean }) {
+/** One sound switch for the whole feed: off to start, stays on across video questions until turned off. */
+function SoundButton({ t }: { t: PreviewT }) {
+  const on = useSyncExternalStore(cardSound.subscribe, cardSound.isOn);
+  return (
+    <Button
+      type="button"
+      data-testid="card-sound"
+      aria-pressed={on}
+      aria-label={on ? t('Mute video') : t('Unmute video')}
+      onClick={(event) => { event.stopPropagation(); cardSound.set(!on); }}
+      className="grid h-8 w-8 flex-none place-items-center rounded-full border border-[rgb(var(--v2-on-accent-rgb)/0.25)] bg-[rgb(var(--v2-dark-rgb)/0.45)] text-[var(--v2-on-accent)]"
+    >
+      {on ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+    </Button>
+  );
+}
+
+function TopRow({ poll, lang, t, onImmersive, dark = true, hideExpand = false, sound = false }: Pick<PreviewCardProps, 'poll' | 'lang' | 't' | 'onImmersive'> & { dark?: boolean; hideExpand?: boolean; sound?: boolean }) {
+  const expand = !hideExpand && (
+    <Button
+      type="button"
+      onClick={onImmersive}
+      aria-label={t('Full screen')}
+      className={`grid h-8 w-8 flex-none place-items-center rounded-full ${dark ? 'border border-[rgb(var(--v2-on-accent-rgb)/0.25)] bg-[rgb(var(--v2-dark-rgb)/0.45)] text-[var(--v2-on-accent)]' : 'bg-[var(--v2-accent-soft)] text-[var(--v2-accent)]'}`}
+    >
+      <Maximize2 className="h-4 w-4" />
+    </Button>
+  );
   return (
     <div className="flex items-center justify-between gap-2">
       <div className="flex min-w-0 items-center gap-1.5">
@@ -69,14 +97,7 @@ function TopRow({ poll, lang, t, onImmersive, dark = true, hideExpand = false }:
           {text(poll.category, lang)}
         </span>
       </div>
-      {!hideExpand && <Button
-        type="button"
-        onClick={onImmersive}
-        aria-label={t('Full screen')}
-        className={`grid h-8 w-8 flex-none place-items-center rounded-full ${dark ? 'border border-[rgb(var(--v2-on-accent-rgb)/0.25)] bg-[rgb(var(--v2-dark-rgb)/0.45)] text-[var(--v2-on-accent)]' : 'bg-[var(--v2-accent-soft)] text-[var(--v2-accent)]'}`}
-      >
-        <Maximize2 className="h-4 w-4" />
-      </Button>}
+      {sound ? <div className="flex flex-none items-center gap-2"><SoundButton t={t} />{expand}</div> : expand}
     </div>
   );
 }
@@ -129,7 +150,7 @@ function CardMedia({ poll, side, alt, className = '' }: { poll: PreviewPoll; sid
   if (!video) return <img data-pinch-image src={still} alt={alt} className={`absolute inset-0 h-full w-full object-cover ${className}`.trim()} />;
   return (
     <div data-testid={`card-video-${side ?? 'full'}`} className={`absolute inset-0 ${className}`.trim()}>
-      <PollOptionImage imageUrl={still || null} videoUrl={video} option={alt} question={poll.question.en} side={side ?? 'A'} soundToggle={false} playGroup={poll.id} />
+      <PollOptionImage imageUrl={still || null} videoUrl={video} option={alt} question={poll.question.en} side={side ?? 'A'} soundToggle={false} followSound playGroup={poll.id} />
     </div>
   );
 }
@@ -371,7 +392,7 @@ export default function PreviewCard(props: PreviewCardProps) {
             <SplitHalf poll={shown} side="B" lang={lang} choice={choice} revealed={revealed} onVote={() => voteChoice('B')} />
             {/* Question sits on the imagery; taps and swipes pass through to the two sides. */}
             <div className="v2-split-head pointer-events-none absolute inset-x-0 top-0 z-20 px-3 pb-12 pt-3 text-[var(--v2-on-accent)]">
-              <div className="pointer-events-auto"><TopRow poll={poll} lang={lang} t={t} onImmersive={onImmersive} hideExpand={immersive} /></div>
+              <div className="pointer-events-auto"><TopRow poll={poll} lang={lang} t={t} onImmersive={onImmersive} hideExpand={immersive} sound={Boolean(shown.videoA || shown.videoB)} /></div>
               <h2 className="mb-0 mt-2.5 font-display text-[26px] font-bold leading-[1.12] tracking-[-0.03em]">{question}</h2>
               {context && <p className="v2-hide-short mb-0 mt-1 truncate text-[12px] opacity-85">{context}</p>}
             </div>
@@ -384,7 +405,7 @@ export default function PreviewCard(props: PreviewCardProps) {
         <div className={`relative isolate overflow-hidden bg-[var(--v2-dark)] ${fill ? 'v2-fill-stage v2-fill-tall flex-1' : 'v2-cinematic-stage'}`} style={immersive ? { minHeight: 0 } : undefined}>
           <CardMedia poll={poll} alt="" />
           <div className="v2-cinematic-shade absolute inset-0" />
-          <div className="absolute inset-x-3 top-3 z-20"><TopRow poll={poll} lang={lang} t={t} onImmersive={onImmersive} hideExpand={immersive} /></div>
+          <div className="absolute inset-x-3 top-3 z-20"><TopRow poll={poll} lang={lang} t={t} onImmersive={onImmersive} hideExpand={immersive} sound={Boolean(poll.video)} /></div>
           <div className="absolute inset-x-3 top-14 z-10 text-[var(--v2-on-accent)]">
             <h2 className="m-0 font-display text-[30px] font-bold leading-[1.1] tracking-[-0.035em]">{question}</h2>
             {context && <p className="mt-2 text-[13px] leading-snug opacity-85">{context}</p>}

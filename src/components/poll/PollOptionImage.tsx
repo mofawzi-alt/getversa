@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback, useId, memo } from 'react';
 import { Loader2, Volume2, VolumeX } from 'lucide-react';
 import { getOptimizedPollImageSrc, getPollDisplayImageSrc, handlePollImageError, resolvePollMediaUrl } from '@/lib/pollImages';
 import { getBrandColor, getImageTreatment } from '@/lib/brandDetection';
-import { videoSound } from '@/lib/videoSound';
+import { cardSound, videoSound } from '@/lib/videoSound';
 import { enterScreen } from '@/lib/videoPlayback';
 import { isVideoUrl } from '@/lib/pollVideo';
 import { useT } from '@/hooks/useT';
@@ -35,6 +35,8 @@ interface PollOptionImageProps {
   soundToggle?: boolean;
   /** Videos of the same question share a group and play together; other questions' videos pause. */
   playGroup?: string;
+  /** Follow Home's shared sound choice (the card shows one sound button) instead of this video's own button. */
+  followSound?: boolean;
 }
 
 
@@ -58,12 +60,14 @@ function PollOptionImageComponent({
   videoUrl = null,
   soundToggle = true,
   playGroup,
+  followSound = false,
 }: PollOptionImageProps) {
   const { t } = useT();
   const [loaded, setLoaded] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const instanceId = useId();
   const [unmuted, setUnmuted] = useState(false);
+  const [sharedSound, setSharedSound] = useState(() => followSound && cardSound.isOn());
   const [videoReady, setVideoReady] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
   // A video given on its own, or (older questions) a video saved in the picture field.
@@ -110,13 +114,28 @@ function PollOptionImageComponent({
     video.defaultMuted = true;
     video.muted = true;
     video.setAttribute('muted', '');
+    // Starts silent unless the person already turned sound on for the feed. If the browser refuses
+    // sound without a fresh tap, keep playing silently and show sound as off so one tap brings it back.
+    const start = () => {
+      video.muted = !(followSound && cardSound.isOn());
+      try {
+        const started = video.play();
+        if (started && typeof started.catch === 'function') started.catch((err: unknown) => {
+          if (video.muted || (err as { name?: string })?.name !== 'NotAllowedError') return;
+          video.muted = true;
+          cardSound.set(false);
+          const again = video.play();
+          if (again && typeof again.catch === 'function') again.catch(() => {});
+        });
+      } catch { /* still stays */ }
+    };
     video.setAttribute('playsinline', '');
     video.setAttribute('webkit-playsinline', '');
     video.src = videoSrc;
     const leave = enterScreen({
       group: playGroup || instanceId,
       // Refused autoplay (for example Low Power Mode) simply leaves the still picture showing.
-      play: () => { try { const started = video.play(); if (started && typeof started.catch === 'function') started.catch(() => {}); } catch { /* still stays */ } },
+      play: start,
       pause: () => { try { video.pause(); } catch { /* nothing playing */ } },
     });
     return () => {
@@ -125,7 +144,24 @@ function PollOptionImageComponent({
       video.removeAttribute('src');
       try { video.load(); } catch { /* nothing to release */ }
     };
-  }, [videoVisible, videoSrc, videoFailed, playGroup, instanceId]);
+  }, [videoVisible, videoSrc, videoFailed, playGroup, instanceId, followSound]);
+
+  // Home's shared sound switch: applied straight to the element inside the tap, which iPhone requires for sound.
+  useEffect(() => {
+    if (!followSound) return;
+    setSharedSound(cardSound.isOn());
+    return cardSound.subscribe((on) => {
+      setSharedSound(on);
+      const video = videoRef.current;
+      if (!video) return;
+      video.muted = !on;
+      if (on && !video.paused) {
+        video.volume = 1;
+        const p = video.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
+    });
+  }, [followSound]);
 
   useEffect(() => () => observerRef.current?.disconnect(), []);
 
@@ -210,7 +246,7 @@ function PollOptionImageComponent({
               objectPosition: style.objectPosition,
             }}
             loop
-            muted={!unmuted}
+            muted={!(followSound ? sharedSound : unmuted)}
             playsInline
             preload="metadata"
             disablePictureInPicture
