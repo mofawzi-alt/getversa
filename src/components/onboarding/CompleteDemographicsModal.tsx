@@ -2,13 +2,15 @@ import { useState } from 'react';
 import { ChevronDown, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { useT } from '@/hooks/useT';
+import { trackSignupStep } from '@/lib/visitTracking';
 import { AGE_RANGES, COUNTRIES, GENDERS, citiesFor, detectCountry } from '@/lib/demographics';
 
-const selectClass = "flex h-11 w-full rounded-xl border border-border bg-secondary/60 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 appearance-none cursor-pointer";
+const selectClass = "flex h-11 w-full rounded-xl border border-border bg-secondary/60 ps-3 pe-9 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 appearance-none cursor-pointer";
 
 export default function CompleteDemographicsModal() {
   const { t } = useT();
@@ -17,6 +19,7 @@ export default function CompleteDemographicsModal() {
   const [gender, setGender] = useState(profile?.gender || '');
   const [country, setCountry] = useState(profile?.country || detectCountry());
   const [city, setCity] = useState(profile?.city || '');
+  const [adult, setAdult] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const cities = citiesFor(country);
@@ -28,6 +31,7 @@ export default function CompleteDemographicsModal() {
     if (!gender) return toast.error(t('Please select your gender'));
     if (!country) return toast.error(t('Please select your country'));
     if (!city) return toast.error(t('Please select your city'));
+    if (!adult) return toast.error(t("Please confirm you're 18 or older"));
 
     setLoading(true);
     try {
@@ -41,6 +45,7 @@ export default function CompleteDemographicsModal() {
         })
         .eq('id', user.id);
       if (error) throw error;
+      void trackSignupStep('completed', user.id);
       await refreshProfile();
       toast.success(t('Profile completed!'));
     } catch (err: any) {
@@ -59,6 +64,9 @@ export default function CompleteDemographicsModal() {
           <p className="text-sm text-muted-foreground">
             {t('Takes 10 seconds. Helps us show you what people like you are voting on.')}
           </p>
+          <p className="text-sm text-foreground">
+            {t('So results can show how ages, cities and men vs women choose')}
+          </p>
         </div>
 
         <div className="space-y-3">
@@ -69,7 +77,7 @@ export default function CompleteDemographicsModal() {
                 <option value="" disabled>{t('Select age range')}</option>
                 {AGE_RANGES.map(a => <option key={a} value={a}>{a}</option>)}
               </select>
-              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+              <ChevronDown className="absolute end-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
             </div>
           </div>
 
@@ -80,7 +88,7 @@ export default function CompleteDemographicsModal() {
                 <option value="" disabled>{t('Select gender')}</option>
                 {GENDERS.map(g => <option key={g} value={g}>{t(g)}</option>)}
               </select>
-              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+              <ChevronDown className="absolute end-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
             </div>
           </div>
 
@@ -89,9 +97,9 @@ export default function CompleteDemographicsModal() {
             <div className="relative">
               <select id="profile-country" value={country} onChange={(e) => { setCountry(e.target.value); setCity(''); }} className={selectClass} disabled={loading}>
                 <option value="" disabled>{t('Select country')}</option>
-                {COUNTRIES.map(c => <option key={c} value={c}>{c}</option>)}
+                {COUNTRIES.map(c => <option key={c} value={c}>{t(c)}</option>)}
               </select>
-              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+              <ChevronDown className="absolute end-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
             </div>
           </div>
 
@@ -100,11 +108,16 @@ export default function CompleteDemographicsModal() {
             <div className="relative">
               <select id="profile-city" value={city} onChange={(e) => setCity(e.target.value)} className={selectClass} disabled={loading || !country}>
                 <option value="" disabled>{country ? t('Select city') : t('Select country first')}</option>
-                {cities.map(c => <option key={c} value={c}>{c}</option>)}
+                {cities.map(c => <option key={c} value={c}>{t(c)}</option>)}
               </select>
-              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+              <ChevronDown className="absolute end-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
             </div>
           </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Checkbox id="profile-adult" checked={adult} onCheckedChange={(checked) => setAdult(checked === true)} disabled={loading} />
+          <label htmlFor="profile-adult" className="text-sm text-foreground cursor-pointer">{t("I'm 18 or older")}</label>
         </div>
 
         <Button type="submit" disabled={loading} className="w-full h-12 rounded-xl font-bold">

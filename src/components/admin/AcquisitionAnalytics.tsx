@@ -21,6 +21,14 @@ const SECTIONS: { key: string; title: string; first: string }[] = [
   { key: 'campaign', title: 'By campaign (utm_source / utm_campaign)', first: 'Campaign' },
 ];
 
+interface StepRow { dimension: string; label: string; shown: number; created: number; completed: number }
+const STEP_SECTIONS: { key: string; title: string; first: string }[] = [
+  { key: 'total', title: 'All sign-up screens', first: '' },
+  { key: 'device', title: 'By device', first: 'Device' },
+  { key: 'source', title: 'By source (utm_source)', first: 'Source' },
+];
+const share = (part: number, whole: number) => (whole > 0 ? `${part} (${Math.round((part / whole) * 100)}%)` : String(part));
+
 const pretty = (label: string) =>
   label.replace(/^android/, 'Android').replace(/^iphone/, 'iPhone').replace(/^desktop/, 'Desktop').replace(/^other/, 'Other');
 
@@ -41,6 +49,21 @@ export default function AcquisitionAnalytics() {
         signups: Number(r.signups),
         eligible: Number(r.eligible),
         day2: Number(r.day2),
+      }));
+    },
+  });
+
+  const steps = useQuery({
+    queryKey: ['admin-signup-funnel', days],
+    queryFn: async (): Promise<StepRow[]> => {
+      const { data, error } = await supabase.rpc('get_signup_funnel', { p_days: days });
+      if (error) throw error;
+      return (data ?? []).map((r) => ({
+        dimension: r.dimension,
+        label: r.label,
+        shown: Number(r.shown),
+        created: Number(r.created),
+        completed: Number(r.completed),
       }));
     },
   });
@@ -120,6 +143,58 @@ export default function AcquisitionAnalytics() {
               </div>
             );
           })}
+
+        <div className="border-t pt-6" data-testid="signup-steps">
+          <h3 className="text-base font-semibold">Sign-up steps</h3>
+          <p className="mb-4 text-sm text-muted-foreground">
+            Visits where the sign-up screen was shown, an account was created, and the profile screen was completed.
+            Percentages are out of visits that saw the sign-up screen. Recording started 24 Dec 2026.
+          </p>
+          {steps.isLoading && (
+            <div className="flex justify-center py-8">
+              <Loader2 className="h-6 w-6 animate-spin text-primary" />
+            </div>
+          )}
+          {steps.error && <p className="text-sm text-destructive">Could not load these numbers. Please try again.</p>}
+          {steps.data && (
+            <div className="space-y-6">
+              {STEP_SECTIONS.map((section) => {
+                const rows = steps.data.filter((r) => r.dimension === section.key);
+                return (
+                  <div key={section.key}>
+                    <h4 className="mb-2 text-sm font-semibold">{section.title}</h4>
+                    {rows.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">Nothing recorded in this period yet.</p>
+                    ) : (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-sm">
+                          <thead>
+                            <tr className="border-b text-left text-xs text-muted-foreground">
+                              <th className="py-2 pr-3 font-medium">{section.first}</th>
+                              <th className="py-2 pr-3 text-right font-medium">Sign-up shown</th>
+                              <th className="py-2 pr-3 text-right font-medium">Account created</th>
+                              <th className="py-2 text-right font-medium">Profile completed</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {rows.map((r) => (
+                              <tr key={r.label} className="border-b last:border-0">
+                                <td className="py-2 pr-3">{section.key === 'total' ? 'All' : pretty(r.label)}</td>
+                                <td className="py-2 pr-3 text-right tabular-nums">{r.shown}</td>
+                                <td className="py-2 pr-3 text-right tabular-nums">{share(r.created, r.shown)}</td>
+                                <td className="py-2 text-right tabular-nums">{share(r.completed, r.shown)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </CardContent>
     </Card>
   );

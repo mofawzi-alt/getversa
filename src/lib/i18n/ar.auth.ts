@@ -206,6 +206,10 @@ const dict: Record<string, string> = {
   "Your info is private. Used only to personalize your feed.": "بياناتك خاصة. بنستخدمها بس عشان نخصص لك المحتوى.",
   "Male": "ذكر",
   "Female": "أنثى",
+  "So results can show how ages, cities and men vs women choose": "عشان النتايج توريك الأعمار والمدن والرجالة والستات بيختاروا إزاي",
+  "I'm 18 or older": "أنا عندي 18 سنة أو أكتر",
+  "Please confirm you're 18 or older": "لازم تأكد إن سنك 18 سنة أو أكتر",
+  "Don't have an account? ": "معندكش حساب؟ ",
 };
 
 export default dict;
