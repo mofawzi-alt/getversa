@@ -214,3 +214,11 @@
 - [x] Shared JPG/PNG photo and MP4 video validation, including contents and extension; preserve existing size limits.
 - [x] Verified existing-question full-card and per-option video saving with separate still frames; browser intercepted all uploads and saves, no live questions modified.
 - [x] Publishing requested for getversa.app; deployment completion is not yet verified.
+
+## Attach five uploaded videos — 24 Dec
+- [x] Uploaded five original MP4s (all H.264, under 5 MB) and extracted/uploaded five JPG stills.
+- [x] Basbousa/Kunafa: 681ac911-53fd-48c8-b857-89ce0577f240, matched by name; brunch: 1006d573-6bdf-4420-a9d4-64dadde12fea, Foul & Ta’ameya / Avocado Toast matched by name; Cardio full-card: 471e2c1f-ec2c-4970-b984-07f7cd9f563f.
+- [x] Changed video fields only; existing option photos retained as fallbacks, Cardio gets its extracted full-card poster. Four extra option stills saved in poll-images under the question IDs, named <option>-20261224-still.jpg.
+- [x] Verified unchanged question fields and vote-row counts (3 / 8 / 15); activation untouched, notification triggers not invoked.
+- [x] Browser: four real option videos play on Home (one question selected locally at a time); Cardio file plays directly, existing Female audience preserved. No picks submitted.
+- [ ] Re-publish approved web state.
