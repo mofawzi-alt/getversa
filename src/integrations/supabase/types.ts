@@ -2400,6 +2400,10 @@ export type Database = {
           target_countries: string[] | null
           target_country: string | null
           target_gender: string | null
+          video_a_url: string | null
+          video_b_url: string | null
+          video_poster_url: string | null
+          video_url: string | null
           weight_score: number | null
         }
         ComputedFields: never
@@ -2450,6 +2454,10 @@ export type Database = {
           target_countries?: string[] | null
           target_country?: string | null
           target_gender?: string | null
+          video_a_url?: string | null
+          video_b_url?: string | null
+          video_poster_url?: string | null
+          video_url?: string | null
           weight_score?: number | null
         }
         Update: {
@@ -2499,6 +2507,10 @@ export type Database = {
           target_countries?: string[] | null
           target_country?: string | null
           target_gender?: string | null
+          video_a_url?: string | null
+          video_b_url?: string | null
+          video_poster_url?: string | null
+          video_url?: string | null
           weight_score?: number | null
         }
         Relationships: [
@@ -4147,6 +4159,15 @@ export type Database = {
           longest_streak: number
           points: number
           username: string
+        }[]
+      }
+      get_media_pick_stats: {
+        Args: { p_days?: number }
+        Returns: {
+          media: string
+          picks: number
+          questions: number
+          reached_ten: number
         }[]
       }
       get_my_client_campaigns: {

@@ -141,6 +141,13 @@
       "when": 1798105032309,
       "tag": "0019_signup_step_tracking",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798109616772,
+      "tag": "0020_question_videos",
+      "breakpoints": true
     }
   ]
 }
