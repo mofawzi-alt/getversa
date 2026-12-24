@@ -17,6 +17,10 @@ export interface PreviewPoll {
   heroImage: string;
   imageA: string;
   imageB: string;
+  /** Videos, when the question has them: one for the whole card, or one per option. The images above are their stills. */
+  video?: string;
+  videoA?: string;
+  videoB?: string;
   votes: number;
   /** Genuine votes per option, when the count source could be read. */
   votesA?: number;

@@ -67,11 +67,11 @@ describe('Home V2 newly published questions', () => {
     expect(mocks.requests[1].filters).toContainEqual(['range', 40, 79]);
   });
 
-  it('continues category pagination through a page containing only excluded videos', async () => {
+  it('continues category pagination through a page containing only expired questions', async () => {
     mocks.from.mockImplementation(() => {
       const chain: any = {};
       for (const method of ['select', 'eq', 'ilike', 'or', 'order', 'range']) chain[method] = () => chain;
-      chain.then = (resolve: any) => Promise.resolve({ data: Array.from({ length: 40 }, (_, i) => ({ id: String(i), image_a_url: '/video.mp4' })), error: null }).then(resolve);
+      chain.then = (resolve: any) => Promise.resolve({ data: Array.from({ length: 40 }, (_, i) => ({ id: String(i), ends_at: '2020-01-01T00:00:00Z' })), error: null }).then(resolve);
       return chain;
     });
     useLiveDebateFeed(true, false, 'Money');
@@ -137,5 +137,17 @@ describe('Home V2 newly published questions', () => {
     expect(mocks.rpc.mock.calls.every(([name]: [string]) => name === 'get_genuine_poll_counts')).toBe(true);
     expect(page.polls.find((p: any) => p.id === 'older-0')).toMatchObject({ totalVotes: 4, votesA: 3, votesB: 1, percentA: 75, percentB: 25 });
     expect(page.polls.find((p: any) => p.id === 'older-1')).toMatchObject({ totalVotes: 0, percentA: 50, percentB: 50 });
+  });
+
+  it('keeps video questions in the feed', async () => {
+    mocks.from.mockImplementation(() => {
+      const chain: any = {};
+      for (const method of ['select', 'eq', 'ilike', 'or', 'order', 'range']) chain[method] = () => chain;
+      chain.then = (resolve: any) => Promise.resolve({ data: [{ id: 'full', video_url: 'https://x/full.mp4', image_a_url: '/a.jpg', image_b_url: '/b.jpg' }, { id: 'old', image_a_url: '/video.mp4', image_b_url: '/b.jpg' }], error: null }).then(resolve);
+      return chain;
+    });
+    useLiveDebateFeed(true, false, 'Money');
+    const page = await mocks.query.queryFn({ pageParam: 0 });
+    expect(page.polls.map((p: any) => p.id)).toEqual(['full', 'old']);
   });
 });

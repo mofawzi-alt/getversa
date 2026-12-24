@@ -3,6 +3,8 @@ import { Loader2, Volume2, VolumeX } from 'lucide-react';
 import { getOptimizedPollImageSrc, getPollDisplayImageSrc, handlePollImageError, resolvePollMediaUrl } from '@/lib/pollImages';
 import { getBrandColor, getImageTreatment } from '@/lib/brandDetection';
 import { videoSound } from '@/lib/videoSound';
+import { enterScreen } from '@/lib/videoPlayback';
+import { isVideoUrl } from '@/lib/pollVideo';
 import { useT } from '@/hooks/useT';
 
 /**
@@ -27,25 +29,14 @@ interface PollOptionImageProps {
   loading?: 'eager' | 'lazy';
   /** Card type for image treatment. Default 'hero' */
   variant?: CardVariant;
+  /** A video to play over the picture; `imageUrl` is then its still frame. */
+  videoUrl?: string | null;
+  /** Show the sound button on a video. Off where the media sits inside a vote button. */
+  soundToggle?: boolean;
+  /** Videos of the same question share a group and play together; other questions' videos pause. */
+  playGroup?: string;
 }
 
-const VIDEO_EXTENSIONS = ['.mp4', '.webm', '.mov', '.ogg'];
-
-function isVideoUrl(url: string | null): boolean {
-  if (!url) return false;
-  const lower = url.split('?')[0].toLowerCase();
-  return VIDEO_EXTENSIONS.some(ext => lower.endsWith(ext));
-}
-
-function handleVideoError(e: React.SyntheticEvent<HTMLVideoElement>) {
-  const video = e.currentTarget;
-  const fallback = video.dataset.fallbackSrc;
-  if (!fallback || video.dataset.fallbackApplied) return;
-  video.dataset.fallbackApplied = 'true';
-  video.src = fallback;
-  video.load();
-  video.play().catch(() => {});
-}
 
 /**
  * Unified media component for poll options.
@@ -64,15 +55,23 @@ function PollOptionImageComponent({
   draggable = false,
   loading = 'lazy',
   variant = 'hero',
+  videoUrl = null,
+  soundToggle = true,
+  playGroup,
 }: PollOptionImageProps) {
   const { t } = useT();
   const [loaded, setLoaded] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const instanceId = useId();
   const [unmuted, setUnmuted] = useState(false);
+  const [videoReady, setVideoReady] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
+  // A video given on its own, or (older questions) a video saved in the picture field.
+  const pictureIsVideo = isVideoUrl(imageUrl);
+  const videoSource = videoUrl || (pictureIsVideo ? imageUrl : null);
 
   const imgSrc = getPollDisplayImageSrc({
-    imageUrl,
+    imageUrl: pictureIsVideo ? null : imageUrl,
     option,
     question,
     side,
@@ -83,7 +82,8 @@ function PollOptionImageComponent({
     quality: loading === 'eager' ? 74 : 68,
     resize: variant === 'history' ? 'contain' : 'cover',
   }) || imgSrc;
-  const videoSrc = resolvePollMediaUrl(imageUrl) || undefined;
+  const videoSrc = resolvePollMediaUrl(videoSource) || undefined;
+  const stillSrc = !pictureIsVideo && imageUrl ? displayImgSrc : null;
 
   // Lazy-load & autoplay video only when visible
   const observerRef = useRef<IntersectionObserver | null>(null);
@@ -94,20 +94,38 @@ function PollOptionImageComponent({
     if (observerRef.current) observerRef.current.disconnect();
     if (!node) return;
     containerRef.current = node;
+    if (typeof IntersectionObserver === 'undefined') { setVideoVisible(true); return; }
     observerRef.current = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setVideoVisible(true);
-          if (videoRef.current) videoRef.current.play().catch(() => {});
-        } else {
-          setVideoVisible(false);
-          if (videoRef.current) videoRef.current.pause();
-        }
-      },
+      ([entry]) => setVideoVisible(entry.isIntersecting),
       { threshold: 0.25 }
     );
     observerRef.current.observe(node);
   }, []);
+
+  // On screen: load and play, muted and inline (the iPhone app needs both set on the element itself).
+  // Off screen: pause and let go of the file, so only what is being watched uses the phone's video decoder.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !videoSrc || videoFailed || !videoVisible) return;
+    video.defaultMuted = true;
+    video.muted = true;
+    video.setAttribute('muted', '');
+    video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', '');
+    video.src = videoSrc;
+    const leave = enterScreen({
+      group: playGroup || instanceId,
+      // Refused autoplay (for example Low Power Mode) simply leaves the still picture showing.
+      play: () => { try { const started = video.play(); if (started && typeof started.catch === 'function') started.catch(() => {}); } catch { /* still stays */ } },
+      pause: () => { try { video.pause(); } catch { /* nothing playing */ } },
+    });
+    return () => {
+      leave();
+      setVideoReady(false);
+      video.removeAttribute('src');
+      try { video.load(); } catch { /* nothing to release */ }
+    };
+  }, [videoVisible, videoSrc, videoFailed, playGroup, instanceId]);
 
   useEffect(() => () => observerRef.current?.disconnect(), []);
 
@@ -148,47 +166,61 @@ function PollOptionImageComponent({
     });
   }, [instanceId]);
 
-  // Video treatment
-  if (isVideoUrl(imageUrl)) {
+  // Video treatment: the still picture sits underneath, the video fades in over it once it is playing.
+  if (videoSource) {
     const videoStyles: Record<CardVariant, { objectFit: string; objectPosition: string }> = {
       hero: { objectFit: 'cover', objectPosition: 'center' },
       browse: { objectFit: 'cover', objectPosition: 'center' },
       history: { objectFit: 'contain', objectPosition: 'center' },
     };
     const style = videoStyles[variant];
+    const playing = videoReady && !videoFailed;
 
     return (
       <div
         ref={setupObserver}
-        className={`w-full h-full relative ${className}`}
+        data-video-state={videoFailed ? 'still' : playing ? 'playing' : 'loading'}
+        className={`w-full h-full relative bg-muted ${className}`}
         style={variant === 'history' ? { backgroundColor: 'hsl(var(--muted))' } : undefined}
       >
-        {showLoader && !loaded && (
+        {stillSrc && (
+          <img
+            src={stillSrc}
+            alt={option}
+            className="absolute inset-0 w-full h-full pointer-events-none"
+            style={{ objectFit: style.objectFit as any, objectPosition: style.objectPosition }}
+            onError={(e) => handlePollImageError(e, { option, question, side })}
+            draggable={draggable}
+            loading={loading}
+            decoding="async"
+            data-original-src={imgSrc || undefined}
+          />
+        )}
+        {showLoader && !stillSrc && !playing && !videoFailed && (
           <div className="absolute inset-0 flex items-center justify-center bg-background/20">
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
           </div>
         )}
-        <video
-          ref={videoRef}
-          src={videoVisible ? videoSrc : undefined}
-          data-fallback-src={imgSrc || undefined}
-          className={`w-full h-full pointer-events-none transition-opacity duration-300 ${
-            showLoader && !loaded ? 'opacity-0' : 'opacity-100'
-          }`}
-          style={{
-            objectFit: style.objectFit as any,
-            objectPosition: style.objectPosition,
-          }}
-          autoPlay
-          loop
-          muted={!unmuted}
-          playsInline
-          preload="metadata"
-          onLoadedData={() => setLoaded(true)}
-          onError={handleVideoError}
-          draggable={draggable}
-        />
-        {variant !== 'history' && (
+        {!videoFailed && (
+          <video
+            ref={videoRef}
+            className={`absolute inset-0 w-full h-full pointer-events-none transition-opacity duration-300 ${playing ? 'opacity-100' : 'opacity-0'}`}
+            style={{
+              objectFit: style.objectFit as any,
+              objectPosition: style.objectPosition,
+            }}
+            loop
+            muted={!unmuted}
+            playsInline
+            preload="metadata"
+            disablePictureInPicture
+            disableRemotePlayback
+            onPlaying={() => setVideoReady(true)}
+            onError={() => { if (videoRef.current?.getAttribute('src')) setVideoFailed(true); }}
+            draggable={draggable}
+          />
+        )}
+        {soundToggle && !videoFailed && variant !== 'history' && (
           <button
             type="button"
             onClick={toggleSound as any}

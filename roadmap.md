@@ -203,3 +203,9 @@
 - [x] Morning Drop push leads with yesterday's winning option from 10+ genuine votes, else "N new choices are waiting"; English/Arabic per person. Live from the next morning send.
 - [x] 198 tests pass; signed-in phone-size checks in English and Arabic with stand-in answers and counts in the test browser only. Not published, no Capgo upload.
 - [ ] Owner iPhone check; the notification itself was not sent as a test.
+
+## Cleanup and video questions — 24 Dec
+- [x] Turned off 20 questions (3 named + 17 Sahel / North Coast); votes kept, nothing deleted.
+- [x] Video questions back on Home: full-card or per option, muted/inline/looping, still-frame fallback, 5 MB MP4 limit, share previews use the still, Admin video vs photo comparison.
+- [x] 233 tests pass; guest phone-size checks with stand-in clips, nothing saved. Not published, no Capgo upload.
+- [ ] Owner: upload a first real video question in Admin and check it on iPhone (app needs its next update).

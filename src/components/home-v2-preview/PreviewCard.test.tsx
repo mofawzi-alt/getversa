@@ -165,3 +165,32 @@ describe('Home answer gestures and feedback', () => {
     });
   }
 });
+
+describe('Home video questions', () => {
+  it('plays a full-card video muted, inline and looping over its still, and choosing works like a photo question', () => {
+    const { container, getAllByRole, onVote } = mount('cinematic', { poll: { ...previewPolls[0], format: 'cinematic', video: 'https://x/full.mp4', heroImage: 'https://x/still.jpg' } });
+    const video = container.querySelector('video')!;
+    expect(video.getAttribute('src')).toBe('https://x/full.mp4');
+    expect(video.muted).toBe(true);
+    expect(video.loop).toBe(true);
+    expect(video.hasAttribute('playsinline')).toBe(true);
+    expect(container.querySelector('[data-testid="card-video-full"] img')?.getAttribute('src')).toBe('https://x/still.jpg');
+    expect(container.querySelector('[data-testid="card-video-full"] button')).toBeNull();
+    fireEvent.click(getAllByRole('button').find(button => button.getAttribute('data-vote-side') === 'B')!);
+    expect(onVote).toHaveBeenCalledTimes(1);
+    expect(onVote).toHaveBeenCalledWith(previewPolls[0].id, 'B');
+  });
+  it('keeps the still picture and drops the video when the video fails to load', () => {
+    const { container } = mount('cinematic', { poll: { ...previewPolls[0], format: 'cinematic', video: 'https://x/broken.mp4', heroImage: 'https://x/still.jpg' } });
+    fireEvent.error(container.querySelector('video')!);
+    expect(container.querySelector('video')).toBeNull();
+    expect(container.querySelector('[data-video-state="still"] img')?.getAttribute('src')).toBe('https://x/still.jpg');
+  });
+  it('plays one video per option on a side-by-side card and leaves photo cards as plain pictures', () => {
+    const sides = mount('split', { poll: { ...previewPolls[0], format: 'split', videoA: 'https://x/a.mp4' } });
+    expect(sides.container.querySelectorAll('video')).toHaveLength(1);
+    expect(sides.container.querySelector('[data-testid="card-video-A"] video')).not.toBeNull();
+    sides.unmount();
+    expect(mount('split').container.querySelector('video')).toBeNull();
+  });
+});

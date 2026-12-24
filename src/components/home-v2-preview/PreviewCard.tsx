@@ -17,6 +17,7 @@ import ShareButton from '@/components/poll/ShareButton';
 import Button from './PreviewButton';
 import PreviewShare from './PreviewShare';
 import LikeButton from '@/components/poll/LikeButton';
+import PollOptionImage from '@/components/poll/PollOptionImage';
 import { motion } from 'framer-motion';
 import { BarChart3, Bookmark, Check, ChevronRight, Eye, HandHeart, Maximize2, Radio, Share2, Sparkles, Users } from 'lucide-react';
 import { AGE_BANDS, AGE_SHARES, type LocalizedText, type PreviewLanguage, type PreviewPoll } from './previewData';
@@ -121,6 +122,18 @@ const PickBadge = ({ lang, solid = true, inline = false }: { lang: PreviewLangua
   </span>
 );
 
+/** A card picture, or the question's video over it: muted, looping, playing only while on screen. Photos render exactly as before. */
+function CardMedia({ poll, side, alt, className = '' }: { poll: PreviewPoll; side?: Choice; alt: string; className?: string }) {
+  const video = side ? (side === 'A' ? poll.videoA : poll.videoB) : poll.video;
+  const still = side ? (side === 'A' ? poll.imageA : poll.imageB) : poll.heroImage;
+  if (!video) return <img data-pinch-image src={still} alt={alt} className={`absolute inset-0 h-full w-full object-cover ${className}`.trim()} />;
+  return (
+    <div data-testid={`card-video-${side ?? 'full'}`} className={`absolute inset-0 ${className}`.trim()}>
+      <PollOptionImage imageUrl={still || null} videoUrl={video} option={alt} question={poll.question.en} side={side ?? 'A'} soundToggle={false} playGroup={poll.id} />
+    </div>
+  );
+}
+
 function ImageOption({ poll, side, lang, choice, revealed, cinematic, onVote }: {
   poll: PreviewPoll;
         side: Choice;
@@ -181,7 +194,7 @@ function SplitHalf({ poll, side, lang, choice, revealed, onVote }: {
   return (
     <Button type="button" onClick={onVote} disabled={revealed} data-chosen={chosen} data-vote-side={side} aria-label={label}
       className="relative block h-full w-full min-w-0 overflow-hidden text-start disabled:cursor-default">
-      <img data-pinch-image src={isA ? poll.imageA : poll.imageB} alt={label} className={`absolute inset-0 h-full w-full object-cover transition-[filter] ${dimmed ? 'saturate-[.75] brightness-[.88]' : ''}`} />
+      <CardMedia poll={poll} side={side} alt={label} className={`transition-[filter] ${dimmed ? 'saturate-[.75] brightness-[.88]' : ''}`} />
       <div className="v2-option-shade absolute inset-0" />
 
       {/* The pick marker sits with the label so it never collides with the overlaid question. */}
@@ -369,7 +382,7 @@ export default function PreviewCard(props: PreviewCardProps) {
 
       {isImageLayout && (
         <div className={`relative isolate overflow-hidden bg-[var(--v2-dark)] ${fill ? 'v2-fill-stage v2-fill-tall flex-1' : 'v2-cinematic-stage'}`} style={immersive ? { minHeight: 0 } : undefined}>
-          <img data-pinch-image src={poll.heroImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          <CardMedia poll={poll} alt="" />
           <div className="v2-cinematic-shade absolute inset-0" />
           <div className="absolute inset-x-3 top-3 z-20"><TopRow poll={poll} lang={lang} t={t} onImmersive={onImmersive} hideExpand={immersive} /></div>
           <div className="absolute inset-x-3 top-14 z-10 text-[var(--v2-on-accent)]">

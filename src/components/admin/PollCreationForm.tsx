@@ -7,13 +7,16 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2, X, Check, Upload, Target, Plus } from 'lucide-react';
 import { toast } from 'sonner';
+import QuestionVideoField from '@/components/admin/QuestionVideoField';
+import { MAX_VIDEO_BYTES, videoFileProblem } from '@/lib/pollVideo';
+import { uploadQuestionVideo } from '@/lib/pollVideoUpload';
 
 // Media upload validation constants
-const ALLOWED_MEDIA_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'video/mp4', 'video/webm', 'video/quicktime', 'video/ogg'];
+const ALLOWED_MEDIA_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'video/mp4'];
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5MB for images
-const MAX_VIDEO_SIZE = 50 * 1024 * 1024; // 50MB for videos
-const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'mp4', 'webm', 'mov', 'ogg'];
-const VIDEO_EXTENSIONS = ['mp4', 'webm', 'mov', 'ogg'];
+const MAX_VIDEO_SIZE = MAX_VIDEO_BYTES; // 5MB
+const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'mp4'];
+const VIDEO_EXTENSIONS = ['mp4'];
 
 interface PollCreationFormProps {
   userId: string;
@@ -44,6 +47,7 @@ export default function PollCreationForm({
   const [imageBUrl, setImageBUrl] = useState('');
   const [imageAFile, setImageAFile] = useState<File | null>(null);
   const [imageBFile, setImageBFile] = useState<File | null>(null);
+  const [fullVideoFile, setFullVideoFile] = useState<File | null>(null);
   const [imageAPreview, setImageAPreview] = useState('');
   const [imageBPreview, setImageBPreview] = useState('');
   const [isUploading, setIsUploading] = useState(false);
@@ -76,8 +80,9 @@ export default function PollCreationForm({
   const handleImageSelect = (file: File, option: 'A' | 'B') => {
     const isVideo = isVideoFile(file);
     const maxSize = isVideo ? MAX_VIDEO_SIZE : MAX_IMAGE_SIZE;
-    if (file.size > maxSize) {
-      toast.error(`Max ${isVideo ? '50MB' : '5MB'} for ${isVideo ? 'videos' : 'images'}`);
+    const problem = isVideo ? videoFileProblem(file) : file.size > maxSize ? 'Max 5MB for images' : null;
+    if (problem) {
+      toast.error(problem);
       return;
     }
     if (isVideo) {
@@ -111,14 +116,14 @@ export default function PollCreationForm({
 
   const uploadImage = async (file: File): Promise<string | null> => {
     if (!ALLOWED_MEDIA_TYPES.includes(file.type)) {
-      toast.error('Allowed: JPEG, PNG, GIF, WebP, MP4, WebM, MOV, OGG');
+      toast.error('Allowed: JPEG, PNG, GIF, WebP, MP4');
       return null;
     }
 
     const isVideo = isVideoFile(file);
     const maxSize = isVideo ? MAX_VIDEO_SIZE : MAX_IMAGE_SIZE;
     if (file.size > maxSize) {
-      toast.error(`Max ${isVideo ? '50MB' : '5MB'}`);
+      toast.error(`Max ${isVideo ? '5MB' : '5MB'}`);
       return null;
     }
 
@@ -159,14 +164,36 @@ export default function PollCreationForm({
       let finalImageAUrl = imageAUrl;
       let finalImageBUrl = imageBUrl;
       
-      if (imageAFile) {
+      // A video goes to the videos store; its still frame becomes the option's picture.
+      let videoAUrl: string | null = null;
+      let videoBUrl: string | null = null;
+      let fullVideoUrl: string | null = null;
+      let fullPosterUrl: string | null = null;
+      if (imageAFile && isVideoFile(imageAFile)) {
+        const saved = await uploadQuestionVideo(imageAFile);
+        finalImageAUrl = saved.stillUrl;
+        videoAUrl = saved.videoUrl;
+      } else if (imageAFile) {
         const uploadedUrl = await uploadImage(imageAFile);
         if (uploadedUrl) finalImageAUrl = uploadedUrl;
       }
       
-      if (imageBFile) {
+      if (imageBFile && isVideoFile(imageBFile)) {
+        const saved = await uploadQuestionVideo(imageBFile);
+        finalImageBUrl = saved.stillUrl;
+        videoBUrl = saved.videoUrl;
+      } else if (imageBFile) {
         const uploadedUrl = await uploadImage(imageBFile);
         if (uploadedUrl) finalImageBUrl = uploadedUrl;
+      }
+
+      if (fullVideoFile) {
+        const saved = await uploadQuestionVideo(fullVideoFile);
+        fullVideoUrl = saved.videoUrl;
+        fullPosterUrl = saved.stillUrl;
+        // Screens that show photos only (stories, search, sharing) use the still frame.
+        if (!finalImageAUrl) finalImageAUrl = saved.stillUrl;
+        if (!finalImageBUrl) finalImageBUrl = saved.stillUrl;
       }
       
       // Compute ends_at based on expiry type
@@ -188,6 +215,10 @@ export default function PollCreationForm({
           option_b_ar: optionBAr.trim() || null,
           image_a_url: finalImageAUrl || null,
           image_b_url: finalImageBUrl || null,
+          video_url: fullVideoUrl,
+          video_poster_url: fullPosterUrl,
+          video_a_url: fullVideoUrl ? null : videoAUrl,
+          video_b_url: fullVideoUrl ? null : videoBUrl,
           category: category,
           tags: tags.trim() ? tags.split(',').map(t => t.trim()).filter(Boolean) : [],
           created_by: userId,
@@ -259,8 +290,8 @@ export default function PollCreationForm({
 
       onClose();
     },
-    onError: () => {
-      toast.error('Failed to create poll');
+    onError: (error: any) => {
+      toast.error(/video/i.test(error?.message || '') ? error.message : 'Failed to create poll');
       setIsUploading(false);
     },
   });
@@ -396,7 +427,7 @@ export default function PollCreationForm({
             <Label>Image A</Label>
             <input 
               type="file" 
-              accept=".jpg,.jpeg,.png,.gif,.webp,.mp4,.webm,.mov,.ogg"
+              accept=".jpg,.jpeg,.png,.gif,.webp,.mp4"
               ref={imageAInputRef}
               onChange={(e) => e.target.files?.[0] && handleImageSelect(e.target.files[0], 'A')}
               className="hidden"
@@ -439,7 +470,7 @@ export default function PollCreationForm({
             <Label>Image B</Label>
             <input 
               type="file" 
-              accept=".jpg,.jpeg,.png,.gif,.webp,.mp4,.webm,.mov,.ogg"
+              accept=".jpg,.jpeg,.png,.gif,.webp,.mp4"
               ref={imageBInputRef}
               onChange={(e) => e.target.files?.[0] && handleImageSelect(e.target.files[0], 'B')}
               className="hidden"
@@ -479,6 +510,7 @@ export default function PollCreationForm({
             )}
           </div>
         </div>
+        <QuestionVideoField file={fullVideoFile} onFile={setFullVideoFile} />
         <div>
           <Label>Category <span className="text-destructive">*</span></Label>
           <select

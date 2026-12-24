@@ -21,7 +21,7 @@ export default function SharePreviewHead({ pollId }: { pollId: string | undefine
     staleTime: 5 * 60_000,
     queryFn: async () => {
       const [{ data: poll }, { data: links }] = await Promise.all([
-        supabase.from('polls').select('id, question, option_a, option_b, image_a_url, image_b_url, is_active, starts_at').eq('id', pollId!).maybeSingle(),
+        supabase.from('polls').select('id, question, option_a, option_b, image_a_url, image_b_url, video_poster_url, is_active, starts_at').eq('id', pollId!).maybeSingle(),
         supabase.from('campaign_polls').select('campaign:poll_campaigns!inner(name, is_editorial, is_active)')
           .eq('poll_id', pollId!).eq('campaign.is_editorial', true).eq('campaign.is_active', true).limit(1),
       ]);

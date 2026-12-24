@@ -45,8 +45,8 @@
 - Ask Versa (`ask-versa` function) answers only an exact-match question with 10+ genuine votes, writes every number itself, and validates the model's one-sentence phrasing against that question's own figures; the model never sees the user's wording or other questions, so numbers and groups cannot be invented.
 - Two named options with a photo each always use the side-by-side layout (`mustShowBothPhotos` in `src/lib/cardTemplates.ts`), overriding the no-repeat rule and format tags, so neither option is favoured.
 
-- The main Home V2 feed order comes from `orderMainFeed` (`src/lib/feedPriority.ts`) over `get_home_feed_candidates`; category, collection and classic feeds keep their own order, and a failed read falls back to the weighted order so Home never goes empty.
-- Server-side notification senders read totals through `_shared/genuine-results.ts`, never `get_poll_results`, because the latter can add starter votes.
+- Main Home V2 feed order: `orderMainFeed` (`src/lib/feedPriority.ts`) over `get_home_feed_candidates`; other feeds keep their own order; a failed read falls back to the weighted order.
+- Server senders read totals via `_shared/genuine-results.ts`, never `get_poll_results` (starter votes).
 - Feed carousels: `planCarousels`; `inCarousel` cards tap only.
 - For You order: `extendSession`; shown cards never move.
 
@@ -54,3 +54,4 @@
 - Morning push: `_shared/morning-drop-copy.ts`.
 - Missing photo: `NEUTRAL_POLL_IMAGE` only.
 - SW: `registerAppServiceWorker` only; visits: `record_visit`, first-party.
+- Question video: `questionMedia` (`pollVideo.ts`), own columns; photo fields stay stills.

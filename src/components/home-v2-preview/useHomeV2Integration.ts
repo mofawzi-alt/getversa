@@ -8,6 +8,7 @@ import { useAskCredits } from '@/hooks/useAskCredits';
 import { assignHomeV2Templates, type CardTemplate, mustShowBothPhotos } from '@/lib/cardTemplates';
 const TEMPLATE_FORMAT: Record<CardTemplate, PreviewFormat> = { cinematic: 'cinematic', 'bold-type': 'bold', 'color-block': 'color', 'split-vs': 'split' };
 import { POLL_SELECT, useLiveDebateFeed } from '@/hooks/useLiveDebateFeed';
+import { questionMedia } from '@/lib/pollVideo';
 import { savedDropIds, yesterdaySlides } from '@/lib/yesterdayResults';
 import { useFriendsOnPolls } from '@/hooks/useFriendsOnPolls';
 import { useT } from '@/hooks/useT';
@@ -24,6 +25,7 @@ interface SourcePoll {
   id: string; question: string; question_ar?: string | null; subtitle?: string | null; subtitle_ar?: string | null;
   option_a: string; option_b: string; option_a_ar?: string | null; option_b_ar?: string | null;
   image_a_url?: string | null; image_b_url?: string | null; category?: string | null;
+  video_url?: string | null; video_poster_url?: string | null; video_a_url?: string | null; video_b_url?: string | null;
   target_country?: string | null; target_countries?: string[] | null; target_gender?: string | null; target_age_range?: string | null;
   tags?: string[] | null;
   created_at?: string | null; starts_at?: string | null; ends_at?: string | null; is_hot_take?: boolean | null;
@@ -150,11 +152,14 @@ export function useHomeV2Integration(categoryFilter: string | null = null, colle
     const evidence = validEvidence(counts?.real_votes_a, counts?.real_votes_b, p.tags?.includes('home-v2-example') ? 'example' : 'recorded');
     const requested = p.tags?.find(tag => tag.startsWith('home-v2-format:'))?.split(':')[1];
     const formats: PreviewFormat[] = ['split', 'cinematic', 'bold', 'color', 'split', 'insight'];
-    const format = requested && formats.includes(requested as PreviewFormat) && !(mustShowBothPhotos(p) && requested !== 'insight') ? requested as PreviewFormat : TEMPLATE_FORMAT[template ?? 'cinematic'];
+    const media = questionMedia(p);
+    // A full-card video uses the layout with the question and options on top of it; option videos sit side by side.
+    const format = media.kind === 'full-video' ? 'cinematic' : media.kind === 'option-video' ? 'split' : requested && formats.includes(requested as PreviewFormat) && !(mustShowBothPhotos(p) && requested !== 'insight') ? requested as PreviewFormat : TEMPLATE_FORMAT[template ?? 'cinematic'];
     return { id: p.id, format, sourceKind: 'poll', category: { en: categoryLabel(p.category, 'en'), ar: categoryLabel(p.category, 'ar') },
       question: { en: p.question, ar: p.question_ar || p.question }, optionA: { en: p.option_a, ar: p.option_a_ar || p.option_a }, optionB: { en: p.option_b, ar: p.option_b_ar || p.option_b },
       context: p.subtitle ? { en: p.subtitle, ar: p.subtitle_ar || p.subtitle } : undefined,
-      heroImage: p.image_a_url || '', imageA: p.image_a_url || '', imageB: p.image_b_url || '', votes: evidence.total, votesA: evidence.kind === 'unavailable' ? undefined : counts?.real_votes_a, votesB: evidence.kind === 'unavailable' ? undefined : counts?.real_votes_b, percentA: evidence.percentA, evidenceKind: evidence.kind,
+      heroImage: media.kind === 'full-video' ? media.poster : media.stillA, imageA: media.stillA, imageB: media.stillB,
+      ...(media.video ? { video: media.video } : {}), ...(media.videoA ? { videoA: media.videoA } : {}), ...(media.videoB ? { videoB: media.videoB } : {}), votes: evidence.total, votesA: evidence.kind === 'unavailable' ? undefined : counts?.real_votes_a, votesB: evidence.kind === 'unavailable' ? undefined : counts?.real_votes_b, percentA: evidence.percentA, evidenceKind: evidence.kind,
       releasedAt: p.starts_at || p.created_at || undefined, endsAt: p.ends_at || undefined, hotTake: Boolean(p.is_hot_take),
       tabs: ['for-you', 'trending', 'local'], insight: { en: t('More evidence is needed for a reliable finding.'), ar: 'لسه محتاجين أدلة أكتر عشان نعرض نتيجة موثوقة.' } };
   };

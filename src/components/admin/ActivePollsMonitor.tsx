@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { questionMedia } from '@/lib/pollVideo';
 import { Progress } from '@/components/ui/progress';
 import { Loader2, Search, Activity, TrendingUp, ChevronLeft, ChevronRight, ArrowUpDown } from 'lucide-react';
 import { format } from 'date-fns';
@@ -31,7 +32,7 @@ export default function ActivePollsMonitor() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('polls')
-        .select('id, question, option_a, option_b, category, created_at, image_a_url, image_b_url, expiry_type, ends_at, batch_slot, is_hot_take, target_age_range, target_gender, weight_score')
+        .select('id, question, option_a, option_b, category, created_at, image_a_url, image_b_url, expiry_type, ends_at, batch_slot, is_hot_take, target_age_range, target_gender, weight_score, video_url, video_a_url, video_b_url')
         .eq('is_active', true)
         .order('created_at', { ascending: false });
       if (error) throw error;
@@ -263,6 +264,9 @@ export default function ActivePollsMonitor() {
                         <Badge variant="secondary" className="text-[10px] px-1.5 py-0">{poll.category}</Badge>
                       )}
                       <Badge variant="outline" className="text-[10px] px-1.5 py-0">{poll.expiry_type}</Badge>
+                      {questionMedia(poll).kind !== 'photo' && (
+                        <Badge className="text-[10px] px-1.5 py-0">▶ Video</Badge>
+                      )}
                       {(poll as any).batch_slot && (poll as any).batch_slot !== 'none' && (
                         <Badge variant="outline" className="text-[10px] px-1.5 py-0">📦 {(poll as any).batch_slot}</Badge>
                       )}

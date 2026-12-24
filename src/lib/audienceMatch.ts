@@ -57,13 +57,12 @@ export function questionEligibleFor(poll: AudienceQuestion, viewer: AudienceView
   return true;
 }
 
-const isVideo = (url?: string | null) => !!url && /\.(mp4|webm|mov)(\?|$)/i.test(url);
 /** Published, released and not expired right now — the same conditions the collection feed applies. */
 export function questionOpenNow(poll: AudienceQuestion, nowMs: number): boolean {
   if (poll.is_active === false) return false;
   if (poll.starts_at && new Date(poll.starts_at).getTime() > nowMs) return false;
   if (poll.ends_at && new Date(poll.ends_at).getTime() <= nowMs) return false;
-  return !isVideo(poll.image_a_url) && !isVideo(poll.image_b_url);
+  return true;
 }
 
 /** Collection questions this person can see right now and has not answered yet. */

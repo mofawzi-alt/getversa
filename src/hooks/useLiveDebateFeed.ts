@@ -7,10 +7,7 @@ type PollCard = any;
 const PAGE_SIZE = 40;
 
 export const POLL_SELECT =
-  'id, question, subtitle, option_a, option_b, question_ar, option_a_ar, option_b_ar, subtitle_ar, image_a_url, image_b_url, category, created_at, starts_at, ends_at, weight_score, target_gender, target_age_range, target_country, target_countries, option_a_tag, option_b_tag, tags, is_hot_take';
-
-const isVideoUrl = (url?: string | null) =>
-  !!url && /\.(mp4|webm|mov)(\?|$)/i.test(url);
+  'id, question, subtitle, option_a, option_b, question_ar, option_a_ar, option_b_ar, subtitle_ar, image_a_url, image_b_url, category, created_at, starts_at, ends_at, weight_score, target_gender, target_age_range, target_country, target_countries, option_a_tag, option_b_tag, tags, is_hot_take, video_url, video_poster_url, video_a_url, video_b_url';
 
 /**
  * Paginated, infinite-scroll feed of every active live poll.
@@ -97,7 +94,6 @@ export function useLiveDebateFeed(enabled: boolean = true, includeFreshPolls: bo
       const mergedPolls = [...(freshPolls || []), ...(rawPolls || []).filter(p => !freshIds.has(p.id))];
 
       const polls = mergedPolls.filter((p) => {
-        if (isVideoUrl(p.image_a_url) || isVideoUrl(p.image_b_url)) return false;
         if (p.ends_at && new Date(p.ends_at).getTime() <= nowMs) return false;
         return true;
       });

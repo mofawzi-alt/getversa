@@ -95,4 +95,20 @@ describe('Home V2 guest access', () => {
     expect(result.current.polls.map(p => p.id)).toEqual(['poll-0']);
     await waitFor(() => expect(mocks.migrate).toHaveBeenCalledWith('member', mocks.auth.profile));
   });
+
+  it('shows a full-card video with the question and options on top, and option videos side by side, with photos as their stills', async () => {
+    mocks.feed.mockReturnValue({ data: { pages: [{ polls: [
+      { ...sourcePolls[0], id: 'full', tags: ['home-v2-format:bold'], video_url: 'https://x/full.mp4', video_poster_url: 'https://x/still.jpg', video_a_url: 'https://x/ignored.mp4' },
+      { ...sourcePolls[0], id: 'sides', video_b_url: 'https://x/b.mp4' },
+      { ...sourcePolls[0], id: 'photo' }] }] }, isLoading: false });
+    const { result } = mount();
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const [full, sides, photo] = ['full', 'sides', 'photo'].map(id => result.current.polls.find(p => p.id === id)!);
+    expect(full).toMatchObject({ format: 'cinematic', video: 'https://x/full.mp4', heroImage: 'https://x/still.jpg', imageA: '/a.png', imageB: '/b.png' });
+    expect(full.videoA).toBeUndefined();
+    expect(sides).toMatchObject({ format: 'split', videoB: 'https://x/b.mp4', imageB: '/b.png' });
+    expect(sides.video).toBeUndefined();
+    expect(photo).toMatchObject({ heroImage: '/a.png', imageA: '/a.png', imageB: '/b.png' });
+    expect(photo.video ?? photo.videoA ?? photo.videoB).toBeUndefined();
+  });
 });

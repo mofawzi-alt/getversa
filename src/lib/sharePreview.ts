@@ -4,6 +4,8 @@ export const SITE_ORIGIN = 'https://getversa.app';
 export interface SharePreviewQuestion {
   id: string; question: string; option_a: string; option_b: string;
   image_a_url?: string | null; image_b_url?: string | null;
+  /** Still frame of a video question; a preview never points at the video itself. */
+  video_poster_url?: string | null;
   is_active?: boolean | null; starts_at?: string | null;
 }
 export interface SharePreview { title: string; description: string; url: string; image: string | null }
@@ -43,7 +45,7 @@ export function buildSharePreview(poll: SharePreviewQuestion | null | undefined,
     title: clip(`${question} | VERSA`, 90),
     description: clip(collection ? `${collection} ${choice} Vote and see what people chose.` : `${choice} Vote and see what people chose on VERSA.`, 200),
     url: `${SITE_ORIGIN}/poll/${poll.id}`,
-    image: sharePreviewImage(poll.image_a_url) ?? sharePreviewImage(poll.image_b_url),
+    image: sharePreviewImage(poll.video_poster_url) ?? sharePreviewImage(poll.image_a_url) ?? sharePreviewImage(poll.image_b_url),
   };
 }
 

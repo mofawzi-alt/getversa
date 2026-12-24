@@ -13,6 +13,9 @@ import {
 } from '@/components/ui/dialog';
 import { Loader2, Upload, X, Calendar, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
+import QuestionVideoField from '@/components/admin/QuestionVideoField';
+import { videoFileProblem } from '@/lib/pollVideo';
+import { uploadQuestionVideo } from '@/lib/pollVideoUpload';
 
 interface Poll {
   id: string;
@@ -33,6 +36,10 @@ interface Poll {
   expiry_type?: string | null;
   batch_slot?: string | null;
   is_hot_take?: boolean | null;
+  video_url?: string | null;
+  video_poster_url?: string | null;
+  video_a_url?: string | null;
+  video_b_url?: string | null;
 }
 
 interface PollEditDialogProps {
@@ -60,6 +67,12 @@ export default function PollEditDialog({ poll, open, onOpenChange }: PollEditDia
   const [imageBPreview, setImageBPreview] = useState('');
   const [imageAFile, setImageAFile] = useState<File | null>(null);
   const [imageBFile, setImageBFile] = useState<File | null>(null);
+  // Videos the question already has (cleared when replaced or removed) and a newly chosen full-card video.
+  const [videoA, setVideoA] = useState('');
+  const [videoB, setVideoB] = useState('');
+  const [fullVideo, setFullVideo] = useState('');
+  const [fullPoster, setFullPoster] = useState('');
+  const [fullVideoFile, setFullVideoFile] = useState<File | null>(null);
   const imageAInputRef = useRef<HTMLInputElement>(null);
   const imageBInputRef = useRef<HTMLInputElement>(null);
   const [targetCountries, setTargetCountries] = useState<string[]>([]);
@@ -96,6 +109,8 @@ export default function PollEditDialog({ poll, open, onOpenChange }: PollEditDia
         setImageBUrl(fresh.image_b_url || '');
         setImageAFile(null); setImageAPreview('');
         setImageBFile(null); setImageBPreview('');
+        // New pictures no longer match the old option videos.
+        setVideoA(''); setVideoB('');
       }
       queryClient.invalidateQueries({ queryKey: ['admin-polls'] });
       queryClient.invalidateQueries({ queryKey: ['campaign-polls', poll.id] });
@@ -120,6 +135,11 @@ export default function PollEditDialog({ poll, open, onOpenChange }: PollEditDia
     setOptionBAr((poll as any).option_b_ar || '');
     setImageAUrl(poll.image_a_url || '');
     setImageBUrl(poll.image_b_url || '');
+    setVideoA(poll.video_a_url || '');
+    setVideoB(poll.video_b_url || '');
+    setFullVideo(poll.video_url || '');
+    setFullPoster(poll.video_poster_url || '');
+    setFullVideoFile(null);
     setCategory(poll.category || '');
     setIntentTag(poll.intent_tag || '');
     setStartsAt(poll.starts_at ? new Date(poll.starts_at).toISOString().slice(0, 16) : '');
@@ -143,15 +163,13 @@ export default function PollEditDialog({ poll, open, onOpenChange }: PollEditDia
   };
 
   const uploadImage = async (file: File): Promise<string | null> => {
-    const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'video/mp4', 'video/webm', 'video/quicktime', 'video/ogg'];
+    const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
     if (!ALLOWED_TYPES.includes(file.type)) {
-      toast.error('Allowed: JPEG, PNG, GIF, WebP, MP4, WebM, MOV, OGG');
+      toast.error('Allowed: JPEG, PNG, GIF, WebP, MP4');
       return null;
     }
-    const isVideo = isVideoFile(file);
-    const maxSize = isVideo ? 50 * 1024 * 1024 : 5 * 1024 * 1024;
-    if (file.size > maxSize) {
-      toast.error(`Max ${isVideo ? '50MB' : '5MB'}`);
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Max 5MB');
       return null;
     }
     const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
@@ -162,6 +180,15 @@ export default function PollEditDialog({ poll, open, onOpenChange }: PollEditDia
   };
 
   const handleImageSelect = (file: File, option: 'A' | 'B') => {
+    // Replacing an option's media drops the video it had; a new video is saved with its own still frame.
+    if (option === 'A') setVideoA(''); else setVideoB('');
+    if (isVideoFile(file)) {
+      const problem = videoFileProblem(file);
+      if (problem) { toast.error(problem); return; }
+      const url = URL.createObjectURL(file);
+      if (option === 'A') { setImageAFile(file); setImageAPreview(url); } else { setImageBFile(file); setImageBPreview(url); }
+      return;
+    }
     const reader = new FileReader();
     reader.onload = (e) => {
       if (option === 'A') {
@@ -182,13 +209,33 @@ export default function PollEditDialog({ poll, open, onOpenChange }: PollEditDia
 
       let finalImageA = imageAUrl;
       let finalImageB = imageBUrl;
-      if (imageAFile) {
+      let finalVideoA = videoA;
+      let finalVideoB = videoB;
+      let finalFullVideo = fullVideo;
+      let finalFullPoster = fullVideo ? fullPoster : '';
+      if (imageAFile && isVideoFile(imageAFile)) {
+        const saved = await uploadQuestionVideo(imageAFile);
+        finalImageA = saved.stillUrl;
+        finalVideoA = saved.videoUrl;
+      } else if (imageAFile) {
         const url = await uploadImage(imageAFile);
         if (url) finalImageA = url;
       }
-      if (imageBFile) {
+      if (imageBFile && isVideoFile(imageBFile)) {
+        const saved = await uploadQuestionVideo(imageBFile);
+        finalImageB = saved.stillUrl;
+        finalVideoB = saved.videoUrl;
+      } else if (imageBFile) {
         const url = await uploadImage(imageBFile);
         if (url) finalImageB = url;
+      }
+      if (fullVideoFile) {
+        const saved = await uploadQuestionVideo(fullVideoFile);
+        finalFullVideo = saved.videoUrl;
+        finalFullPoster = saved.stillUrl;
+        // Screens that show photos only (stories, search, sharing) use the still frame.
+        if (!finalImageA) finalImageA = saved.stillUrl;
+        if (!finalImageB) finalImageB = saved.stillUrl;
       }
 
       // Recompute ends_at if expiry type changed to trending and no explicit endsAt
@@ -210,6 +257,13 @@ export default function PollEditDialog({ poll, open, onOpenChange }: PollEditDia
           option_b_ar: optionBAr.trim() || null,
           image_a_url: finalImageA || null,
           image_b_url: finalImageB || null,
+          // Written only when this screen knew the question's videos or a new one was added, so an edit never wipes a video it did not load.
+          ...(poll.video_url !== undefined || fullVideoFile || finalVideoA || finalVideoB ? {
+            video_url: finalFullVideo || null,
+            video_poster_url: finalFullPoster || null,
+            video_a_url: finalFullVideo ? null : finalVideoA || null,
+            video_b_url: finalFullVideo ? null : finalVideoB || null,
+          } : {}),
           category: category || null,
           intent_tag: intentTag || null,
           starts_at: startsAt ? new Date(startsAt).toISOString() : null,
@@ -230,8 +284,8 @@ export default function PollEditDialog({ poll, open, onOpenChange }: PollEditDia
       onOpenChange(false);
       setIsUploading(false);
     },
-    onError: () => {
-      toast.error('Failed to update poll');
+    onError: (error: any) => {
+      toast.error(/video/i.test(error?.message || '') ? error.message : 'Failed to update poll');
       setIsUploading(false);
     },
   });
@@ -310,11 +364,14 @@ export default function PollEditDialog({ poll, open, onOpenChange }: PollEditDia
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <Label>Image A</Label>
-              <input type="file" accept="image/*,video/*,.mp4,.webm,.mov,.ogg" ref={imageAInputRef} onChange={(e) => e.target.files?.[0] && handleImageSelect(e.target.files[0], 'A')} className="hidden" />
+              <input type="file" accept="image/*,.mp4,video/mp4" ref={imageAInputRef} onChange={(e) => e.target.files?.[0] && handleImageSelect(e.target.files[0], 'A')} className="hidden" />
               {currentImageA ? (
                 <div className="relative mt-2">
-                  <img src={currentImageA} alt="A" className="w-full h-24 object-cover rounded-lg" />
-                  <button onClick={() => { setImageAFile(null); setImageAPreview(''); setImageAUrl(''); }} className="absolute top-1 right-1 bg-destructive text-destructive-foreground rounded-full p-1">
+                  {imageAFile && isVideoFile(imageAFile)
+                    ? <video src={currentImageA} className="w-full h-24 object-cover rounded-lg" muted autoPlay loop playsInline />
+                    : <img src={currentImageA} alt="A" className="w-full h-24 object-cover rounded-lg" />}
+                  {videoA && !imageAFile && <p className="mt-1 text-[11px] text-muted-foreground">Plays a video on Home. <button type="button" className="underline" onClick={() => setVideoA('')}>Remove video</button></p>}
+                  <button onClick={() => { setImageAFile(null); setImageAPreview(''); setImageAUrl(''); setVideoA(''); }} className="absolute top-1 right-1 bg-destructive text-destructive-foreground rounded-full p-1">
                     <X className="h-3 w-3" />
                   </button>
                 </div>
@@ -329,11 +386,14 @@ export default function PollEditDialog({ poll, open, onOpenChange }: PollEditDia
             </div>
             <div>
               <Label>Image B</Label>
-              <input type="file" accept="image/*,video/*,.mp4,.webm,.mov,.ogg" ref={imageBInputRef} onChange={(e) => e.target.files?.[0] && handleImageSelect(e.target.files[0], 'B')} className="hidden" />
+              <input type="file" accept="image/*,.mp4,video/mp4" ref={imageBInputRef} onChange={(e) => e.target.files?.[0] && handleImageSelect(e.target.files[0], 'B')} className="hidden" />
               {currentImageB ? (
                 <div className="relative mt-2">
-                  <img src={currentImageB} alt="B" className="w-full h-24 object-cover rounded-lg" />
-                  <button onClick={() => { setImageBFile(null); setImageBPreview(''); setImageBUrl(''); }} className="absolute top-1 right-1 bg-destructive text-destructive-foreground rounded-full p-1">
+                  {imageBFile && isVideoFile(imageBFile)
+                    ? <video src={currentImageB} className="w-full h-24 object-cover rounded-lg" muted autoPlay loop playsInline />
+                    : <img src={currentImageB} alt="B" className="w-full h-24 object-cover rounded-lg" />}
+                  {videoB && !imageBFile && <p className="mt-1 text-[11px] text-muted-foreground">Plays a video on Home. <button type="button" className="underline" onClick={() => setVideoB('')}>Remove video</button></p>}
+                  <button onClick={() => { setImageBFile(null); setImageBPreview(''); setImageBUrl(''); setVideoB(''); }} className="absolute top-1 right-1 bg-destructive text-destructive-foreground rounded-full p-1">
                     <X className="h-3 w-3" />
                   </button>
                 </div>
@@ -348,6 +408,8 @@ export default function PollEditDialog({ poll, open, onOpenChange }: PollEditDia
           </div>
           </div>
 
+
+          <QuestionVideoField file={fullVideoFile} onFile={setFullVideoFile} existingUrl={fullVideo} onRemoveExisting={() => { setFullVideo(''); setFullPoster(''); }} />
 
           {/* Category & Intent */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

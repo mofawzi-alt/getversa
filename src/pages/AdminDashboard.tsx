@@ -14,10 +14,14 @@ import {
   Clock, RefreshCcw, Download, TrendingUp, Flame, Pencil, Pin, PinOff
 } from 'lucide-react';
 import { toast } from 'sonner';
+import QuestionVideoField from '@/components/admin/QuestionVideoField';
+import { MAX_VIDEO_BYTES, videoFileProblem } from '@/lib/pollVideo';
+import { uploadQuestionVideo } from '@/lib/pollVideoUpload';
 import PollAnalytics from '@/components/admin/PollAnalytics';
 import PollEditDialog from '@/components/admin/PollEditDialog';
 import AdminRetentionAnalytics from '@/components/admin/AdminRetentionAnalytics';
 import AcquisitionAnalytics from '@/components/admin/AcquisitionAnalytics';
+import MediaPickStats from '@/components/admin/MediaPickStats';
 import AdminResponseTimeAnalytics from '@/components/admin/AdminResponseTimeAnalytics';
 import AdminAnalyticsExport from '@/components/admin/AdminAnalyticsExport';
 import LiveAskAdmin from '@/components/admin/LiveAskAdmin';
@@ -156,6 +160,7 @@ export default function AdminDashboard() {
             </TabsContent>
 
             <TabsContent value="overview" className="space-y-6">
+              <MediaPickStats />
               <PollAnalytics initialPollId={selectedPollId} />
               <div className="border-t pt-6">
                 <h3 className="text-sm font-semibold mb-3 text-muted-foreground uppercase tracking-wide">Shareable Insights Report</h3>
@@ -283,6 +288,7 @@ function PollsTab({ showForm, setShowForm, userId, onInsightClick }: { showForm:
   const [imageBUrl, setImageBUrl] = useState('');
   const [imageAFile, setImageAFile] = useState<File | null>(null);
   const [imageBFile, setImageBFile] = useState<File | null>(null);
+  const [fullVideoFile, setFullVideoFile] = useState<File | null>(null);
   const [imageAPreview, setImageAPreview] = useState('');
   const [imageBPreview, setImageBPreview] = useState('');
   const [isUploading, setIsUploading] = useState(false);
@@ -367,11 +373,11 @@ function PollsTab({ showForm, setShowForm, userId, onInsightClick }: { showForm:
     },
   });
 
-  const VIDEO_EXTENSIONS = ['mp4', 'webm', 'mov', 'ogg'];
-  const ALLOWED_MEDIA_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'video/mp4', 'video/webm', 'video/quicktime', 'video/ogg'];
+  const VIDEO_EXTENSIONS = ['mp4'];
+  const ALLOWED_MEDIA_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'video/mp4'];
   const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5MB
-  const MAX_VIDEO_SIZE = 50 * 1024 * 1024; // 50MB
-  const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'mp4', 'webm', 'mov', 'ogg'];
+  const MAX_VIDEO_SIZE = MAX_VIDEO_BYTES; // 5MB
+  const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'mp4'];
 
   const isVideoFile = (file: File) => {
     const ext = file.name.split('.').pop()?.toLowerCase() || '';
@@ -382,8 +388,9 @@ function PollsTab({ showForm, setShowForm, userId, onInsightClick }: { showForm:
     const isVideo = isVideoFile(file);
     const maxSize = isVideo ? MAX_VIDEO_SIZE : MAX_IMAGE_SIZE;
 
-    if (file.size > maxSize) {
-      toast.error(`Max ${isVideo ? '50MB' : '5MB'} for ${isVideo ? 'videos' : 'images'}`);
+    const problem = isVideo ? videoFileProblem(file) : file.size > maxSize ? 'Max 5MB for images' : null;
+    if (problem) {
+      toast.error(problem);
       return;
     }
 
@@ -420,14 +427,14 @@ function PollsTab({ showForm, setShowForm, userId, onInsightClick }: { showForm:
 
   const uploadImage = async (file: File): Promise<string | null> => {
     if (!ALLOWED_MEDIA_TYPES.includes(file.type)) {
-      toast.error('Allowed: JPEG, PNG, GIF, WebP, MP4, WebM, MOV, OGG');
+      toast.error('Allowed: JPEG, PNG, GIF, WebP, MP4');
       return null;
     }
 
     const isVideo = isVideoFile(file);
     const maxSize = isVideo ? MAX_VIDEO_SIZE : MAX_IMAGE_SIZE;
     if (file.size > maxSize) {
-      toast.error(`Max ${isVideo ? '50MB' : '5MB'}`);
+      toast.error(`Max ${isVideo ? '5MB' : '5MB'}`);
       return null;
     }
 
@@ -491,14 +498,36 @@ function PollsTab({ showForm, setShowForm, userId, onInsightClick }: { showForm:
       let finalImageAUrl = imageAUrl;
       let finalImageBUrl = imageBUrl;
       
-      if (imageAFile) {
+      // A video goes to the videos store; its still frame becomes the option's picture.
+      let videoAUrl: string | null = null;
+      let videoBUrl: string | null = null;
+      let fullVideoUrl: string | null = null;
+      let fullPosterUrl: string | null = null;
+      if (imageAFile && isVideoFile(imageAFile)) {
+        const saved = await uploadQuestionVideo(imageAFile);
+        finalImageAUrl = saved.stillUrl;
+        videoAUrl = saved.videoUrl;
+      } else if (imageAFile) {
         const uploadedUrl = await uploadImage(imageAFile);
         if (uploadedUrl) finalImageAUrl = uploadedUrl;
       }
       
-      if (imageBFile) {
+      if (imageBFile && isVideoFile(imageBFile)) {
+        const saved = await uploadQuestionVideo(imageBFile);
+        finalImageBUrl = saved.stillUrl;
+        videoBUrl = saved.videoUrl;
+      } else if (imageBFile) {
         const uploadedUrl = await uploadImage(imageBFile);
         if (uploadedUrl) finalImageBUrl = uploadedUrl;
+      }
+
+      if (fullVideoFile) {
+        const saved = await uploadQuestionVideo(fullVideoFile);
+        fullVideoUrl = saved.videoUrl;
+        fullPosterUrl = saved.stillUrl;
+        // Screens that show photos only (stories, search, sharing) use the still frame.
+        if (!finalImageAUrl) finalImageAUrl = saved.stillUrl;
+        if (!finalImageBUrl) finalImageBUrl = saved.stillUrl;
       }
       
       // Set time windows based on expiry type
@@ -521,6 +550,10 @@ function PollsTab({ showForm, setShowForm, userId, onInsightClick }: { showForm:
           option_b: optionB,
           image_a_url: finalImageAUrl || null,
           image_b_url: finalImageBUrl || null,
+          video_url: fullVideoUrl,
+          video_poster_url: fullPosterUrl,
+          video_a_url: fullVideoUrl ? null : videoAUrl,
+          video_b_url: fullVideoUrl ? null : videoBUrl,
           category: category || null,
           created_by: userId,
           is_daily_poll: isDailyPoll,
@@ -548,6 +581,7 @@ function PollsTab({ showForm, setShowForm, userId, onInsightClick }: { showForm:
       setImageBUrl('');
       setImageAFile(null);
       setImageBFile(null);
+      setFullVideoFile(null);
       setImageAPreview('');
       setImageBPreview('');
       setCategory('');
@@ -559,8 +593,8 @@ function PollsTab({ showForm, setShowForm, userId, onInsightClick }: { showForm:
       setTargetCountry('');
       setIntentTag('');
     },
-    onError: () => {
-      toast.error('Failed to create poll');
+    onError: (error: any) => {
+      toast.error(/video/i.test(error?.message || '') ? error.message : 'Failed to create poll');
       setIsUploading(false);
     },
   });
@@ -1014,7 +1048,7 @@ function PollsTab({ showForm, setShowForm, userId, onInsightClick }: { showForm:
                 <Label>Image A</Label>
                 <input 
                   type="file" 
-                  accept=".jpg,.jpeg,.png,.gif,.webp,.mp4,.webm,.mov,.ogg"
+                  accept=".jpg,.jpeg,.png,.gif,.webp,.mp4"
                   ref={imageAInputRef}
                   onChange={(e) => e.target.files?.[0] && handleImageSelect(e.target.files[0], 'A')}
                   className="hidden"
@@ -1057,7 +1091,7 @@ function PollsTab({ showForm, setShowForm, userId, onInsightClick }: { showForm:
                 <Label>Image B</Label>
                 <input 
                   type="file" 
-                  accept=".jpg,.jpeg,.png,.gif,.webp,.mp4,.webm,.mov,.ogg"
+                  accept=".jpg,.jpeg,.png,.gif,.webp,.mp4"
                   ref={imageBInputRef}
                   onChange={(e) => e.target.files?.[0] && handleImageSelect(e.target.files[0], 'B')}
                   className="hidden"
@@ -1097,6 +1131,7 @@ function PollsTab({ showForm, setShowForm, userId, onInsightClick }: { showForm:
                 )}
               </div>
             </div>
+            <QuestionVideoField file={fullVideoFile} onFile={setFullVideoFile} />
             <div>
               <Label>Category</Label>
               {showNewCategoryInput ? (
