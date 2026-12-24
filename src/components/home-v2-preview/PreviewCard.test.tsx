@@ -14,7 +14,7 @@ vi.mock('./PreviewShare', () => ({ default: () => null }));
 vi.mock('@/components/poll/ShareButton', () => ({ default: () => null }));
 vi.mock('@/hooks/useGenderSplitTeaser', () => ({ useGenderSplitTeaser: () => ({ data: null }) }));
 
-function mount(format: PreviewFormat = 'split', extra = {}) {
+function mount(format: PreviewFormat = 'compare', extra = {}) {
   const onVote = vi.fn();
   const view = render(<MemoryRouter><QueryClientProvider client={new QueryClient()}>
     <PreviewCard poll={{ ...previewPolls[0], format }} lang="en" t={s => s} revealed={false}
@@ -54,7 +54,7 @@ describe('Home answer gestures and feedback', () => {
     expect(card.style.transform).toBe('');
     expect(onVote).not.toHaveBeenCalled();
   });
-  for (const format of ['split', 'cinematic', 'bold', 'color', 'insight'] as PreviewFormat[]) {
+  for (const format of ['compare', 'editorial', 'video', 'type'] as PreviewFormat[]) {
     it(`never answers on finger contact; a ${format} tap answers once when the finger lifts`, () => {
       const { getByRole, onVote } = mount(format);
       const option = getByRole('button', { name: previewPolls[0].optionB.en });
@@ -156,7 +156,7 @@ describe('Home answer gestures and feedback', () => {
   });
   for (const extra of [{ pending: true }, { revealed: true }]) {
     it(`ignores selection when ${Object.keys(extra)[0]}`, () => {
-      const { card, onVote } = mount('split', extra);
+      const { card, onVote } = mount('compare', extra);
       touch(card, 'touchStart', 190, 150);
       touch(card, 'touchMove', 120, 150);
       touch(card, 'touchEnd', 50, 150);
@@ -168,7 +168,7 @@ describe('Home answer gestures and feedback', () => {
 
 describe('Home video questions', () => {
   it('plays a full-card video muted, inline and looping over its still, and choosing works like a photo question', () => {
-    const { container, getAllByRole, onVote } = mount('cinematic', { poll: { ...previewPolls[0], format: 'cinematic', video: 'https://x/full.mp4', heroImage: 'https://x/still.jpg' } });
+    const { container, getAllByRole, onVote } = mount('video', { poll: { ...previewPolls[0], format: 'video', video: 'https://x/full.mp4', heroImage: 'https://x/still.jpg' } });
     const video = container.querySelector('video')!;
     expect(video.getAttribute('src')).toBe('https://x/full.mp4');
     expect(video.muted).toBe(true);
@@ -183,7 +183,7 @@ describe('Home video questions', () => {
   it('shows one sound button that starts muted, stays on for the next video question, and plays both option sounds together', async () => {
     const { cardSound } = await import('@/lib/videoSound');
     cardSound.set(false);
-    const first = mount('split', { poll: { ...previewPolls[0], format: 'split', videoA: 'https://x/a.mp4', videoB: 'https://x/b.mp4' } });
+    const first = mount('compare', { poll: { ...previewPolls[0], format: 'compare', videoA: 'https://x/a.mp4', videoB: 'https://x/b.mp4' } });
     const buttons = first.container.querySelectorAll('[data-testid="card-sound"]');
     expect(buttons).toHaveLength(1);
     expect(buttons[0].getAttribute('aria-label')).toBe('Unmute video');
@@ -195,24 +195,51 @@ describe('Home video questions', () => {
     expect(first.onVote).not.toHaveBeenCalled();
     first.unmount();
     // The next video question starts with sound, without another tap.
-    const next = mount('cinematic', { poll: { ...previewPolls[1], format: 'cinematic', video: 'https://x/full.mp4' } });
+    const next = mount('video', { poll: { ...previewPolls[1], format: 'video', video: 'https://x/full.mp4' } });
     expect(next.container.querySelector('video')!.muted).toBe(false);
     fireEvent.click(next.container.querySelector('[data-testid="card-sound"]')!);
     expect(next.container.querySelector('video')!.muted).toBe(true);
     next.unmount();
-    expect(mount('split').container.querySelector('[data-testid="card-sound"]')).toBeNull();
+    expect(mount('compare').container.querySelector('[data-testid="card-sound"]')).toBeNull();
   });
   it('keeps the still picture and drops the video when the video fails to load', () => {
-    const { container } = mount('cinematic', { poll: { ...previewPolls[0], format: 'cinematic', video: 'https://x/broken.mp4', heroImage: 'https://x/still.jpg' } });
+    const { container } = mount('video', { poll: { ...previewPolls[0], format: 'video', video: 'https://x/broken.mp4', heroImage: 'https://x/still.jpg' } });
     fireEvent.error(container.querySelector('video')!);
     expect(container.querySelector('video')).toBeNull();
     expect(container.querySelector('[data-video-state="still"] img')?.getAttribute('src')).toBe('https://x/still.jpg');
   });
   it('plays one video per option on a side-by-side card and leaves photo cards as plain pictures', () => {
-    const sides = mount('split', { poll: { ...previewPolls[0], format: 'split', videoA: 'https://x/a.mp4' } });
+    const sides = mount('compare', { poll: { ...previewPolls[0], format: 'compare', videoA: 'https://x/a.mp4' } });
     expect(sides.container.querySelectorAll('video')).toHaveLength(1);
     expect(sides.container.querySelector('[data-testid="card-video-A"] video')).not.toBeNull();
     sides.unmount();
-    expect(mount('split').container.querySelector('video')).toBeNull();
+    expect(mount('compare').container.querySelector('video')).toBeNull();
+  });
+});
+
+describe('Home card layouts', () => {
+  it('shows a small header with Versa, the category and how long ago, and the question outside the picture', () => {
+    const released = new Date(Date.now() - 3 * 3600_000).toISOString();
+    for (const format of ['compare', 'editorial', 'video', 'type'] as PreviewFormat[]) {
+      const view = mount(format, { poll: { ...previewPolls[0], format, releasedAt: released } });
+      const head = view.container.querySelector('.v2-card-head')!;
+      expect(head.textContent).toContain('Versa');
+      expect(head.textContent).toContain(previewPolls[0].category.en);
+      expect(head.querySelector('time')?.textContent).toMatch(/3\s?h/);
+      const heading = view.getByRole('heading', { level: 2 });
+      expect(heading.textContent).toBe(previewPolls[0].question.en);
+      expect(heading.closest('.v2-stage')).toBeNull();
+      view.unmount();
+    }
+  });
+  it('uses the layout the feed chose over the question’s own', () => {
+    const view = mount('compare', { format: 'type' });
+    expect(view.card.getAttribute('data-layout')).toBe('type');
+    expect(view.container.querySelector('img[data-pinch-image]')).toBeNull();
+  });
+  it('shows both photos side by side with an answer box under each', () => {
+    const view = mount('compare');
+    expect(view.container.querySelectorAll('.v2-col .v2-stage img')).toHaveLength(2);
+    expect(view.container.querySelectorAll('.v2-col .v2-answer')).toHaveLength(2);
   });
 });

@@ -1,3 +1,4 @@
+import { PRESENTATION_STYLES } from '@/lib/cardTemplates';
 import { useState, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -60,6 +61,7 @@ export default function PollEditDialog({ poll, open, onOpenChange }: PollEditDia
   const [imageAUrl, setImageAUrl] = useState('');
   const [imageBUrl, setImageBUrl] = useState('');
   const [category, setCategory] = useState('');
+  const [presentationStyle, setPresentationStyle] = useState('');
   const [intentTag, setIntentTag] = useState('');
   const [startsAt, setStartsAt] = useState('');
   const [endsAt, setEndsAt] = useState('');
@@ -142,6 +144,7 @@ export default function PollEditDialog({ poll, open, onOpenChange }: PollEditDia
     setFullPoster(poll.video_poster_url || '');
     setFullVideoFile(null);
     setCategory(poll.category || '');
+    setPresentationStyle((poll as any).presentation_style || '');
     setIntentTag(poll.intent_tag || '');
     setStartsAt(poll.starts_at ? new Date(poll.starts_at).toISOString().slice(0, 16) : '');
     setEndsAt(poll.ends_at ? new Date(poll.ends_at).toISOString().slice(0, 16) : '');
@@ -253,6 +256,8 @@ export default function PollEditDialog({ poll, open, onOpenChange }: PollEditDia
             video_b_url: finalFullVideo ? null : finalVideoB || null,
           } : {}),
           category: category || null,
+          // Written only when this screen loaded the question's style or one was picked, so an edit never clears it by accident.
+          ...((poll as any).presentation_style !== undefined || presentationStyle ? { presentation_style: presentationStyle || null } : {}),
           intent_tag: intentTag || null,
           starts_at: startsAt ? new Date(startsAt).toISOString() : null,
           ends_at: computedEndsAt,
@@ -402,6 +407,15 @@ export default function PollEditDialog({ poll, open, onOpenChange }: PollEditDia
 
 
           <QuestionVideoField file={fullVideoFile} onFile={setFullVideoFile} existingUrl={fullVideo} onRemoveExisting={() => { setFullVideo(''); setFullPoster(''); }} />
+
+          <div>
+            <Label>Presentation style on Home (optional)</Label>
+            <select data-testid="presentation-style" value={presentationStyle} onChange={(e) => setPresentationStyle(e.target.value)} className="w-full h-10 px-3 rounded-md bg-secondary border border-border text-sm">
+              <option value="">Automatic (from the photos or video)</option>
+                {PRESENTATION_STYLES.map(style => <option key={style.value} value={style.value}>{style.label}</option>)}
+            </select>
+            <p className="mt-1 text-xs text-muted-foreground">Leave on Automatic to let Home choose. A full-card video always uses the video layout.</p>
+          </div>
 
           {/* Category & Intent */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

@@ -26,7 +26,7 @@ import { guessOutcome, storyBody, storyAnswered, storyCircles, type StoryCircleI
 import { pickResult } from '@/lib/pickResult';
 import {
   previewStories,
-  type PreviewPoll, type PreviewTab,
+  type PreviewFormat, type PreviewPoll, type PreviewTab,
 } from '@/components/home-v2-preview/previewData';
 import '@/components/home-v2-preview/home-v2-preview.css';
 import { VERSA_CATEGORIES, mapToVersaCategory } from '@/lib/categoryMeta';
@@ -36,6 +36,9 @@ import { extendSession, sessionComplete } from '@/lib/feedSession';
 import { homeVideoTestCandidates, isHomeVideoTest, placeHomeVideoTest } from '@/lib/homeVideoTest';
 import { shareOrigin } from '@/lib/sharePreview';
 import PollCarousel from '@/components/home-v2-preview/PollCarousel';
+import InsightCard, { insightReady } from '@/components/home-v2-preview/InsightCard';
+import { chooseInsights, withInsights } from '@/lib/feedInsights';
+import { mixLayouts } from '@/lib/cardTemplates';
 import { movedPastLastSlide, reachedLastSlide, yesterdaySeenKey } from '@/lib/yesterdayResults';
 import { categoryLabel } from '@/lib/pollText';
 import CategoryTile from '@/components/category/CategoryTile';
@@ -236,7 +239,8 @@ export default function HomeV2Preview() {
   const mainFeed = activeTab === 'for-you' && !categoryFilter;
   const [sessionOrder, setSessionOrder] = useState<string[]>([]);
   const carouselPlans = useRef<CarouselPlan[] | null>(null);
-  useEffect(() => { setSessionOrder([]); carouselPlans.current = null; }, [user?.id]);
+  const insightIds = useRef<(string | null)[]>([]);
+  useEffect(() => { setSessionOrder([]); carouselPlans.current = null; insightIds.current = []; }, [user?.id]);
   useEffect(() => {
     if (!mainFeed || !integration.settled) return;
     setSessionOrder(previous => extendSession(previous, homeVideoTestCandidates(feed.map(p => ({ id: p.id, answered: Boolean(votes[p.id]), releasedAt: p.releasedAt })), integration.now.getTime()), !integration.hasMore));
@@ -252,12 +256,27 @@ export default function HomeV2Preview() {
   const feedEntries = useMemo(() => {
     if (!mainFeed) return feed.map(item => ({ kind: 'card' as const, item }));
     if (!carouselPlans.current && sessionFeed.length > 0) {
-      const plans = planCarousels(sessionFeed, p => p.sourceKind === 'poll' ? mapToVersaCategory(p.category.en) : null, p => !isHomeVideoTest(p.id, integration.now.getTime()) && p.format !== 'insight' && !votes[p.id] && !revealed.has(p.id));
+      const plans = planCarousels(sessionFeed, p => p.sourceKind === 'poll' ? mapToVersaCategory(p.category.en) : null, p => !isHomeVideoTest(p.id, integration.now.getTime()) && !votes[p.id] && !revealed.has(p.id));
       const shown = new Set(withCarousels(sessionFeed, plans).flatMap(entry => entry.kind === 'carousel' ? [entry.category] : []));
       carouselPlans.current = plans.filter(plan => shown.has(plan.category));
     }
     return placeHomeVideoTest(withCarousels(sessionFeed, carouselPlans.current || []), integration.now.getTime());
   }, [feed, sessionFeed, mainFeed, votes, revealed, integration.now]);
+  // "Egypt said" results cards in For You: real results of questions the person already answered, each place decided once per visit.
+  const renderEntries = useMemo(() => {
+    if (!mainFeed) return withInsights(feedEntries, []);
+    insightIds.current = chooseInsights(insightIds.current, feedEntries, poll => insightReady(poll, votes[poll.id]));
+    const byId = new Map(allPolls.map(poll => [poll.id, poll]));
+    return withInsights(feedEntries, insightIds.current.map(id => id ? byId.get(id) : undefined));
+  }, [feedEntries, mainFeed, votes, allPolls]);
+  // Layout mixing follows the order on screen: one layout never shows more than twice in a row.
+  // A collection or a results card starts a new run, so a short typography card never sits right under a results card.
+  const layouts = useMemo(() => {
+    const mixed = mixLayouts<PreviewFormat, PreviewPoll>(renderEntries.map(entry => entry.kind === 'card' ? entry.item : null));
+    for (const entry of renderEntries) if (entry.kind === 'carousel') mixLayouts<PreviewFormat, PreviewPoll>(entry.items).forEach((format, id) => mixed.set(id, format));
+    return mixed;
+  }, [renderEntries]);
+  const insightLabel = t(['EG', 'UNKNOWN'].includes(integration.market) ? 'Egypt said' : 'People said');
   // The next batch loads by itself a few cards before the bottom; no tap needed.
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -321,6 +340,7 @@ export default function HomeV2Preview() {
       onCarouselNext={carouselNext}
       key={poll.id}
       poll={poll}
+      format={layouts.get(poll.id)}
       lang={lang}
       t={t}
       choice={votes[poll.id]}
@@ -477,9 +497,11 @@ export default function HomeV2Preview() {
             {integration.loading && !showDrop && <p role="status" className="m-0 py-8 text-center text-sm">{t('Loading your questions…')}</p>}
             {(integration.error || integration.categoryError) && <p role="alert" className="text-sm text-[var(--v2-muted)]">{t('Questions could not load. Please try again.')}<Button onClick={() => integration.reload()} className="ms-2 underline">{t('Retry')}</Button></p>}
             {activeTab === 'following' && feed.length === 0 && <Button onClick={() => navigate('/friends')} className="min-h-20 text-sm text-[var(--v2-muted)]">{t('Find your friends and their decisions')}</Button>}
-            {feedEntries.map((entry, index) => (
-              <div key={entry.kind === 'card' ? entry.item.id : `carousel-${entry.category}`} className="contents">
-                {entry.kind === 'card' ? renderCard(entry.item) : (
+            {renderEntries.map((entry, index) => (
+              <div key={entry.kind === 'card' ? entry.item.id : entry.kind === 'insight' ? `insight-${entry.item.id}` : `carousel-${entry.category}`} className="contents">
+                {entry.kind === 'card' ? renderCard(entry.item) : entry.kind === 'insight' ? (
+                  <InsightCard poll={entry.item} choice={votes[entry.item.id]} guest={!user} lang={lang} t={t} label={insightLabel} onOpen={() => setImmersive(entry.item.id)} />
+                ) : (
                   <PollCarousel polls={entry.items} votes={votes} lang={lang} t={t} renderSlide={(poll, next) => renderCard(poll, false, true, next)}
                     title={t('{category} — {count} questions', { category: categoryLabel(entry.category, lang), count: new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-US').format(entry.items.length) })} />
                 )}

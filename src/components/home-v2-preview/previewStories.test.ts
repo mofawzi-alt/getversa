@@ -5,7 +5,7 @@ import type { PreviewPoll } from './previewData';
 const t = (key: string, vars: Record<string, string | number> = {}) => key.replace(/\{(\w+)\}/g, (_, k) => String(vars[k]));
 const now = new Date('2026-12-21T16:00:00Z');
 const poll = (id: string, extra: Partial<PreviewPoll> = {}): PreviewPoll => ({
-  id, format: 'split', category: { en: 'Food', ar: 'أكل' }, question: { en: `Q ${id}`, ar: `س ${id}` },
+  id, format: 'compare', category: { en: 'Food', ar: 'أكل' }, question: { en: `Q ${id}`, ar: `س ${id}` },
   optionA: { en: 'Mango', ar: 'مانجو' }, optionB: { en: 'Pistachio', ar: 'فستق' }, heroImage: '', imageA: '', imageB: '',
   votes: 0, percentA: 0, evidenceKind: 'recorded', tabs: ['for-you'], ...extra,
 });

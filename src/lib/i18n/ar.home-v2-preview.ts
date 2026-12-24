@@ -211,6 +211,11 @@ const arHomeV2Preview: Record<string, string> = {
   'You answered {answered} of {count}': 'جاوبت {answered} من {count}',
   'Back to the feed': 'ارجع للأسئلة',
   "Yesterday's results": 'نتايج امبارح',
+  'Egypt said': 'مصر قالت',
+  'People said': 'الناس قالت',
+  'vs': 'ضد',
+  "You're with the {percent}%": 'انت مع الـ {percent}%',
+  'Based on {count} votes': 'بناءً على {count} صوت',
 };
 
 export default arHomeV2Preview;

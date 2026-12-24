@@ -1,4 +1,5 @@
 import { getCategoryEmoji, mapToVersaCategory } from '@/lib/categoryMeta';
+import { questionMedia, type QuestionMediaFields } from '@/lib/pollVideo';
 
 /**
  * Four distinct visual layouts for feed cards so the feed feels varied
@@ -117,38 +118,63 @@ export function assignCardTemplates<T extends TemplatePoll>(polls: T[]): Map<str
   return result;
 }
 
-function isPracticalQuestion(question: string): boolean {
-  return /\b(where|which|best|cheapest|budget|price|buy|order|book|delivery|mall|grocery|app|plan|weekend|near|value)\b/i.test(question || '');
-}
-
 /** Two named options (brands, products, places) with a photo each: both must be shown, side by side. */
 export function mustShowBothPhotos(poll: TemplatePoll): boolean {
   return Boolean(poll.image_a_url && poll.image_b_url) && poll.image_a_url !== poll.image_b_url
     && looksLikeName(poll.option_a) && looksLikeName(poll.option_b);
 }
 
-/** Home V2 content-based layout, usable with or without pictures. */
-export function homeV2PreferredTemplate(poll: TemplatePoll): CardTemplate {
-  if (mustShowBothPhotos(poll)) return 'split-vs';
-  if (isOpinionQuestion(poll.question)) return 'bold-type';
-  if (isPracticalQuestion(poll.question)) return 'color-block';
-  return 'cinematic';
+/** The four Home card layouts a question can use. Results cards ("Egypt said") are separate feed items. */
+export type HomeLayout = 'compare' | 'editorial' | 'video' | 'type';
+
+/** Admin's optional "presentation style" choices; empty means automatic. */
+export const PRESENTATION_STYLES: { value: HomeLayout; label: string }[] = [
+  { value: 'compare', label: 'Side-by-side comparison (two photos or two option videos)' },
+  { value: 'editorial', label: 'Single photo, question underneath' },
+  { value: 'video', label: 'Video-first (needs a full-card video)' },
+  { value: 'type', label: 'Colourful typography, no photo' },
+];
+
+interface LayoutPoll extends TemplatePoll, QuestionMediaFields { presentation_style?: string | null }
+
+/**
+ * The Home layout for one question, and the layout it may switch to when the same one
+ * would appear a third time in a row (none when the layout is fixed).
+ * Videos decide first. Two named options with a photo each are shown side by side or with
+ * no photo at all, never with one option's photo alone. Then Admin's choice, when the
+ * question has the media for it. Otherwise: two photos side by side, one photo on top,
+ * no photo as typography.
+ */
+export function homeLayout(poll: LayoutPoll): { layout: HomeLayout; alt?: HomeLayout } {
+  const media = questionMedia(poll);
+  if (media.kind === 'full-video') return { layout: 'video' };
+  if (media.kind === 'option-video') return { layout: 'compare' };
+  const a = media.stillA, b = media.stillB;
+  const style = poll.presentation_style;
+  const namedPair = mustShowBothPhotos(poll);
+  if (style === 'type') return { layout: 'type' };
+  if (style === 'compare' && a && b) return { layout: 'compare' };
+  if (style === 'editorial' && (a || b) && !namedPair) return { layout: 'editorial' };
+  if (namedPair) return { layout: 'compare', alt: 'type' };
+  if (a && b && a !== b) return { layout: 'compare', alt: isOpinionQuestion(poll.question) ? 'type' : 'editorial' };
+  if (a || b) return { layout: 'editorial', alt: 'type' };
+  return { layout: 'type' };
 }
 
-/** Home V2 assignment: content-based, with all four layouts and no consecutive repeats. */
-export function assignHomeV2Templates<T extends TemplatePoll>(polls: T[]): Map<string, CardTemplate> {
-  const result = new Map<string, CardTemplate>();
-  let previous: CardTemplate | null = null;
-  polls.forEach((poll) => {
-    let chosen = homeV2PreferredTemplate(poll);
-    // A named pair keeps its side-by-side layout even after another one: balance beats variety.
-    if (chosen === previous && !mustShowBothPhotos(poll)) {
-      const canSplit = Boolean(poll.image_a_url && poll.image_b_url && poll.image_a_url !== poll.image_b_url);
-      const order: CardTemplate[] = ['cinematic', 'bold-type', 'color-block', 'split-vs'];
-      chosen = order.find((t) => t !== previous && (t !== 'split-vs' || canSplit)) ?? chosen;
-    }
-    result.set(poll.id, chosen);
-    previous = chosen;
-  });
+/**
+ * Mixes a run of cards so one layout never shows more than twice in a row: the third in a
+ * row uses its alternative, when it has one. `null` marks something that is not a question
+ * card (a collection, a results card) and breaks the run. Earlier cards never change when
+ * more are added below.
+ */
+export function mixLayouts<L extends string, T extends { id: string; format: L; altFormat?: L }>(items: (T | null)[]): Map<string, L> {
+  const result = new Map<string, L>();
+  let last: L | null = null, beforeLast: L | null = null;
+  for (const item of items) {
+    if (!item) { last = beforeLast = null; continue; }
+    const chosen = item.altFormat && last === item.format && beforeLast === item.format ? item.altFormat : item.format;
+    result.set(item.id, chosen);
+    beforeLast = last; last = chosen;
+  }
   return result;
 }

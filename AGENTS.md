@@ -14,7 +14,7 @@
 
 - Answering by touch goes through `useVoteGesture` (`src/hooks/useVoteGesture.ts`, rule in `src/lib/voteGesture.ts`) on options marked `data-vote-side`: native touch listeners with `touch-action: pan-y`, never pointer events for fingers, because iOS WebKit cancels pointer gestures mid-drag; the answer is decided on lift (tap or sideways swipe), the follow-up click is blocked, and vertical scrolling never submits votes. Cards with their own drag animation call `classifyGesture` instead.
 - Home V2 opens Ask through a localized preview-evidence disclosure; the existing Ask page and AI service remain unchanged so example evidence cannot be mistaken for verified findings.
-- Home V2 honors explicit content-format tags and otherwise uses assignHomeV2Templates (src/lib/cardTemplates.ts): split VS for visual comparisons, bold for debates, color for practical decisions, cinematic otherwise, never repeating consecutively; production Home keeps assignCardTemplates.
+- Home card layout: `homeLayout` (`cardTemplates.ts`) from media or `presentation_style`; `mixLayouts` on screen order, max two alike in a row.
 
 - Home V2 percentage displays share one evidence gate across standard and immersive cards; aggregate counts never authorize editorial, demographic or temporal findings.
 - Home V2 opts into the existing feed's fresh-question supplement and refresh fallback, deduplicating across pages so weighted pagination cannot hide newly published questions; classic Home keeps its original feed behavior.
@@ -43,7 +43,7 @@
 - AI question-image wording lives in `supabase/functions/_shared/image-standards.ts` (`editorialImageStandard`) and every image path passes the question plus both options to it; per-function prompts add only market, cast, scene brief and dimensions, so the owner-approved pair rules cannot drift between paths.
 - Question likes are read and written only through `src/lib/pollLikes.ts` (`get_poll_likes` batched per screen, `set_poll_like` idempotent on/off) and shown with `LikeButton`; they are `poll_reactions` rows of kind `like`, never votes, so counts stay correct under repeated taps and never open a per-card live connection.
 - Ask Versa (`ask-versa` function) answers only an exact-match question with 10+ genuine votes, writes every number itself, and validates the model's one-sentence phrasing against that question's own figures; the model never sees the user's wording or other questions, so numbers and groups cannot be invented.
-- Two named options with a photo each always use the side-by-side layout (`mustShowBothPhotos` in `src/lib/cardTemplates.ts`), overriding the no-repeat rule and format tags, so neither option is favoured.
+- Two named options with a photo each (`mustShowBothPhotos`) show side by side or as typography with no photo, never with one option's photo alone, so neither option is favoured.
 
 - Main Home V2 feed order: `orderMainFeed` (`src/lib/feedPriority.ts`) over `get_home_feed_candidates`; other feeds keep their own order; a failed read falls back to the weighted order.
 - Server senders read totals via `_shared/genuine-results.ts`, never `get_poll_results` (starter votes).
@@ -55,3 +55,4 @@
 - Missing photo: `NEUTRAL_POLL_IMAGE` only.
 - SW: `registerAppServiceWorker` only; visits: `record_visit`, first-party.
 - Question video: `questionMedia` (`pollVideo.ts`), own columns; photo fields stay stills.
+- Results cards: `feedInsights.ts`, `insightReady`; places fixed per visit.

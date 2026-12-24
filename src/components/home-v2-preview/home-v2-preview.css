@@ -75,7 +75,6 @@
 .v2-accent-gradient { background: linear-gradient(135deg, var(--v2-accent), var(--v2-accent-glow)); }
 .v2-fab-shadow { box-shadow: 0 10px 24px -6px color-mix(in srgb, var(--v2-accent) 60%, transparent); }
 
-.v2-split-stage { width: 100%; aspect-ratio: 5 / 4; max-height: 86dvh; }
 @media (max-height: 700px) {
   .v2-hide-short { display: none; }
 }
@@ -106,22 +105,9 @@
 .v2-portal.v2-immersive[data-accent="blue"] { --v2-accent: #6f8cff; --v2-accent-glow: #4c6cf5; }
 .v2-portal.v2-immersive[data-accent="red"] { --v2-accent: #ff5a4a; --v2-accent-glow: #e8392a; }
 
-/* Scoped editorial contrast; the surrounding approved homepage stays white. */
-.v2-intelligence {
-  --v2-surface: #111522;
-  --v2-ink: #f4f5f8;
-  --v2-muted: #b9becb;
-  --v2-subtle: #a3a8b6;
-  --v2-line: #323744;
-  --v2-accent-soft: #242e52;
-  --v2-accent-softer: #1b233d;
-  background: var(--v2-surface);
-  color: var(--v2-ink);
-}
 :where(.home-v2-preview, .v2-portal) { letter-spacing: 0; }
 :where(.home-v2-preview, .v2-portal) [class*="tracking-"] { letter-spacing: 0; }
 
-.v2-cinematic-shade { background: linear-gradient(to bottom, rgb(var(--v2-dark-rgb) / .76) 0%, rgb(var(--v2-dark-rgb) / .48) 32%, rgb(var(--v2-dark-rgb) / .08) 58%, rgb(var(--v2-dark-rgb) / .92) 100%); }
 
 /* Content-first feed: scoped to Home V2, leaving shared screens unchanged. */
 .home-v2-preview {
@@ -146,17 +132,10 @@
 .v2-nav-item { display: grid; place-items: center; min-width: 0; height: 46px; border-radius: 50%; }
 .v2-feed-card { border: 0; border-radius: 0; scroll-margin-top: 90px; }
 .v2-feed-list > .v2-feed-card { border-top: 1px solid var(--v2-line); }
-.v2-bold-layout { position: relative; padding: 0 0 8px; }
-.v2-bold-layout > .flex { position: absolute; inset-inline: 12px; top: 12px; z-index: 2; }
-.v2-bold-layout > .flex button { color: var(--v2-on-accent); background: rgb(var(--v2-dark-rgb) / .5); }
-.v2-bold-layout > .grid { margin: 8px 12px 0; }
-.v2-text-option[data-chosen="true"], .v2-overlay-option[data-chosen="true"] { padding-top: 26px; }
-.v2-text-option, .v2-overlay-option { overflow-wrap: anywhere; }
 .v2-feed-card h2 { overflow-wrap: anywhere; text-wrap: pretty; }
 .v2-card-footer > .flex:first-child { flex-wrap: wrap; row-gap: 2px; }
 .v2-card-footer > .flex:first-child > span:first-of-type { min-width: 0; }
-.home-v2-preview[dir="rtl"] .v2-feed-card h2 { line-height: 1.35; }
-.home-v2-preview[dir="rtl"] .v2-color-stage h2 { font-size: 24px; }
+[dir="rtl"] .v2-feed-card h2 { line-height: 1.4; }
 @media (min-width: 721px) {
   .home-v2-preview main { border-inline: 1px solid var(--v2-line); }
 }
@@ -165,7 +144,6 @@
 .v2-safe-header { padding-top: env(safe-area-inset-top, 0px); }
 .home-v2-preview::before { content: ''; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--v2-surface); z-index: 60; pointer-events: none; }
 .v2-ask-entry { background: var(--v2-canvas); }
-.v2-overlay-option { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .v2-card-footer > .flex:first-child { column-gap: 4px; }
 .v2-card-footer > .flex:first-child > span:first-of-type { flex: 1 1 120px; }
 .v2-card-footer > .flex:first-child > span.flex-1 { display: none; }
@@ -176,22 +154,12 @@
 .v2-story { width: min(23.5vw, 170px); }
 .v2-story-ring { width: min(22.5vw, 162px); height: min(22.5vw, 162px); }
 @media (min-width: 721px) { .v2-stories { gap: 18px; } }
-.v2-cinematic-stage { width: 100%; aspect-ratio: 8 / 7; max-height: 86dvh; }
-.v2-bold-stage { width: 100%; aspect-ratio: 5 / 4; max-height: 76dvh; }
-.v2-color-image { width: 100%; aspect-ratio: 3 / 2; max-height: 60dvh; }
-.v2-split-head { background: linear-gradient(to bottom, rgb(var(--v2-dark-rgb) / .82), rgb(var(--v2-dark-rgb) / .5) 62%, transparent); }
-.v2-split-head h2, .v2-cinematic-stage h2, .v2-bold-stage h2 { text-shadow: 0 1px 12px rgb(var(--v2-dark-rgb) / .45); }
-/* Options sit inside the colour panel, keeping the colour-block identity. */
-.v2-color-panel { --v2-line: rgb(var(--v2-on-accent-rgb) / .34); --v2-accent-softer: rgb(var(--v2-on-accent-rgb) / .14); --v2-ink: var(--v2-on-accent); --v2-accent-soft: var(--v2-on-accent); }
-.v2-color-panel .v2-text-option:not([data-chosen="true"]) .v2-option-percent { color: inherit; }
-.v2-color-panel .v2-text-option[data-chosen="true"] { border-color: var(--v2-on-accent); }
-.home-v2-preview[dir="rtl"] .v2-bold-stage h2 { font-size: 28px; }
 
 /* Existing share menus and the friend sheet must sit above the immersive viewer. */
 body:has(.v2-portal.v2-immersive) [data-radix-popper-content-wrapper] { z-index: 130 !important; }
 body:has(.v2-portal.v2-immersive) > [role="dialog"].fixed, body:has(.v2-portal.v2-immersive) > .fixed.inset-0.z-50 { z-index: 130; }
 /* Width always comes first: an explicit full width stops a height cap from narrowing the post. */
-.v2-feed-card, .v2-feed-card > div { width: 100%; max-width: none; }
+.v2-feed-card { width: 100%; max-width: none; }
 
 /* Discovery sheet: Home stays visible behind a dimmed, softly blurred backdrop. */
 .v2-portal.v2-sheet-dim {
@@ -213,14 +181,8 @@ body:has(.v2-portal.v2-immersive) > [role="dialog"].fixed, body:has(.v2-portal.v
 .v2-carousel-track .v2-feed-card, .v2-carousel-track .touch-pan-y { touch-action: pan-x pan-y !important; }
 .v2-carousel-track .v2-feed-card { border-top: 0; }
 /* Every slide is one height (a standard feed card at phone width); the photo area takes what the text leaves. */
-.v2-carousel-slide { min-height: clamp(410px, 116vw, 500px); }
 .v2-carousel-slide > .v2-feed-card { flex: 1 1 auto; min-height: 0; }
-.v2-carousel-slide .v2-fill-stage { min-height: 170px; }
-.v2-carousel-slide .v2-fill-tall { min-height: 290px; }
-.v2-carousel-slide .v2-fill-image { min-height: 90px; }
 /* Long wording is cut with an ellipsis instead of stretching the slide; the full-screen view shows all of it. */
-.v2-carousel-slide .v2-feed-card h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-.v2-carousel-slide .v2-color-panel h2 { -webkit-line-clamp: 2; }
 .v2-carousel-slide .v2-feed-card h2 + p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
 .v2-carousel-slide .v2-option-label { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 /* Result line and Next sit on fixed rows directly under the card content. */
@@ -231,3 +193,85 @@ body:has(.v2-portal.v2-immersive) > [role="dialog"].fixed, body:has(.v2-portal.v
 .v2-carousel-slide .v2-card-footer button { flex: none; }
 .v2-carousel-slide .v2-taste-link { order: -1; margin-top: 0; }
 .v2-carousel-end { display: block; height: 0; scroll-margin-top: 90px; }
+
+
+/* ---- Home feed refresh: bright, content-first cards sized to the visible screen. ---- */
+.home-v2-preview, .v2-portal {
+  /* Visible height between the top bar (with tabs) and the floating navigation, safe areas included. */
+  --v2-avail: calc(100dvh - 134px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  /* One question fills most of that; the next card's header peeks in underneath. */
+  --v2-card-h: clamp(420px, calc(var(--v2-avail) * .88), 820px);
+  --v2-card-h-short: clamp(300px, calc(var(--v2-avail) * .56), 520px);
+  --cat: var(--v2-accent); --cat-bg: #dfe6ff; --cat-ink: #141a33;
+  --v2-insight-muted: #5b6282;
+}
+.v2-feed-card { display: flex; flex-direction: column; min-height: var(--v2-card-h); }
+.v2-feed-card[data-layout="type"], .v2-feed-card.v2-insight { min-height: var(--v2-card-h-short); }
+.v2-feed-card[data-layout="live"] { min-height: 0; }
+
+/* Each category has its own accent; blue and white stay the brand. */
+[data-cat="relationships"] { --cat: #c2255c; --cat-bg: #ffb8c9; --cat-ink: #33050f; }
+[data-cat="money"] { --cat: #9a6700; --cat-bg: #f6cb45; --cat-ink: #1f1602; }
+[data-cat="education"] { --cat: #4353c9; --cat-bg: #bcc6ff; --cat-ink: #0f1440; }
+[data-cat="digital-life"] { --cat: #0b7f73; --cat-bg: #8fe3d5; --cat-ink: #032522; }
+[data-cat="food"] { --cat: #c2500a; --cat-bg: #ffb46b; --cat-ink: #2b1202; }
+[data-cat="entertainment"] { --cat: #7a35c9; --cat-bg: #d9b8ff; --cat-ink: #1e0a3a; }
+[data-cat="lifestyle"] { --cat: #3f7a12; --cat-bg: #c3e98f; --cat-ink: #13260a; }
+[data-cat="egypt"] { --cat: #c8321f; --cat-bg: #ffa597; --cat-ink: #2e0803; }
+.v2-cat-name { color: var(--cat); }
+
+/* Headline: two lines at most, outside the picture. The full wording shows in the full-screen view. */
+.v2-q { margin: 0; font-weight: 700; line-height: 1.22; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.v2-q-lg { font-size: 22px; } .v2-q-md { font-size: 20px; } .v2-q-sm { font-size: 18px; } .v2-q-xs { font-size: 16px; }
+.v2-ctx { margin: 3px 0 0; font-size: 12.5px; line-height: 1.35; color: var(--v2-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Media keeps its own colours: nothing is laid over a photo or a video. */
+.v2-stage { min-height: 150px; background: var(--v2-line); }
+.v2-stage-video { min-height: clamp(170px, 30dvh, 240px); }
+
+/* Answer boxes sit under the media; the result fills the box from the reading side. */
+.v2-answer { position: relative; display: flex; align-items: center; gap: 6px; width: 100%; min-height: 52px; padding: 8px 12px; overflow: hidden; border: 1.5px solid var(--v2-line); border-radius: 14px; background: var(--v2-surface); color: var(--v2-ink); font-size: 14px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.v2-answer > :not(.v2-answer-fill) { position: relative; }
+.v2-answer-fill { position: absolute; inset-block: 0; inset-inline-start: 0; background: var(--v2-accent-soft); }
+.v2-answer-label { flex: 1 1 auto; min-width: 0; text-align: center; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.v2-answer[data-revealed="true"] .v2-answer-label { text-align: start; }
+.v2-answer-figure { flex: none; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+[data-chosen="true"] > .v2-answer { border-color: var(--v2-accent); color: var(--v2-accent); }
+[data-chosen="true"] .v2-answer-fill { background: color-mix(in srgb, var(--v2-accent) 16%, transparent); }
+.v2-col > .v2-answer { margin-top: 6px; flex: none; }
+
+/* Typography card: the question is the picture, on the category's colour. */
+.v2-type-panel { background: var(--cat-bg); color: var(--cat-ink); }
+.v2-type-q { margin: 0; font-size: clamp(27px, 8.4vw, 38px); font-weight: 800; line-height: 1.08; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
+.v2-type-q[data-long="true"] { font-size: clamp(22px, 6.6vw, 30px); line-height: 1.14; }
+[dir="rtl"] .v2-feed-card .v2-type-q { font-size: clamp(24px, 7.4vw, 34px); line-height: 1.35; }
+[dir="rtl"] .v2-feed-card .v2-type-q[data-long="true"] { font-size: clamp(20px, 6vw, 27px); }
+.v2-type-ctx { color: inherit; opacity: .75; margin-top: 8px; }
+.v2-type-panel .v2-answer { background: #ffffff; color: #151721; border-color: transparent; }
+.v2-type-panel .v2-answer-fill { background: #e9edfb; }
+.v2-type-panel [data-chosen="true"] > .v2-answer { border-color: #151721; color: #151721; }
+.v2-type-panel [data-chosen="true"] .v2-answer-fill { background: #d5dcf7; }
+
+/* "Egypt said" results card. */
+.v2-insight-panel { background: #e9eeff; color: #141a33; }
+.v2-insight-figure { font-size: clamp(40px, 13vw, 58px); font-weight: 800; line-height: 1; color: var(--v2-accent); font-variant-numeric: tabular-nums; }
+.v2-insight-vs { font-size: .62em; }
+.v2-insight-bar { display: flex; gap: 4px; height: 12px; }
+.v2-insight-bar > span { flex: 1 1 0; border-radius: 999px; background: color-mix(in srgb, var(--v2-accent) 34%, #ffffff); }
+.v2-insight-bar > span[data-lead="true"] { background: var(--v2-accent); }
+.v2-portal.v2-immersive .v2-insight-panel, .v2-portal.v2-immersive .v2-insight-panel h2 { color: #141a33; }
+
+/* Collections: one fixed slide height, so the whole collection is about one feed card tall. */
+.v2-carousel-slide { min-height: calc(var(--v2-card-h) - 76px); }
+.v2-carousel-slide > .v2-feed-card.v2-feed-card { min-height: 0; }
+.v2-carousel-slide .v2-stage { min-height: 120px; }
+.v2-carousel-slide .v2-answer-label { -webkit-line-clamp: 2; }
+
+/* Full-screen view: the card takes the screen and shows the whole question. */
+.v2-immersive .v2-feed-card.v2-feed-card { min-height: 0; }
+.v2-immersive .v2-q, .v2-immersive .v2-type-q { display: block; -webkit-line-clamp: unset; }
+/* Paired answer boxes stay the same height, however long each option is. */
+.v2-answers > button { display: flex; }
+.v2-answers .v2-answer { height: 100%; }
+.v2-col > .v2-answer { min-height: 58px; }
+.v2-col .v2-answer-label { -webkit-line-clamp: 2; }

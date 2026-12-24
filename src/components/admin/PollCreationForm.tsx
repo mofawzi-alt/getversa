@@ -1,3 +1,4 @@
+import { PRESENTATION_STYLES } from '@/lib/cardTemplates';
 import { useState, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -46,6 +47,7 @@ export default function PollCreationForm({
   const [imageBPreview, setImageBPreview] = useState('');
   const [isUploading, setIsUploading] = useState(false);
   const [category, setCategory] = useState('');
+  const [presentationStyle, setPresentationStyle] = useState('');
   const [tags, setTags] = useState('');
   const [isDailyPoll, setIsDailyPoll] = useState(true);
   const [weightScore, setWeightScore] = useState(500);
@@ -191,6 +193,7 @@ export default function PollCreationForm({
           video_a_url: fullVideoUrl ? null : videoAUrl,
           video_b_url: fullVideoUrl ? null : videoBUrl,
           category: category,
+          presentation_style: presentationStyle || null,
           tags: tags.trim() ? tags.split(',').map(t => t.trim()).filter(Boolean) : [],
           created_by: userId,
           is_daily_poll: isDailyPoll,
@@ -500,6 +503,13 @@ export default function PollCreationForm({
             <option value="Egypt">🇪🇬 Egypt</option>
           </select>
           {!category && <p className="text-xs text-destructive mt-1">Category is required</p>}
+        </div>
+        <div>
+          <Label>Presentation style on Home (optional)</Label>
+          <select data-testid="presentation-style" value={presentationStyle} onChange={(e) => setPresentationStyle(e.target.value)} className="w-full h-10 px-3 rounded-md bg-secondary border border-border text-sm">
+            <option value="">Automatic (from the photos or video)</option>
+                {PRESENTATION_STYLES.map(style => <option key={style.value} value={style.value}>{style.label}</option>)}
+          </select>
         </div>
         <div>
           <Label>Tags <span className="text-muted-foreground text-xs">(optional, comma-separated)</span></Label>

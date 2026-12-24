@@ -148,6 +148,13 @@
       "when": 1798109616772,
       "tag": "0020_question_videos",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798128562075,
+      "tag": "0021_poll_presentation_style",
+      "breakpoints": true
     }
   ]
 }

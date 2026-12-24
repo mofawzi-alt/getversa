@@ -2387,6 +2387,7 @@ export type Database = {
           option_b_tag: string | null
           organization_id: string | null
           poll_type: string
+          presentation_style: string | null
           question: string
           question_ar: string | null
           series_id: string | null
@@ -2441,6 +2442,7 @@ export type Database = {
           option_b_tag?: string | null
           organization_id?: string | null
           poll_type?: string
+          presentation_style?: string | null
           question: string
           question_ar?: string | null
           series_id?: string | null
@@ -2494,6 +2496,7 @@ export type Database = {
           option_b_tag?: string | null
           organization_id?: string | null
           poll_type?: string
+          presentation_style?: string | null
           question?: string
           question_ar?: string | null
           series_id?: string | null

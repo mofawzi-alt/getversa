@@ -1,6 +1,7 @@
 export type PreviewLanguage = 'en' | 'ar';
 export type PreviewTab = 'for-you' | 'trending' | 'local' | 'following';
-export type PreviewFormat = 'split' | 'cinematic' | 'bold' | 'color' | 'insight' | 'live';
+/** Home card layouts: two media side by side, one photo on top, a full-card video, colourful typography, or a Live Ask. */
+export type PreviewFormat = 'compare' | 'editorial' | 'video' | 'type' | 'live';
 export type LocalizedText = { en: string; ar: string };
 
 export interface PreviewPoll {
@@ -9,6 +10,8 @@ export interface PreviewPoll {
   evidenceKind?: 'recorded' | 'example' | 'unavailable';
   sourceKind?: 'poll' | 'live';
   format: PreviewFormat;
+  /** Layout used instead when `format` would show a third time in a row; none when the layout is fixed. */
+  altFormat?: PreviewFormat;
   category: LocalizedText;
   question: LocalizedText;
   context?: LocalizedText;
@@ -49,7 +52,7 @@ const img = (id: string) =>
 const rawPolls: Omit<PreviewPoll, 'insight' | 'breakdown' | 'lastWeekA'>[] = [
   {
     id: 'million-gold-property',
-    format: 'split',
+    format: 'compare',
     category: { en: 'Money & Decisions', ar: 'المال والقرارات' },
     question: { en: 'If you had EGP 1 million today, where would you put it?', ar: 'لو معاك مليون جنيه النهارده، تحطهم فين؟' },
     context: { en: 'A practical money choice for uncertain times.', ar: 'اختيار مالي عملي في وقت مليان تغييرات.' },
@@ -65,7 +68,7 @@ const rawPolls: Omit<PreviewPoll, 'insight' | 'breakdown' | 'lastWeekA'>[] = [
   },
   {
     id: 'new-cairo-north-coast',
-    format: 'cinematic',
+    format: 'editorial',
     category: { en: 'Egypt Real Estate', ar: 'العقارات في مصر' },
     question: { en: 'Which property is the smarter long-term buy?', ar: 'أي عقار تختاره كاستثمار أفضل على المدى الطويل؟' },
     context: { en: 'New Cairo convenience or North Coast lifestyle?', ar: 'راحة التجمع الخامس ولا حياة الساحل الشمالي؟' },
@@ -81,7 +84,7 @@ const rawPolls: Omit<PreviewPoll, 'insight' | 'breakdown' | 'lastWeekA'>[] = [
   },
   {
     id: 'degree-experience',
-    format: 'bold',
+    format: 'type',
     category: { en: 'Education & Work', ar: 'التعليم والعمل' },
     question: { en: 'What gives your first career the bigger head start?', ar: 'إيه اللي يديك بداية أقوى في أول شغلانة؟' },
     context: { en: 'A question students and new graduates debate every year.', ar: 'سؤال بيتناقش فيه الطلبة وحديثو التخرج كل سنة.' },
@@ -97,7 +100,7 @@ const rawPolls: Omit<PreviewPoll, 'insight' | 'breakdown' | 'lastWeekA'>[] = [
   },
   {
     id: 'iphone-android',
-    format: 'color',
+    format: 'type',
     category: { en: 'Phones & Technology', ar: 'الموبايلات والتكنولوجيا' },
     question: { en: 'Which phone fits your everyday life better?', ar: 'أي موبايل يناسب حياتك اليومية أكتر؟' },
     context: { en: 'Camera, battery, price, and the apps you cannot live without.', ar: 'الكاميرا والبطارية والسعر والتطبيقات اللي مش بتستغنى عنها.' },
@@ -113,7 +116,7 @@ const rawPolls: Omit<PreviewPoll, 'insight' | 'breakdown' | 'lastWeekA'>[] = [
   },
   {
     id: 'cinema-streaming',
-    format: 'split',
+    format: 'compare',
     category: { en: 'Entertainment & Lifestyle', ar: 'الترفيه ونمط الحياة' },
     question: { en: 'Your ideal Friday night in Cairo?', ar: 'إيه السهرة المثالية ليوم الجمعة في القاهرة؟' },
     context: { en: 'A big night out or a quiet night in.', ar: 'سهرة كبيرة بره ولا هدوء وراحة في البيت؟' },
@@ -129,7 +132,7 @@ const rawPolls: Omit<PreviewPoll, 'insight' | 'breakdown' | 'lastWeekA'>[] = [
   },
   {
     id: 'sneaker-rotation',
-    format: 'split',
+    format: 'compare',
     category: { en: 'Fashion & Shopping', ar: 'الموضة والتسوق' },
     question: { en: 'Which pair would you wear more often?', ar: 'أي حذاء هتلبسه أكتر؟' },
     context: { en: 'Because you explore everyday style.', ar: 'لأنك مهتم بالستايل اليومي.' },
@@ -144,7 +147,7 @@ const rawPolls: Omit<PreviewPoll, 'insight' | 'breakdown' | 'lastWeekA'>[] = [
   },
   {
     id: 'cairo-food-intelligence',
-    format: 'insight',
+    format: 'editorial',
     category: { en: 'Food & Restaurants', ar: 'الأكل والمطاعم' },
     question: { en: 'When friends visit Cairo, where do you take them?', ar: 'لما أصحابك يزوروا القاهرة، توديهم فين؟' },
     context: { en: 'Intelligence-first: the decision behind a local recommendation.', ar: 'المعلومة أولاً: القرار وراء ترشيحك للمكان المحلي.' },
@@ -161,7 +164,7 @@ const rawPolls: Omit<PreviewPoll, 'insight' | 'breakdown' | 'lastWeekA'>[] = [
   },
   {
     id: 'relationship-space',
-    format: 'bold',
+    format: 'type',
     category: { en: 'Relationships & Society', ar: 'العلاقات والمجتمع' },
     question: { en: 'What matters more during a difficult week?', ar: 'إيه الأهم في أسبوع صعب؟' },
     context: { en: 'A relationship decision with no universal answer.', ar: 'قرار في العلاقات مالوش إجابة واحدة تناسب الجميع.' },

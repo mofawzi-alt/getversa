@@ -241,3 +241,11 @@
 - [x] Full-screen viewer exclusively owns playback until closed; Home stays silent underneath, normal Home behavior unchanged.
 - [x] Phone-size browser: both option sounds, video → photo silence, next-video sound continuity, close-to-Home resumption, Home off-screen pause; no picks made.
 - [x] All 247 tests pass; build OK. No publish requested for this fix; physical iPhone check remains with the owner.
+
+## Home feed visual refresh — 24 Dec (preview only)
+- [x] Cards sized to 88% of the visible screen (typography / results cards 56%); checked at 375, 390 and 430 wide.
+- [x] Five layouts: comparison, single photo, video-first, typography, "Egypt said" results card; no dark overlay, question and options outside the media, small header, category accent colours, filler subtitles hidden.
+- [x] Optional presentation style per question in Admin (create + edit); automatic choice by media; never the same layout more than twice in a row.
+- [x] Same look in Today's Drop, Yesterday's results and collections (owner confirmed).
+- [x] Tests pass; phone-size checks in English and Arabic, long text, video with sound button, signed-in Drop and full-screen view; no votes written.
+- [ ] Owner approval, then publish. No Capgo upload until approved. Real iPhone / Android device check (notch, home bar) still with the owner.
