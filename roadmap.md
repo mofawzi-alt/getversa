@@ -213,4 +213,4 @@
 ## Shared Admin question uploads — 24 Dec
 - [x] Shared JPG/PNG photo and MP4 video validation, including contents and extension; preserve existing size limits.
 - [x] Verified existing-question full-card and per-option video saving with separate still frames; browser intercepted all uploads and saves, no live questions modified.
-- [ ] Publish approved web changes.
+- [x] Publishing requested for getversa.app; deployment completion is not yet verified.
