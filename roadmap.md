@@ -235,3 +235,9 @@
 - [x] Home-only seven-day exception through 31 Dec 11:35 UTC: three named video questions as standalone For You cards 2, 5, 8, everyone including guests; no duplicates in Drop/carousels.
 - [x] Verified guest/member Home placement, including already-answered questions; 243 tests pass and build OK.
 - [x] Publishing requested for getversa.app; deployment completion not yet confirmed.
+
+## Full-screen video audio leak — 24 Dec
+- [x] Reproduced: Home's underlying video resumed after scrolling past its full-screen copy onto a photo.
+- [x] Full-screen viewer exclusively owns playback until closed; Home stays silent underneath, normal Home behavior unchanged.
+- [x] Phone-size browser: both option sounds, video → photo silence, next-video sound continuity, close-to-Home resumption, Home off-screen pause; no picks made.
+- [x] All 247 tests pass; build OK. No publish requested for this fix; physical iPhone check remains with the owner.

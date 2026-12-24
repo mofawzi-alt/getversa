@@ -1,9 +1,9 @@
-import { useState, useRef, useEffect, useCallback, useId, memo } from 'react';
+import { useState, useRef, useEffect, useCallback, useContext, useId, memo } from 'react';
 import { Loader2, Volume2, VolumeX } from 'lucide-react';
 import { getOptimizedPollImageSrc, getPollDisplayImageSrc, handlePollImageError, resolvePollMediaUrl } from '@/lib/pollImages';
 import { getBrandColor, getImageTreatment } from '@/lib/brandDetection';
 import { cardSound, videoSound } from '@/lib/videoSound';
-import { enterScreen } from '@/lib/videoPlayback';
+import { enterScreen, VideoPlaybackScopeContext } from '@/lib/videoPlayback';
 import { isVideoUrl } from '@/lib/pollVideo';
 import { useT } from '@/hooks/useT';
 
@@ -66,6 +66,7 @@ function PollOptionImageComponent({
   const [loaded, setLoaded] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const instanceId = useId();
+  const playbackScope = useContext(VideoPlaybackScopeContext);
   const [unmuted, setUnmuted] = useState(false);
   const [sharedSound, setSharedSound] = useState(() => followSound && cardSound.isOn());
   const [videoReady, setVideoReady] = useState(false);
@@ -134,6 +135,7 @@ function PollOptionImageComponent({
     video.src = videoSrc;
     const leave = enterScreen({
       group: playGroup || instanceId,
+      scope: playbackScope,
       // Refused autoplay (for example Low Power Mode) simply leaves the still picture showing.
       play: start,
       pause: () => { try { video.pause(); } catch { /* nothing playing */ } },
@@ -144,7 +146,7 @@ function PollOptionImageComponent({
       video.removeAttribute('src');
       try { video.load(); } catch { /* nothing to release */ }
     };
-  }, [videoVisible, videoSrc, videoFailed, playGroup, instanceId, followSound]);
+  }, [videoVisible, videoSrc, videoFailed, playGroup, instanceId, followSound, playbackScope]);
 
   // Home's shared sound switch: applied straight to the element inside the tap, which iPhone requires for sound.
   useEffect(() => {

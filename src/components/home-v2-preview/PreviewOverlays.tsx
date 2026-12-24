@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import Button from './PreviewButton';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, X } from 'lucide-react';
@@ -7,6 +7,7 @@ import { type LocalizedText, type PreviewLanguage, type PreviewPoll } from './pr
 import { shortOption, type GuessOutcome } from './previewStories';
 import { STANDING_TEXT, pickCountLabel, type PickResult } from '@/lib/pickResult';
 import { useImagePinch } from '@/hooks/useImagePinch';
+import { openPlaybackScope, VideoPlaybackScopeContext } from '@/lib/videoPlayback';
 
 export interface PreviewStory {
   id: string;
@@ -257,6 +258,8 @@ export function ImmersiveViewer({ polls, initialPollId, pendingId, lang, accent,
   onClose: () => void;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const playbackScope = useId();
+  useLayoutEffect(() => openPlaybackScope(playbackScope), [playbackScope]);
   useEffect(() => {
     const slide = scrollRef.current?.querySelector(`[data-poll-id="${initialPollId}"]`);
     if (slide instanceof HTMLElement) slide.scrollIntoView({ block: 'start' });
@@ -267,6 +270,7 @@ export function ImmersiveViewer({ polls, initialPollId, pendingId, lang, accent,
         <Button type="button" onClick={onClose} aria-label={t('Return to feed')} className="pointer-events-auto grid h-10 w-10 place-items-center rounded-full bg-[rgb(var(--v2-dark-rgb)/0.7)] text-[var(--v2-on-accent)]"><ChevronLeft className="v2-rtl-flip h-5 w-5" /></Button>
         <span className="rounded-full bg-[rgb(var(--v2-dark-rgb)/0.7)] px-2.5 py-1 text-[9px] font-bold text-[var(--v2-on-accent)]">{t('Immersive browsing')}</span>
       </div>
+      <VideoPlaybackScopeContext.Provider value={playbackScope}>
       <div ref={scrollRef} className="v2-immersive-scroll v2-no-scrollbar overflow-y-auto overscroll-contain">
         {polls.map((poll: PreviewPoll) => (
           <div key={poll.id} data-poll-id={poll.id} className="v2-immersive-slide flex px-1.5 pb-1.5 pt-[calc(3.25rem+env(safe-area-inset-top))]">
@@ -286,6 +290,7 @@ export function ImmersiveViewer({ polls, initialPollId, pendingId, lang, accent,
           </div>
         ))}
       </div>
+      </VideoPlaybackScopeContext.Provider>
     </PortalBase>
   );
 }
