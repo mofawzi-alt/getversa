@@ -209,3 +209,8 @@
 - [x] Video questions back on Home: full-card or per option, muted/inline/looping, still-frame fallback, 5 MB MP4 limit, share previews use the still, Admin video vs photo comparison.
 - [x] 233 tests pass; guest phone-size checks with stand-in clips, nothing saved. Not published, no Capgo upload.
 - [ ] Owner: upload a first real video question in Admin and check it on iPhone (app needs its next update).
+
+## Shared Admin question uploads — 24 Dec
+- [x] Shared JPG/PNG photo and MP4 video validation, including contents and extension; preserve existing size limits.
+- [x] Verified existing-question full-card and per-option video saving with separate still frames; browser intercepted all uploads and saves, no live questions modified.
+- [ ] Publish approved web changes.

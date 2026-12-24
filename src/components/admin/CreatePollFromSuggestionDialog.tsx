@@ -10,6 +10,9 @@ import {
 } from '@/components/ui/dialog';
 import { Loader2, Upload, X, Check, ImagePlus } from 'lucide-react';
 import { toast } from 'sonner';
+import { QUESTION_MEDIA_ACCEPT, questionUploadProblem } from '@/lib/questionUpload';
+import { isVideoFile } from '@/lib/pollVideo';
+import { uploadQuestionVideo } from '@/lib/pollVideoUpload';
 
 interface Suggestion {
   id: string;
@@ -26,7 +29,6 @@ interface Props {
   onOpenChange: (open: boolean) => void;
 }
 
-const ALLOWED = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
 
 export default function CreatePollFromSuggestionDialog({ suggestion, open, onOpenChange }: Props) {
   const qc = useQueryClient();
@@ -53,9 +55,9 @@ export default function CreatePollFromSuggestionDialog({ suggestion, open, onOpe
     }
   }, [suggestion, open]);
 
-  const pick = (file: File, side: 'A' | 'B') => {
-    if (!ALLOWED.includes(file.type)) { toast.error('JPEG / PNG / GIF / WebP only'); return; }
-    if (file.size > 5 * 1024 * 1024) { toast.error('Max 5MB'); return; }
+  const pick = async (file: File, side: 'A' | 'B') => {
+    const problem = await questionUploadProblem(file);
+    if (problem) { toast.error(problem); return; }
     const reader = new FileReader();
     reader.onload = (e) => {
       if (side === 'A') { setFileA(file); setPreviewA(e.target?.result as string); }
@@ -65,6 +67,8 @@ export default function CreatePollFromSuggestionDialog({ suggestion, open, onOpe
   };
 
   const upload = async (file: File): Promise<string> => {
+    const problem = await questionUploadProblem(file, true);
+    if (problem) throw new Error(problem);
     const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
     const path = `polls/${crypto.randomUUID()}.${ext}`;
     const { error } = await supabase.storage.from('poll-images').upload(path, file, { contentType: file.type });
@@ -80,7 +84,8 @@ export default function CreatePollFromSuggestionDialog({ suggestion, open, onOpe
       }
       if (!fileA || !fileB) throw new Error('Upload both images');
 
-      const [imgA, imgB] = await Promise.all([upload(fileA), upload(fileB)]);
+      const saveMedia = async (file: File) => isVideoFile(file) ? uploadQuestionVideo(file) : { videoUrl: null, stillUrl: await upload(file) };
+      const [mediaA, mediaB] = await Promise.all([saveMedia(fileA), saveMedia(fileB)]);
 
       // 1. Create the poll
       const { data: poll, error: pErr } = await supabase
@@ -89,8 +94,10 @@ export default function CreatePollFromSuggestionDialog({ suggestion, open, onOpe
           question: question.trim(),
           option_a: optionA.trim(),
           option_b: optionB.trim(),
-          image_a_url: imgA,
-          image_b_url: imgB,
+          image_a_url: mediaA.stillUrl,
+          image_b_url: mediaB.stillUrl,
+          video_a_url: mediaA.videoUrl,
+          video_b_url: mediaB.videoUrl,
           category: category.trim() || null,
           is_active: true,
           expiry_type: 'trending',
@@ -132,13 +139,13 @@ export default function CreatePollFromSuggestionDialog({ suggestion, open, onOpe
       <input
         ref={inputRef}
         type="file"
-        accept="image/jpeg,image/png,image/gif,image/webp"
+        accept={QUESTION_MEDIA_ACCEPT}
         className="hidden"
         onChange={(e) => { const f = e.target.files?.[0]; if (f) pick(f, side); }}
       />
       {preview ? (
         <div className="relative aspect-[4/5] rounded-xl overflow-hidden border border-border">
-          <img src={preview} alt={`Option ${side}`} className="w-full h-full object-cover" />
+          {isVideoFile((side === 'A' ? fileA : fileB)!) ? <video src={preview} className="w-full h-full object-cover" muted autoPlay loop playsInline /> : <img src={preview} alt={`Option ${side}`} className="w-full h-full object-cover" />}
           <button
             type="button"
             onClick={() => { side === 'A' ? (setFileA(null), setPreviewA('')) : (setFileB(null), setPreviewB('')); }}

@@ -8,15 +8,9 @@ import { Label } from '@/components/ui/label';
 import { Loader2, X, Check, Upload, Target, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import QuestionVideoField from '@/components/admin/QuestionVideoField';
-import { MAX_VIDEO_BYTES, videoFileProblem } from '@/lib/pollVideo';
+import { isVideoFile } from '@/lib/pollVideo';
+import { QUESTION_MEDIA_ACCEPT, questionUploadProblem } from '@/lib/questionUpload';
 import { uploadQuestionVideo } from '@/lib/pollVideoUpload';
-
-// Media upload validation constants
-const ALLOWED_MEDIA_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'video/mp4'];
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5MB for images
-const MAX_VIDEO_SIZE = MAX_VIDEO_BYTES; // 5MB
-const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'mp4'];
-const VIDEO_EXTENSIONS = ['mp4'];
 
 interface PollCreationFormProps {
   userId: string;
@@ -72,19 +66,10 @@ export default function PollCreationForm({
   const imageAInputRef = useRef<HTMLInputElement>(null);
   const imageBInputRef = useRef<HTMLInputElement>(null);
 
-  const isVideoFile = (file: File) => {
-    const ext = file.name.split('.').pop()?.toLowerCase() || '';
-    return VIDEO_EXTENSIONS.includes(ext) || file.type.startsWith('video/');
-  };
-
-  const handleImageSelect = (file: File, option: 'A' | 'B') => {
+  const handleImageSelect = async (file: File, option: 'A' | 'B') => {
+    const problem = await questionUploadProblem(file);
+    if (problem) { toast.error(problem); return; }
     const isVideo = isVideoFile(file);
-    const maxSize = isVideo ? MAX_VIDEO_SIZE : MAX_IMAGE_SIZE;
-    const problem = isVideo ? videoFileProblem(file) : file.size > maxSize ? 'Max 5MB for images' : null;
-    if (problem) {
-      toast.error(problem);
-      return;
-    }
     if (isVideo) {
       // For videos, create an object URL for preview
       const url = URL.createObjectURL(file);
@@ -115,23 +100,9 @@ export default function PollCreationForm({
   };
 
   const uploadImage = async (file: File): Promise<string | null> => {
-    if (!ALLOWED_MEDIA_TYPES.includes(file.type)) {
-      toast.error('Allowed: JPEG, PNG, GIF, WebP, MP4');
-      return null;
-    }
-
-    const isVideo = isVideoFile(file);
-    const maxSize = isVideo ? MAX_VIDEO_SIZE : MAX_IMAGE_SIZE;
-    if (file.size > maxSize) {
-      toast.error(`Max ${isVideo ? '5MB' : '5MB'}`);
-      return null;
-    }
-
+    const problem = await questionUploadProblem(file, true);
+    if (problem) throw new Error(problem);
     const fileExt = file.name.split('.').pop()?.toLowerCase();
-    if (!fileExt || !ALLOWED_EXTENSIONS.includes(fileExt)) {
-      toast.error('Invalid file extension');
-      return null;
-    }
 
     const fileName = `${crypto.randomUUID()}.${fileExt}`;
     const filePath = `polls/${fileName}`;
@@ -427,7 +398,7 @@ export default function PollCreationForm({
             <Label>Image A</Label>
             <input 
               type="file" 
-              accept=".jpg,.jpeg,.png,.gif,.webp,.mp4"
+              accept={QUESTION_MEDIA_ACCEPT}
               ref={imageAInputRef}
               onChange={(e) => e.target.files?.[0] && handleImageSelect(e.target.files[0], 'A')}
               className="hidden"
@@ -470,7 +441,7 @@ export default function PollCreationForm({
             <Label>Image B</Label>
             <input 
               type="file" 
-              accept=".jpg,.jpeg,.png,.gif,.webp,.mp4"
+              accept={QUESTION_MEDIA_ACCEPT}
               ref={imageBInputRef}
               onChange={(e) => e.target.files?.[0] && handleImageSelect(e.target.files[0], 'B')}
               className="hidden"

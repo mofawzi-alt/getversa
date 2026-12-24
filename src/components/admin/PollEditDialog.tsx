@@ -14,7 +14,8 @@ import {
 import { Loader2, Upload, X, Calendar, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import QuestionVideoField from '@/components/admin/QuestionVideoField';
-import { videoFileProblem } from '@/lib/pollVideo';
+import { isVideoFile } from '@/lib/pollVideo';
+import { QUESTION_MEDIA_ACCEPT, questionUploadProblem } from '@/lib/questionUpload';
 import { uploadQuestionVideo } from '@/lib/pollVideoUpload';
 
 interface Poll {
@@ -156,22 +157,9 @@ export default function PollEditDialog({ poll, open, onOpenChange }: PollEditDia
     setIsHotTake(!!(poll as any).is_hot_take);
   }
 
-  const VIDEO_EXTENSIONS = ['mp4', 'webm', 'mov', 'ogg'];
-  const isVideoFile = (file: File) => {
-    const ext = file.name.split('.').pop()?.toLowerCase() || '';
-    return VIDEO_EXTENSIONS.includes(ext) || file.type.startsWith('video/');
-  };
-
   const uploadImage = async (file: File): Promise<string | null> => {
-    const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-    if (!ALLOWED_TYPES.includes(file.type)) {
-      toast.error('Allowed: JPEG, PNG, GIF, WebP, MP4');
-      return null;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error('Max 5MB');
-      return null;
-    }
+    const problem = await questionUploadProblem(file, true);
+    if (problem) throw new Error(problem);
     const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
     const path = `polls/${crypto.randomUUID()}.${ext}`;
     const { error } = await supabase.storage.from('poll-images').upload(path, file, { contentType: file.type });
@@ -179,12 +167,12 @@ export default function PollEditDialog({ poll, open, onOpenChange }: PollEditDia
     return supabase.storage.from('poll-images').getPublicUrl(path).data.publicUrl;
   };
 
-  const handleImageSelect = (file: File, option: 'A' | 'B') => {
+  const handleImageSelect = async (file: File, option: 'A' | 'B') => {
+    const problem = await questionUploadProblem(file);
+    if (problem) { toast.error(problem); return; }
     // Replacing an option's media drops the video it had; a new video is saved with its own still frame.
     if (option === 'A') setVideoA(''); else setVideoB('');
     if (isVideoFile(file)) {
-      const problem = videoFileProblem(file);
-      if (problem) { toast.error(problem); return; }
       const url = URL.createObjectURL(file);
       if (option === 'A') { setImageAFile(file); setImageAPreview(url); } else { setImageBFile(file); setImageBPreview(url); }
       return;
@@ -364,12 +352,14 @@ export default function PollEditDialog({ poll, open, onOpenChange }: PollEditDia
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <Label>Image A</Label>
-              <input type="file" accept="image/*,.mp4,video/mp4" ref={imageAInputRef} onChange={(e) => e.target.files?.[0] && handleImageSelect(e.target.files[0], 'A')} className="hidden" />
+              <p className="text-xs text-muted-foreground">JPG / PNG photo or MP4 video, up to 5 MB. Each video gets its own still frame automatically.</p>
+              <input type="file" accept={QUESTION_MEDIA_ACCEPT} data-testid="option-a-media-input" ref={imageAInputRef} onChange={(e) => e.target.files?.[0] && handleImageSelect(e.target.files[0], 'A')} className="hidden" />
               {currentImageA ? (
                 <div className="relative mt-2">
                   {imageAFile && isVideoFile(imageAFile)
                     ? <video src={currentImageA} className="w-full h-24 object-cover rounded-lg" muted autoPlay loop playsInline />
                     : <img src={currentImageA} alt="A" className="w-full h-24 object-cover rounded-lg" />}
+                  <Button type="button" variant="outline" className="w-full mt-2" onClick={() => imageAInputRef.current?.click()}>Replace photo / video A</Button>
                   {videoA && !imageAFile && <p className="mt-1 text-[11px] text-muted-foreground">Plays a video on Home. <button type="button" className="underline" onClick={() => setVideoA('')}>Remove video</button></p>}
                   <button onClick={() => { setImageAFile(null); setImageAPreview(''); setImageAUrl(''); setVideoA(''); }} className="absolute top-1 right-1 bg-destructive text-destructive-foreground rounded-full p-1">
                     <X className="h-3 w-3" />
@@ -386,12 +376,14 @@ export default function PollEditDialog({ poll, open, onOpenChange }: PollEditDia
             </div>
             <div>
               <Label>Image B</Label>
-              <input type="file" accept="image/*,.mp4,video/mp4" ref={imageBInputRef} onChange={(e) => e.target.files?.[0] && handleImageSelect(e.target.files[0], 'B')} className="hidden" />
+              <p className="text-xs text-muted-foreground">JPG / PNG photo or MP4 video, up to 5 MB. Each video gets its own still frame automatically.</p>
+              <input type="file" accept={QUESTION_MEDIA_ACCEPT} data-testid="option-b-media-input" ref={imageBInputRef} onChange={(e) => e.target.files?.[0] && handleImageSelect(e.target.files[0], 'B')} className="hidden" />
               {currentImageB ? (
                 <div className="relative mt-2">
                   {imageBFile && isVideoFile(imageBFile)
                     ? <video src={currentImageB} className="w-full h-24 object-cover rounded-lg" muted autoPlay loop playsInline />
                     : <img src={currentImageB} alt="B" className="w-full h-24 object-cover rounded-lg" />}
+                  <Button type="button" variant="outline" className="w-full mt-2" onClick={() => imageBInputRef.current?.click()}>Replace photo / video B</Button>
                   {videoB && !imageBFile && <p className="mt-1 text-[11px] text-muted-foreground">Plays a video on Home. <button type="button" className="underline" onClick={() => setVideoB('')}>Remove video</button></p>}
                   <button onClick={() => { setImageBFile(null); setImageBPreview(''); setImageBUrl(''); setVideoB(''); }} className="absolute top-1 right-1 bg-destructive text-destructive-foreground rounded-full p-1">
                     <X className="h-3 w-3" />

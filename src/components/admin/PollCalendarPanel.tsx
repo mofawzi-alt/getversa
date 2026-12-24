@@ -13,6 +13,7 @@ import {
   Upload, Download, Sparkles, Check, Trash2, Pencil, Calendar as CalIcon, Camera, Bell,
   Loader2, ChevronLeft, ChevronRight, Image as ImageIcon, AlertTriangle,
 } from 'lucide-react';
+import { PHOTO_ACCEPT, questionUploadProblem } from '@/lib/questionUpload';
 import { downloadCsvTemplate, parseCalendarCsv, resolveCollection, type CollectionOption } from '@/lib/calendarCsv';
 
 type Status = 'draft' | 'image_pending' | 'approved' | 'published' | 'skipped';
@@ -768,14 +769,8 @@ function ImageBlock({
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      toast.error('Please select an image file');
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error('Image must be under 10MB');
-      return;
-    }
+    const problem = await questionUploadProblem(file, true, 10 * 1024 * 1024);
+    if (problem) { toast.error(problem); return; }
     setUploading(true);
     try {
       const ext = file.name.split('.').pop() || 'png';
@@ -813,7 +808,7 @@ function ImageBlock({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*"
+        accept={PHOTO_ACCEPT}
         className="hidden"
         onChange={handleUpload}
       />

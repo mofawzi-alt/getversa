@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import { videoFileProblem } from '@/lib/pollVideo';
+import { questionUploadProblem } from '@/lib/questionUpload';
 
 const UNREADABLE = "This video couldn't be read. Use an MP4 (H.264) file.";
 
@@ -50,7 +50,7 @@ export function captureStill(file: Blob, maxSide = 1280): Promise<Blob> {
  * also enforced there); the still is a JPG beside the question photos. Throws with a message to show.
  */
 export async function uploadQuestionVideo(file: File): Promise<{ videoUrl: string; stillUrl: string }> {
-  const problem = videoFileProblem(file);
+  const problem = await questionUploadProblem(file);
   if (problem) throw new Error(problem);
   const still = await captureStill(file);
   const id = crypto.randomUUID();

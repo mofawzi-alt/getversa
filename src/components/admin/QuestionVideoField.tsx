@@ -3,7 +3,8 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { VIDEO_ACCEPT, videoFileProblem } from '@/lib/pollVideo';
+import { VIDEO_ACCEPT } from '@/lib/pollVideo';
+import { questionUploadProblem } from '@/lib/questionUpload';
 
 interface Props {
   /** A newly chosen video, not saved yet. */
@@ -20,9 +21,9 @@ export default function QuestionVideoField({ file, onFile, existingUrl, onRemove
   const preview = useMemo(() => (file ? URL.createObjectURL(file) : ''), [file]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
   const shown = preview || existingUrl || '';
-  const choose = (picked: File | undefined) => {
+  const choose = async (picked: File | undefined) => {
     if (!picked) return;
-    const problem = videoFileProblem(picked);
+    const problem = await questionUploadProblem(picked);
     if (problem) { toast.error(problem); return; }
     onFile(picked);
   };
