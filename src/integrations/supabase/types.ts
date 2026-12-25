@@ -1400,6 +1400,25 @@ export type Database = {
           },
         ]
       }
+      media_quality_settings: {
+        Row: {
+          enabled: boolean
+          id: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          id?: boolean
+          updated_at?: string
+        }
+        Update: {
+          enabled?: boolean
+          id?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       messages: {
         Row: {
           content: string | null
@@ -2240,6 +2259,76 @@ export type Database = {
             foreignKeyName: "poll_dimensions_poll_id_fkey"
             columns: ["poll_id"]
             isOneToOne: false
+            referencedRelation: "polls"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      poll_media_quality: {
+        Row: {
+          activate_on_pass: boolean
+          after_issues: Json | null
+          after_media: Json | null
+          attempts: number
+          before_media: NonNullable<Json>
+          checked_at: string | null
+          created_at: string
+          fixed_at: string | null
+          flagged_at: string | null
+          issues: NonNullable<Json>
+          last_error: string | null
+          poll_id: string
+          source: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          activate_on_pass?: boolean
+          after_issues?: Json | null
+          after_media?: Json | null
+          attempts?: number
+          before_media?: NonNullable<Json>
+          checked_at?: string | null
+          created_at?: string
+          fixed_at?: string | null
+          flagged_at?: string | null
+          issues?: NonNullable<Json>
+          last_error?: string | null
+          poll_id: string
+          source?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          activate_on_pass?: boolean
+          after_issues?: Json | null
+          after_media?: Json | null
+          attempts?: number
+          before_media?: NonNullable<Json>
+          checked_at?: string | null
+          created_at?: string
+          fixed_at?: string | null
+          flagged_at?: string | null
+          issues?: NonNullable<Json>
+          last_error?: string | null
+          poll_id?: string
+          source?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "poll_media_quality_poll_id_fkey"
+            columns: ["poll_id"]
+            isOneToOne: true
+            referencedRelation: "poll_effective_counts"
+            referencedColumns: ["poll_id"]
+          },
+          {
+            foreignKeyName: "poll_media_quality_poll_id_fkey"
+            columns: ["poll_id"]
+            isOneToOne: true
             referencedRelation: "polls"
             referencedColumns: ["id"]
           },
@@ -3866,6 +3955,14 @@ export type Database = {
         Args: { p_campaign_id: string }
         Returns: Json
       }
+      apply_media_quality_images: {
+        Args: {
+          p_image_a_url?: string
+          p_image_b_url?: string
+          p_poll_id: string
+        }
+        Returns: undefined
+      }
       apply_question_tags: {
         Args: { p_poll_id: string; p_tags: Json }
         Returns: number
@@ -4243,6 +4340,15 @@ export type Database = {
           picks: number
           questions: number
           reached_ten: number
+        }[]
+      }
+      get_media_quality_weekly: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          checked: number
+          fixed: number
+          flagged: number
+          reasons: Json
         }[]
       }
       get_member_taste_identity: { Args: { p_user_id: string }; Returns: Json }

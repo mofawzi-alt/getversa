@@ -84,8 +84,8 @@ export function canShowPercentages(total: number, kind: EvidenceKind | undefined
 /** Under ten genuine votes no percentage is shown; the card says how many people voted instead. */
 export const isEarlyResult = (total: number, kind: EvidenceKind | undefined) => kind === 'recorded' && Number.isInteger(total) && !resultsReady(total);
 
-/** Existing 'people like you' alignment (own age/city) needs the same ten-vote evidence as overall results. */
-export const demoBreakdownVisible = (demoTotal: number) => Number.isInteger(demoTotal) && demoTotal >= 10;
+/** Home shows the own-age/city breakdown only from 20 matching genuine votes. */
+export const demoBreakdownVisible = (demoTotal: number) => Number.isInteger(demoTotal) && demoTotal >= 20;
 
 /** Presentation-only diversity: retain ranked order within each category and every eligible item. */
 export function variedCategoryOrder<T>(items: T[], category: (item: T) => string): T[] {

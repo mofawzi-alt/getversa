@@ -241,10 +241,11 @@ export default function PollCreationForm({
         queryClient.invalidateQueries({ queryKey: ['campaign-results', campaignId] });
         queryClient.invalidateQueries({ queryKey: ['all-polls-for-campaign'] });
       }
-      toast.success(campaignId ? 'Poll created and added to campaign!' : 'Poll created with 24-hour window!');
+      const awaitingQuality = poll?.is_active === false;
+      toast.success(awaitingQuality ? 'Poll created; photo quality review is pending.' : campaignId ? 'Poll created and added to campaign!' : 'Poll created with 24-hour window!');
 
-      // Fire-and-forget push broadcast to all users (bypasses governance cap)
-      if (sendPush && poll) {
+      // A question held for media review must not be announced before it passes.
+      if (sendPush && poll && !awaitingQuality) {
         supabase.functions.invoke('send-push-notification', {
           body: {
             title: 'New poll on Versa 🔥',

@@ -240,7 +240,7 @@ body:has(.v2-portal.v2-immersive) > [role="dialog"].fixed, body:has(.v2-portal.v
 .v2-answer-figure { flex: none; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
 [data-chosen="true"] > .v2-answer { border-color: var(--v2-accent); color: var(--v2-accent); }
 [data-chosen="true"] .v2-answer-fill { background: color-mix(in srgb, var(--v2-accent) 16%, transparent); }
-.v2-col > .v2-answer { margin-top: 6px; flex: none; }
+.v2-col > .v2-answer { width: calc(100% - 24px); margin: 6px 12px 0; flex: none; }
 
 /* Typography card: the question is the picture, on the category's colour. */
 .v2-type-panel { background: var(--cat-bg); color: var(--cat-ink); }

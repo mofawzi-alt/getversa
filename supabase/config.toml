@@ -11,3 +11,6 @@ verify_jwt = true
 
 [functions.tag-question-dimensions]
 verify_jwt = false
+
+[functions.review-poll-media]
+verify_jwt = false

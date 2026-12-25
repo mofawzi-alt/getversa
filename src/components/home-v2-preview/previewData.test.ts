@@ -34,8 +34,8 @@ describe('Home V2 integrated preview rules', () => {
     expect(qualifyingFindings([f(29, 14), f(9, 9), f(30, 9)]).map(x => x.id)).toEqual(['29-14']);
   });
   it('shows a people-like-you breakdown only from ten matching votes', () => {
-    expect(demoBreakdownVisible(9)).toBe(false);
-    expect(demoBreakdownVisible(10)).toBe(true);
+    expect(demoBreakdownVisible(19)).toBe(false);
+    expect(demoBreakdownVisible(20)).toBe(true);
   });
   it('uses original left A / right B swipe mapping only for decisive horizontal gestures', () => {
     expect(previewSwipeChoice(-100, 5)).toBe('A');

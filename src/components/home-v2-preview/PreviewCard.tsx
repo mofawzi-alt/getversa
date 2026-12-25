@@ -118,7 +118,7 @@ function ResultBreakdown({ poll, lang, t }: Pick<PreviewCardProps, 'poll' | 'lan
     demo?.byAge && { label: t('People aged {age}', { age: age! }), ...demo.byAge },
     demo?.byCity && { label: t('People in {city}', { city: city! }), ...demo.byCity },
   ].filter(Boolean) as { label: string; a: number; total: number }[];
-  if (!rows.length && !gender) return <p className="mb-0 mt-2 text-[10px] leading-snug text-[var(--v2-subtle)]">{t('Breakdowns appear once enough people vote.')}</p>;
+  if (!rows.length && !gender) return <p className="mb-0 mt-2 text-[10px] leading-snug text-[var(--v2-subtle)]">{t('Breakdown by age and gender unlocks at 20 votes')}</p>;
   return (
     <div className="mt-2 space-y-1.5">
       {rows.map(r => (
@@ -293,10 +293,10 @@ export default function PreviewCard(props: PreviewCardProps) {
       {format === 'compare' && <>
         {header(Boolean(shown.videoA || shown.videoB))}
         {heading}
-        <div className="v2-compare mt-2 grid min-h-0 flex-1 grid-cols-2 gap-1.5 px-3">
+        <div className="v2-compare mt-2 grid min-h-0 flex-1 grid-cols-2 gap-1.5">
           {(['A', 'B'] as Choice[]).map(side => (
             <Button key={side} {...answerProps(side)} className="v2-col flex min-h-0 min-w-0 flex-col text-start disabled:cursor-default">
-              <span data-hint-anchor className="v2-stage relative block min-h-0 w-full flex-1 overflow-hidden rounded-[14px]"><CardMedia poll={shown} side={side} alt={label(side)} /></span>
+              <span data-hint-anchor className="v2-stage relative block min-h-0 w-full flex-1 overflow-hidden"><CardMedia poll={shown} side={side} alt={label(side)} /></span>
               <Answer poll={shown} side={side} lang={lang} choice={choice} revealed={revealed} />
             </Button>
           ))}

@@ -276,3 +276,12 @@
 - [x] B10 Admin: question results by identity and leaning (10+ members), Egypt's identities by week. Today no group reaches 10 members, so both show their empty state.
 - [x] Owner approved the release 25 Dec; weekly recap wording is on. No Capgo. Not checked: Admin screens as the real admin account (opened with stand-in admin access in the test browser), a member under 20 choices on screen, real iPhone.
 - [ ] The old first-questions reveal is only inside the unused swipe screen; it now shows the early read but is not reachable in today's app.
+
+
+## Photo quality gate + media cards — 25 Dec (preview only)
+- [x] Home comparison photos are edge to edge with a thin middle gap; question, answer boxes and meta keep their margins. Age/city breakdown display now starts at 20 matching votes, with the requested English/Arabic note.
+- [x] Koshary/Feteer uploaded as option videos with matching JPG stills; series actor/story question uses typography. No notification sent; votes and wording unchanged.
+- [x] AI quality review, one-pass photo regeneration and re-check, private Admin flags/before-after view and weekly checked/flagged/fixed summary built. Automatic hold for new/changed media is prepared but off until owner approval.
+- [x] First repair: rooftop dinner/street food pair passed its second AI check; before/after visually reviewed.
+- [ ] Full active-question audit is running in resumable batches. Stop after the first 10 repairs and send before/after plus borderline list for owner review.
+- [ ] Owner approval, then publish and enable the new-question hold. No Capgo upload.

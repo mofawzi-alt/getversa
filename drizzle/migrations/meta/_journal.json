@@ -190,6 +190,27 @@
       "when": 1798191615811,
       "tag": "0026_retire_dimension_tag_import",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798192095673,
+      "tag": "0027_poll_media_quality_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798192103166,
+      "tag": "0028_optimize_media_quality_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1798192152292,
+      "tag": "0029_guard_media_quality_repairs",
+      "breakpoints": true
     }
   ]
 }

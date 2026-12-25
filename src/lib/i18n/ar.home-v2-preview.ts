@@ -4,7 +4,7 @@ const arHomeV2Preview: Record<string, string> = {
   'Early-stage evidence': 'أدلة في مرحلة مبكرة',
   'Your vote is recorded': 'صوتك اتسجل',
   'Demographic and historical insights are not available for this question yet.': 'التحليلات السكانية والتاريخية للسؤال ده مش متاحة لسه.',
-  'Breakdowns appear once enough people vote.': 'التفاصيل هتظهر لما عدد كافي من الناس يصوّت.',
+  'Breakdown by age and gender unlocks at 20 votes': 'التفاصيل حسب السن والنوع بتظهر بعد ٢٠ صوت',
   'No published questions in this category yet.': 'لسه مفيش أسئلة منشورة في الفئة دي.',
   'No questions match that search.': 'مفيش أسئلة مطابقة للبحث ده.',
   'Join Versa': 'انضم لـ Versa',
