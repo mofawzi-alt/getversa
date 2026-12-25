@@ -1100,6 +1100,31 @@ export type Database = {
           },
         ]
       }
+      feed_mode_days: {
+        Row: {
+          created_at: string
+          day: string
+          eligible: boolean
+          personalized: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          day: string
+          eligible?: boolean
+          personalized?: boolean
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          day?: string
+          eligible?: boolean
+          personalized?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
       follows: {
         Row: {
           created_at: string | null
@@ -4144,6 +4169,7 @@ export type Database = {
           released_at: string
         }[]
       }
+      get_home_feed_signals: { Args: Record<PropertyKey, never>; Returns: Json }
       get_insight_profile: {
         Args: { p_user_id: string }
         Returns: {
@@ -4188,6 +4214,7 @@ export type Database = {
           total_votes: number
         }[]
       }
+      get_my_feed_taste: { Args: Record<PropertyKey, never>; Returns: Json }
       get_my_profile: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4258,6 +4285,20 @@ export type Database = {
           predicted_a_pct: number
           predicted_b_pct: number
           total_predictions: number
+        }[]
+      }
+      get_personalization_comparison: {
+        Args: { p_days?: number }
+        Returns: {
+          day2_back: number
+          day2_base: number
+          day7_back: number
+          day7_base: number
+          grp: string
+          member_days: number
+          members: number
+          picks: number
+          visits: number
         }[]
       }
       get_poll_likes: {
@@ -4433,6 +4474,10 @@ export type Database = {
           msg_id: number
           read_ct: number
         }[]
+      }
+      record_feed_mode: {
+        Args: { p_personalized: boolean }
+        Returns: undefined
       }
       record_signup_step: {
         Args: { p_session_id: string; p_step: string }

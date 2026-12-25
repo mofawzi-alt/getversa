@@ -50,7 +50,7 @@ describe('Home V2 guest access', () => {
       { ...sourcePolls[0], id: 'example', tags: ['home-v2-example'] }] }] }, isLoading: false });
     const { result } = mount();
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(mocks.feed).toHaveBeenCalledWith(true, true);
+    expect(mocks.feed).toHaveBeenCalledWith(true, true, undefined, undefined, expect.any(Function));
     expect(result.current.polls.map(p => p.id)).toEqual(sourcePolls.map(p => p.id));
     expect(result.current.dropIds).toEqual([]);
     expect(mocks.migrate).not.toHaveBeenCalled();
@@ -84,7 +84,7 @@ describe('Home V2 guest access', () => {
   it('still waits for authentication and keeps member market targeting and existing guest migration', async () => {
     mocks.auth.loading = true;
     const guest = mount();
-    expect(mocks.feed).toHaveBeenCalledWith(false, true);
+    expect(mocks.feed).toHaveBeenCalledWith(false, true, undefined, undefined, expect.any(Function));
     guest.unmount();
     mocks.auth = { user: { id: 'member' }, profile: { country: 'Egypt' }, isAdmin: false, loading: false };
     // The realtime subscription contract is not relevant to this guest regression.

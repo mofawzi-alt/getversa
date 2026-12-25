@@ -254,3 +254,11 @@
 - [x] Use the uploaded logo for app icons and card marks; use its silver lettering only for headers and share images.
 - [x] Verify Home, sign-in and Privacy silver wordmarks in the phone-size preview; compilation passed.
 - [x] Save the change without publishing or touching Capgo.
+
+## Report labels + Home personalization — 25 Dec
+- [x] Decision Intelligence report: only counted age, gender, city and decision-dimension groups (10+ votes); invented personality labels removed. Live Ask Insights archetype card hidden until it has data. Published with the choice-text fix.
+- [x] Personalization built for the preview only: members with 20+ choices, 3 matched + 2 shared questions per five; guests and under-20 unchanged.
+- [x] Admin → Analytics → Retention: personalized vs normal Home (picks per visit, Day 2 / Day 7 return); fills once published.
+- [x] Two test profiles compared on today's real questions (Files: home-personalization/two-test-profiles.md).
+- [x] Owner answered: the 5–9-vote block still comes first, but 60% of it is ordered by the member's taste. Applied; two-profile comparison re-run.
+- [ ] Owner approval before going live. Not checked signed in as a real member in the browser.

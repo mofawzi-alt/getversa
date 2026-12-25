@@ -16,6 +16,7 @@ import { useFriendsOnPolls } from '@/hooks/useFriendsOnPolls';
 import { useT } from '@/hooks/useT';
 import { useNavigate } from 'react-router-dom';
 import { isPackOnly } from '@/lib/campaignPack';
+import { useFeedPersonalization } from '@/hooks/useFeedPersonalization';
 import { guestPickStep, guestVoteCount, migrateGuestVotesToUser, recordGuestPick, type GuestVoteRecord } from '@/lib/guestVoteMigration';
 import { categoryLabel } from '@/lib/pollText';
 import { defaultDropSettings, dropSnapshot, dropStartAt, dropStorageKey, editorialDay, shiftDay, marketCode, restoreDrop, validDropSize, validEvidence, type DropSettings } from './previewState';
@@ -38,7 +39,9 @@ export function useHomeV2Integration(categoryFilter: string | null = null, colle
   const { t } = useT();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const feedQuery = useLiveDebateFeed(!authLoading && (!user || Boolean(profile)), true);
+  // Members with 20+ choices get a personal arrangement; everyone else the normal order.
+  const personal = useFeedPersonalization();
+  const feedQuery = useLiveDebateFeed(!authLoading && (!user || Boolean(profile)) && personal.settled, true, undefined, undefined, ids => personal.arrange(ids, id => id));
   const categoryQuery = useLiveDebateFeed(!!categoryFilter && !authLoading && (!user || Boolean(profile)), false, categoryFilter || undefined);
   // Editorial collection page: a separately keyed instance of the same feed, limited to the collection's linked questions.
   const collectionQuery = useLiveDebateFeed(!!collectionId && !authLoading && (!user || Boolean(profile)), false, undefined, collectionId || undefined);
@@ -252,7 +255,7 @@ export function useHomeV2Integration(categoryFilter: string | null = null, colle
       for (const key of ['user-voted-ids', 'user-vote-choices', 'user-vote-count', 'daily-queue-voted']) qc.invalidateQueries({ queryKey: [key] });
     } finally { pendingRef.current = false; setPendingId(null); }
   }, [user, profile, eligible, yesterdaySources, yesterdayQuery, votes, voteIds, pendingId, livePolls, navigate, t, creditsQuery, votesQuery, evidenceQuery, qc]);
-  return { polls, livePolls, votes, dropPolls, dropIds, yesterdayPolls, yesterday, day, market, settings, configureDrop, now, credits: creditsQuery.data ?? 0, award, clearAward: () => setAward(0), vote, pendingId, friendsByPoll: friendsQuery.data || {}, interests: profile?.category_interests || [],
+  return { polls, livePolls, votes, dropPolls, dropIds, yesterdayPolls, yesterday, day, market, settings, configureDrop, now, credits: creditsQuery.data ?? 0, award, clearAward: () => setAward(0), vote, pendingId, friendsByPoll: friendsQuery.data || {}, interests: profile?.category_interests || [], personal,
     loading: authLoading || feedQuery.isLoading || votesQuery.isLoading, error: feedQuery.error || votesQuery.error,
     // True once the loaded questions have their own counts and answers, not a previous batch's.
     settled: !(authLoading || feedQuery.isLoading || votesQuery.isLoading) && !feedQuery.isFetchingNextPage && !votesQuery.isPlaceholderData && !evidenceQuery.isPlaceholderData && !evidenceQuery.isLoading && !(yesterdayQuery.isLoading && yesterdayQuery.fetchStatus !== 'idle'),

@@ -63,7 +63,7 @@ export default function HomeV2Preview() {
   const { setLanguage } = useLanguage();
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
   const integration = useHomeV2Integration(categoryFilter);
-  const { polls, livePolls, votes, credits, dropPolls, settings } = integration;
+  const { polls, livePolls, votes, credits, dropPolls, settings, personal } = integration;
   const [accent, setAccent] = useState<Accent>('blue');
   const scenario = user ? 'member' : 'guest';
   const [headerHidden, setHeaderHidden] = useState(false);
@@ -231,10 +231,15 @@ export default function HomeV2Preview() {
     if (activeTab === 'following') return Boolean(integration.friendsByPoll[poll.id]?.length);
     if (activeTab === 'for-you') return Boolean(categoryFilter) || isHomeVideoTest(poll.id, integration.now.getTime()) || !showDrop || (!integration.dropIds.includes(poll.id) && !yesterdayIds.has(poll.id));
     return poll.tabs.includes(activeTab);
-  }).sort((a, b) => activeTab === 'for-you' ? Number(integration.interests.includes(b.category.en)) - Number(integration.interests.includes(a.category.en)) : 0);
+  }).sort((a, b) => activeTab === 'for-you' && !personal.active ? Number(integration.interests.includes(b.category.en)) - Number(integration.interests.includes(a.category.en)) : 0);
     // Main feed: questions nearest a result (5–9 real votes) lead; the rest keep the existing arrangement.
-    return activeTab === 'for-you' && !categoryFilter ? nearResultFirst(ranked, p => p.sourceKind === 'poll' ? p.votes : 0, rest => variedCategoryOrder(rest, p => mapToVersaCategory(p.category.en))) : ranked;
-  }, [allPolls, activeTab, skipped, integration.dropIds, integration.friendsByPoll, integration.interests, categoryFilter, showDrop, yesterdayIds, integration.now]);
+    return activeTab === 'for-you' && !categoryFilter ? nearResultFirst(ranked, p => p.sourceKind === 'poll' ? p.votes : 0, rest => personal.active
+      // Personal arrangement: everyone's order (newest first, varied) supplies 40%, the member's best matches 60%; nothing is dropped.
+      ? personal.arrange(variedCategoryOrder([...rest].sort((a, b) => (Date.parse(b.releasedAt || '') || 0) - (Date.parse(a.releasedAt || '') || 0)), p => mapToVersaCategory(p.category.en)), p => p.id)
+      : variedCategoryOrder(rest, p => mapToVersaCategory(p.category.en)),
+      // The 5–9-vote block still leads for everyone; inside it a member's matches take 60% of the places (owner, 25 Dec 2026).
+      near => personal.arrange(near, p => p.id)) : ranked;
+  }, [allPolls, activeTab, skipped, integration.dropIds, integration.friendsByPoll, integration.interests, categoryFilter, showDrop, yesterdayIds, integration.now, personal.active, personal.arrange]);
   // For You keeps one order for the whole visit: unanswered questions first, new batches added below,
   // answered questions after them, nothing shown twice.
   const mainFeed = activeTab === 'for-you' && !categoryFilter;

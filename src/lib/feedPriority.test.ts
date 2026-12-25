@@ -27,3 +27,12 @@ describe('main Home feed order', () => {
     expect(nearResultFirst(items, i => i.v, rest => [...rest].reverse()).map(i => i.id)).toEqual(['d', 'b', 'c', 'a']);
   });
 });
+
+import { nearResultFirst as nearFirst } from './feedPriority';
+describe('personal order inside the 5–9-vote block', () => {
+  it('keeps the whole block in front while its own order may be arranged', () => {
+    const items = [{ id: 'old', votes: 12 }, { id: 'a', votes: 6 }, { id: 'b', votes: 9 }, { id: 'new', votes: 0 }];
+    const out = nearFirst(items, item => item.votes, rest => rest, near => [...near].reverse());
+    expect(out.map(item => item.id)).toEqual(['a', 'b', 'old', 'new']);
+  });
+});

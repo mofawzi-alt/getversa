@@ -155,6 +155,13 @@
       "when": 1798128562075,
       "tag": "0021_poll_presentation_style",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798188725589,
+      "tag": "0022_home_personalization",
+      "breakpoints": true
     }
   ]
 }

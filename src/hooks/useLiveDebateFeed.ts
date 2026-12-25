@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { orderMainFeed, type FeedCandidate } from '@/lib/feedPriority';
+import { orderMainFeedParts, type FeedCandidate } from '@/lib/feedPriority';
 import { VIDEO_TEST_IDS, videoTestActive } from '@/lib/homeVideoTest';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchGenuineCounts, genuineSplit, type GenuineCount } from '@/lib/genuineCounts';
@@ -15,8 +15,9 @@ export const POLL_SELECT =
  * Used as the secondary "deep" source for the Live Debates section on Home
  * so the feed never repeats — it just loads the next 40 polls.
  */
-export function useLiveDebateFeed(enabled: boolean = true, includeFreshPolls: boolean = false, category?: string, collectionId?: string) {
+export function useLiveDebateFeed(enabled: boolean = true, includeFreshPolls: boolean = false, category?: string, collectionId?: string, arrangeRest?: (ids: string[]) => string[]) {
   const qc = useQueryClient();
+  // arrangeRest: optional personal arrangement, applied inside the near-result block and inside the rest separately, so that block always stays first.
   const mainFeed = includeFreshPolls && !category && !collectionId;
   return useInfiniteQuery({
     queryKey: collectionId ? ['live-debate-feed-infinite', 'home-v2-collection', collectionId] : category ? ['live-debate-feed-infinite', 'home-v2-category', category] : includeFreshPolls ? ['live-debate-feed-infinite', 'home-v2'] : ['live-debate-feed-infinite'],
@@ -34,13 +35,14 @@ export function useLiveDebateFeed(enabled: boolean = true, includeFreshPolls: bo
       // Main Home feed: the owner-approved order (questions nearest a result first, then
       // newest; old low-vote questions left out). If that list cannot be read, the feed
       // falls back to the weighted order below rather than going empty.
-      const order: string[] | null = mainFeed
+      const parts: { near: string[]; rest: string[] } | null = mainFeed
         ? await qc.fetchQuery({ queryKey: ['home-feed-order'], staleTime: 25_000, queryFn: async () => {
             const { data, error } = await (supabase.rpc as any)('get_home_feed_candidates');
             if (error) throw error;
-            return orderMainFeed((data || []) as FeedCandidate[]);
+            return orderMainFeedParts((data || []) as FeedCandidate[]);
           } }).catch(() => null)
         : null;
+      const order: string[] | null = parts ? arrangeRest ? [...arrangeRest(parts.near), ...arrangeRest(parts.rest)] : [...parts.near, ...parts.rest] : null;
       const pageIds = order ? order.slice(from, to + 1) : null;
 
       let weightedRequest: any = pageIds

@@ -17,14 +17,19 @@ export function inMainFeed(votes: number, releasedAt: string | null | undefined,
   return Number.isFinite(released) && now - released <= RETIRE_AFTER_DAYS * DAY;
 }
 const newestFirst = (a: FeedCandidate, b: FeedCandidate) => (Date.parse(b.released_at || '') || 0) - (Date.parse(a.released_at || '') || 0) || a.poll_id.localeCompare(b.poll_id);
-export function orderMainFeed(rows: FeedCandidate[], now: number = Date.now()): string[] {
+/** The same order in its two parts, so the near-result block always stays in front of anything arranged after it. */
+export function orderMainFeedParts(rows: FeedCandidate[], now: number = Date.now()): { near: string[]; rest: string[] } {
   const kept = rows.filter(row => inMainFeed(row.real_votes, row.released_at, now));
   const near = kept.filter(row => isNearResult(row.real_votes)).sort((a, b) => b.real_votes - a.real_votes || newestFirst(a, b));
   const rest = kept.filter(row => !isNearResult(row.real_votes)).sort(newestFirst);
-  return [...near, ...rest].map(row => row.poll_id);
+  return { near: near.map(row => row.poll_id), rest: rest.map(row => row.poll_id) };
+}
+export function orderMainFeed(rows: FeedCandidate[], now: number = Date.now()): string[] {
+  const { near, rest } = orderMainFeedParts(rows, now);
+  return [...near, ...rest];
 }
 /** Keeps near-result questions at the front, in the order given; the rest keep the caller's own order. */
-export function nearResultFirst<T>(items: T[], votesOf: (item: T) => number, orderRest: (rest: T[]) => T[] = rest => rest): T[] {
+export function nearResultFirst<T>(items: T[], votesOf: (item: T) => number, orderRest: (rest: T[]) => T[] = rest => rest, orderNear: (near: T[]) => T[] = near => near): T[] {
   const near = items.filter(item => isNearResult(votesOf(item))).sort((a, b) => votesOf(b) - votesOf(a));
-  return [...near, ...orderRest(items.filter(item => !isNearResult(votesOf(item))))];
+  return [...orderNear(near), ...orderRest(items.filter(item => !isNearResult(votesOf(item))))];
 }

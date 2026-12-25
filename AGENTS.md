@@ -56,3 +56,4 @@
 - SW: `registerAppServiceWorker` only; visits: `record_visit`, first-party.
 - Question video: `questionMedia` (`pollVideo.ts`), own columns; photo fields stay stills.
 - Results cards: `feedInsights.ts`, `insightReady`; places fixed per visit.
+- Personal Home order: `personalizeOrder`; reorders only, preview-only until approved.
