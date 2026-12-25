@@ -176,6 +176,13 @@
       "when": 1798189722431,
       "tag": "0024_personalization_comparison_group_balance",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798190636723,
+      "tag": "0025_taste_identity",
+      "breakpoints": true
     }
   ]
 }

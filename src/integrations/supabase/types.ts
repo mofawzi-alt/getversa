@@ -818,6 +818,28 @@ export type Database = {
           },
         ]
       }
+      dimension_tag_import: {
+        Row: {
+          dimension_id: string
+          poll_id: string
+          weight_a: number
+          weight_b: number
+        }
+        ComputedFields: never
+        Insert: {
+          dimension_id: string
+          poll_id: string
+          weight_a: number
+          weight_b: number
+        }
+        Update: {
+          dimension_id?: string
+          poll_id?: string
+          weight_a?: number
+          weight_b?: number
+        }
+        Relationships: []
+      }
       dimensions: {
         Row: {
           created_at: string
@@ -3844,6 +3866,10 @@ export type Database = {
         Args: { p_campaign_id: string }
         Returns: Json
       }
+      apply_question_tags: {
+        Args: { p_poll_id: string; p_tags: Json }
+        Returns: number
+      }
       assemble_focus_group_panel: {
         Args: {
           p_age_range?: string
@@ -4171,6 +4197,25 @@ export type Database = {
         }[]
       }
       get_home_feed_signals: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_identity_distribution: {
+        Args: { p_weeks?: number }
+        Returns: {
+          identity_key: string
+          members: number
+          total_members: number
+          week_end: string
+        }[]
+      }
+      get_identity_results: {
+        Args: { p_poll_id: string }
+        Returns: {
+          group_key: string
+          group_type: string
+          members: number
+          votes_a: number
+          votes_b: number
+        }[]
+      }
       get_insight_profile: {
         Args: { p_user_id: string }
         Returns: {
@@ -4200,6 +4245,7 @@ export type Database = {
           reached_ten: number
         }[]
       }
+      get_member_taste_identity: { Args: { p_user_id: string }; Returns: Json }
       get_my_client_campaigns: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4262,6 +4308,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      get_my_taste_identity: { Args: Record<PropertyKey, never>; Returns: Json }
       get_notification_analytics: {
         Args: { p_days?: number }
         Returns: {
@@ -4525,6 +4572,34 @@ export type Database = {
       spend_ask_credits: {
         Args: { p_amount: number; p_user_id: string }
         Returns: Json
+      }
+      taste_dimension_sides: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          name: string
+          ord: number
+          side_a: string
+          side_b: string
+        }[]
+      }
+      taste_identity_for: { Args: { p_user_id: string }; Returns: Json }
+      taste_identity_key: { Args: { p_scores: Json }; Returns: string }
+      taste_identity_table: {
+        Args: { p_before?: string }
+        Returns: {
+          choices: number
+          identity_key: string
+          user_id: string
+        }[]
+      }
+      taste_scores_before: {
+        Args: { p_before: string }
+        Returns: {
+          name: string
+          score: number
+          user_id: string
+          votes: number
+        }[]
       }
       track_editorial_story_event: {
         Args: { p_card_index?: number; p_event: string; p_story_id: string }
