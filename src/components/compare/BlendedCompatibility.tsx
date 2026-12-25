@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { computePersonalityType, computeTypeCompatibility, PERSONALITY_TYPES } from '@/lib/personalityType';
+import IdentityMatchCard from '@/components/taste/IdentityMatchCard';
 import { motion } from 'framer-motion';
 import { Brain, Heart, Layers, Sparkles, TrendingUp } from 'lucide-react';
 import { useT } from '@/hooks/useT';
@@ -9,28 +9,6 @@ interface Props {
   userAId: string;
   userBId: string;
   userBUsername?: string;
-}
-
-function usePersonalityData(userId: string | undefined) {
-  const { data: traits = [] } = useQuery({
-    queryKey: ['personality-traits', userId],
-    queryFn: async () => {
-      const { data } = await supabase.rpc('get_user_voting_traits', { p_user_id: userId! });
-      return (data || []) as { tag: string; vote_count: number }[];
-    },
-    enabled: !!userId,
-  });
-
-  const { data: voteCount = 0 } = useQuery({
-    queryKey: ['personality-vote-count', userId],
-    queryFn: async () => {
-      const { count } = await supabase.from('votes').select('id', { count: 'exact' }).eq('user_id', userId!);
-      return count || 0;
-    },
-    enabled: !!userId,
-  });
-
-  return { traits, voteCount };
 }
 
 export default function BlendedCompatibility({ userAId, userBId, userBUsername }: Props) {
@@ -55,14 +33,6 @@ export default function BlendedCompatibility({ userAId, userBId, userBUsername }
     enabled: !!userAId && !!userBId,
   });
 
-  // 3. Personality type
-  const aPersonality = usePersonalityData(userAId);
-  const bPersonality = usePersonalityData(userBId);
-
-  const typeA = computePersonalityType(aPersonality.traits, aPersonality.voteCount, userAId);
-  const typeB = computePersonalityType(bPersonality.traits, bPersonality.voteCount, userBId);
-  const personalityCompat = computeTypeCompatibility(typeA, typeB);
-
   // Blended score calculation
   const dimensionAvg = dimensions.length > 0
     ? Math.round(dimensions.reduce((sum, d) => sum + Number(d.alignment), 0) / dimensions.length)
@@ -71,7 +41,6 @@ export default function BlendedCompatibility({ userAId, userBId, userBUsername }
   const scores = [
     voteScore != null ? { weight: 0.4, value: voteScore } : null,
     dimensionAvg != null ? { weight: 0.35, value: dimensionAvg } : null,
-    personalityCompat ? { weight: 0.25, value: personalityCompat.score } : null,
   ].filter(Boolean) as { weight: number; value: number }[];
 
   // Normalize weights
@@ -144,7 +113,7 @@ export default function BlendedCompatibility({ userAId, userBId, userBUsername }
       </div>
 
       {/* Breakdown Cards */}
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-2">
         {/* Vote Match */}
         <div className="glass rounded-xl p-3 text-center">
           <Heart className="h-4 w-4 mx-auto text-red-400 mb-1" />
@@ -159,35 +128,10 @@ export default function BlendedCompatibility({ userAId, userBId, userBUsername }
           <div className="text-[9px] text-muted-foreground font-medium">{t('Dimension')}</div>
         </div>
 
-        {/* Personality */}
-        <div className="glass rounded-xl p-3 text-center">
-          <Brain className="h-4 w-4 mx-auto text-purple-400 mb-1" />
-          <div className="text-lg font-bold">{personalityCompat ? `${personalityCompat.score}%` : '—'}</div>
-          <div className="text-[9px] text-muted-foreground font-medium">{t('Personality')}</div>
-        </div>
       </div>
 
-      {/* Personality Types */}
-      {personalityCompat && (
-        <div className="glass rounded-2xl p-4">
-          <div className="flex items-center justify-between mb-3">
-            <div className="text-center flex-1">
-              <div className="text-xl">{typeA.emoji}</div>
-              <p className="text-[10px] font-bold mt-1">{t(PERSONALITY_TYPES[typeA.code]?.name || typeA.name)}</p>
-              <p className="text-[9px] text-muted-foreground">{t('You')}</p>
-            </div>
-            <div className="text-center px-2">
-              <span className="text-xs font-bold text-primary">{t(personalityCompat.label)}</span>
-            </div>
-            <div className="text-center flex-1">
-              <div className="text-xl">{typeB.emoji}</div>
-              <p className="text-[10px] font-bold mt-1">{t(PERSONALITY_TYPES[typeB.code]?.name || typeB.name)}</p>
-              <p className="text-[9px] text-muted-foreground">@{userBUsername || t('them')}</p>
-            </div>
-          </div>
-          <p className="text-xs text-muted-foreground text-center">{t(personalityCompat.descriptionKey, { a: t(personalityCompat.nameA), b: t(personalityCompat.nameB) })}</p>
-        </div>
-      )}
+      {/* The two identities, same names as everywhere else */}
+      <IdentityMatchCard targetUserId={userBId} targetUsername={userBUsername} />
 
       {/* Dimension Details */}
       {dimensions.length > 0 && (

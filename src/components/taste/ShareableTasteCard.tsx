@@ -11,17 +11,15 @@ interface TasteCardProps {
   topCategory: string;
   totalVotes: number;
   streak: number;
-  personalityCode?: string;
-  personalityName?: string;
-  personalityEmoji?: string;
+  emoji?: string;
 }
 
-export default function ShareableTasteCard({ archetype, description, topCategory, totalVotes, streak, personalityCode, personalityName, personalityEmoji }: TasteCardProps) {
+export default function ShareableTasteCard({ archetype, description, topCategory, totalVotes, streak, emoji: identityEmoji }: TasteCardProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { t } = useT();
   const [generating, setGenerating] = useState(false);
 
-  const emoji = personalityEmoji || '✨';
+  const emoji = identityEmoji || '✨';
 
   const generateImage = useCallback(async (): Promise<Blob | null> => {
     const canvas = canvasRef.current;
@@ -114,19 +112,12 @@ export default function ShareableTasteCard({ archetype, description, topCategory
     ctx.lineTo(W / 2 + tw / 2, 690);
     ctx.stroke();
 
-    // Personality name subtitle
-    if (personalityName) {
-      ctx.font = '600 30px "Inter", sans-serif';
-      ctx.fillStyle = 'rgba(165, 180, 252, 0.7)';
-      ctx.fillText(personalityName, W / 2, 745);
-    }
-
     // Description — wrapped
     ctx.font = '34px "Inter", sans-serif';
     ctx.fillStyle = 'rgba(255,255,255,0.7)';
     const words = description.split(' ');
     let line = '';
-    let y = personalityName ? 830 : 790;
+    let y = 790;
     const maxWidth = 800;
     for (const word of words) {
       const testLine = line + word + ' ';
@@ -219,7 +210,7 @@ export default function ShareableTasteCard({ archetype, description, topCategory
     ctx.fillText('getversa.app', W / 2, H - 155);
 
     return new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
-  }, [archetype, description, topCategory, totalVotes, streak, personalityName, emoji]);
+  }, [archetype, description, topCategory, totalVotes, streak, emoji]);
 
   const handleShare = useCallback(async () => {
     setGenerating(true);
@@ -232,8 +223,8 @@ export default function ShareableTasteCard({ archetype, description, topCategory
       if (navigator.share && navigator.canShare?.({ files: [file] })) {
         await navigator.share({
           files: [file],
-          title: `I'm ${archetype} on Versa`,
-          text: `My taste profile: ${archetype} — ${description}`,
+          title: t("I'm {name} on Versa", { name: archetype }),
+          text: `${t("I'm {name} on Versa", { name: archetype })} — ${description}\nhttps://getversa.app`,
         });
       } else {
         const url = URL.createObjectURL(blob);
@@ -297,9 +288,6 @@ export default function ShareableTasteCard({ archetype, description, topCategory
 
           <h2 className="text-3xl font-display font-bold mb-0.5">{archetype}</h2>
 
-          {personalityName && (
-            <p className="text-xs font-semibold text-indigo-300/70 mb-2">{personalityName}</p>
-          )}
 
           <p className="text-sm text-white/65 leading-relaxed mb-5 max-w-[260px] mx-auto">{description}</p>
 

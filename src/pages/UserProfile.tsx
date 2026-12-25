@@ -16,32 +16,10 @@ import UserAvatar from '@/components/UserAvatar';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/hooks/useT';
 
-import PersonalityCompatibility from '@/components/profile/PersonalityCompatibility';
-import { computePersonalityType } from '@/lib/personalityType';
+import IdentityMatchCard from '@/components/taste/IdentityMatchCard';
+import { useMemberTasteIdentity } from '@/hooks/useTasteIdentity';
+import { identityEmoji, identityName, isEarlyRead } from '@/lib/tasteIdentity';
 import { getPollDisplayImageSrc, handlePollImageError } from '@/lib/pollImages';
-
-// Derive a taste archetype from voting trait tags
-function deriveArchetype(traits: { tag: string; vote_count: number }[]): { name: string; description: string } {
-  if (!traits || traits.length === 0) return { name: 'The Explorer', description: 'Still discovering their preferences' };
-  
-  const top = traits[0]?.tag?.toLowerCase() || '';
-  const archetypes: Record<string, { name: string; description: string }> = {
-    'brand_oriented': { name: 'The Loyalist', description: 'Sticks with what they trust — consistency over novelty' },
-    'convenience': { name: 'The Pragmatist', description: 'Values ease and efficiency above all else' },
-    'price_sensitive': { name: 'The Strategist', description: 'Maximizes value in every decision' },
-    'growth': { name: 'The Risk Taker', description: 'Chases new experiences and bold choices' },
-    'premium': { name: 'The Connoisseur', description: 'Drawn to quality and craftsmanship' },
-    'tradition': { name: 'The Classicist', description: 'Respects heritage and timeless choices' },
-    'innovation': { name: 'The Trailblazer', description: 'Always first to embrace the new' },
-    'experience': { name: 'The Adventurer', description: 'Values moments over material things' },
-    'minimalist': { name: 'The Essentialist', description: 'Less is more — focused and intentional' },
-    'local': { name: 'The Hometown Hero', description: 'Champions the local and the familiar' },
-    'global': { name: 'The Globalist', description: 'Thinks big and embraces the world' },
-    'health': { name: 'The Optimizer', description: 'Every choice is a step toward better living' },
-  };
-  
-  return archetypes[top] || { name: 'The Independent', description: 'Votes with conviction — patterns all their own' };
-}
 
 // Generate pattern lines from traits
 function derivePatterns(traits: { tag: string; vote_count: number }[]): string[] {
@@ -74,7 +52,8 @@ export default function UserProfile() {
   const { isFollowing, toggleFollow } = useFollows();
   const { isFriend, sendRequest, sendingRequest, hasPendingRequest } = useFriends();
   const { isVerified, category: verifiedCategory } = useVerifiedUser(targetId);
-  const { t } = useT();
+  const { t, lang } = useT();
+  const { data: memberIdentity } = useMemberTasteIdentity(targetId);
   const isOwnProfile = user?.id === targetId;
   const isFriendOfTarget = targetId ? isFriend(targetId) : false;
 
@@ -245,7 +224,6 @@ export default function UserProfile() {
     enabled: !!targetId,
   });
 
-  const archetype = deriveArchetype(traits);
   const patterns = derivePatterns(traits);
 
   // Privacy gating: full profile visible only to self or accepted friends.
@@ -255,12 +233,10 @@ export default function UserProfile() {
   const showPrivateGate = !isOwnProfile && isPrivate && !isFriendOfTarget;
 
   // Compact personality bio line (uses same engine as the big card)
-  const personalityResult = computePersonalityType(traits, voteCount, targetId);
-  const personalityBio = personalityResult.ready
+  const personalityBio = memberIdentity && !isEarlyRead(memberIdentity.choices)
     ? {
-        emoji: personalityResult.emoji,
-        name: personalityResult.name,
-        tagline: personalityResult.description,
+        emoji: identityEmoji(memberIdentity.key),
+        name: identityName(memberIdentity.key, lang, memberIdentity.female),
       }
     : null;
 
@@ -320,8 +296,6 @@ export default function UserProfile() {
                 <p className="text-xs text-muted-foreground mt-0.5 leading-snug break-words">
                   <span className="mr-1">{personalityBio.emoji}</span>
                   <span className="font-semibold text-foreground">{personalityBio.name}</span>
-                  <span className="mx-1.5 text-muted-foreground/50">·</span>
-                  <span>{personalityBio.tagline}</span>
                 </p>
               )}
 
@@ -535,9 +509,9 @@ export default function UserProfile() {
           </div>
         )}
 
-        {/* Personality Type Compatibility */}
+        {/* Identity match */}
         {canViewFullProfile && user && !isOwnProfile && targetId && (
-          <PersonalityCompatibility targetUserId={targetId} targetUsername={profileData?.username} />
+          <IdentityMatchCard targetUserId={targetId} targetUsername={profileData?.username} />
         )}
 
       </div>

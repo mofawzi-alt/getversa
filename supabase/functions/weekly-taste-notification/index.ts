@@ -2,6 +2,7 @@ import { authorizePublishRequest } from "../_shared/publish-auth.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 import { genuineResults } from "../_shared/genuine-results.ts";
+import { IDENTITY_RECAP_LIVE, weeklyRecapCopy } from "../_shared/taste-recap-copy.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -42,7 +43,7 @@ Deno.serve(async (req) => {
 
     const { data: activeUsers, error: usersError } = await supabase
       .from("users")
-      .select("id, username")
+      .select("id, username, preferred_language")
       .gte("last_vote_date", sevenDaysAgo.toISOString().split("T")[0]);
 
     if (usersError) throw usersError;
@@ -137,12 +138,23 @@ Deno.serve(async (req) => {
           : `${100 - brandLoyaltyScore}% value-focused`;
       const adventureText = `more adventurous than ${adventureScore}%`;
 
-      const body = `This week you were ${loyaltyText}, ${adventureText} of voters. ${totalWeekVotes} votes cast!`;
+      let title = "📊 Your Weekly Taste Report";
+      let body = `This week you were ${loyaltyText}, ${adventureText} of voters. ${totalWeekVotes} votes cast!`;
+      if (IDENTITY_RECAP_LIVE) {
+        // One taste identity: same names as the app, in the member's language.
+        const { data: identity } = await supabase.rpc("taste_identity_for", { p_user_id: user.id });
+        const recap = weeklyRecapCopy({
+          lang: (user as any).preferred_language, key: identity?.key, female: identity?.female,
+          choices: Number(identity?.choices ?? 0), shift: identity?.shift, weekChoices: totalWeekVotes,
+        });
+        title = recap.title;
+        body = recap.body;
+      }
 
       // Insert in-app notification
       await supabase.from("notifications").insert({
         user_id: user.id,
-        title: "📊 Your Weekly Taste Report",
+        title,
         body,
         type: "weekly_taste",
         data: { route: "/taste-profile", majority_pct: majorityPct, adventure_score: adventureScore },
@@ -164,7 +176,7 @@ Deno.serve(async (req) => {
                   keys: { p256dh: sub.p256dh, auth: sub.auth },
                 },
                 JSON.stringify({
-                  title: "📊 Your Weekly Taste Report",
+                  title,
                   body,
                   url: "/taste-profile",
                 })

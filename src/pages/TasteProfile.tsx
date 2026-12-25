@@ -9,29 +9,18 @@ import { useAuth } from '@/contexts/AuthContext';
 import AppLayout from '@/components/layout/AppLayout';
 import ShareableTasteCard from '@/components/taste/ShareableTasteCard';
 import ShareToStoryButton from '@/components/stories/ShareToStoryButton';
-import { Loader2, Flame, BarChart3, Sparkles, TrendingUp, Eye, Clock, ShieldCheck, Diamond, Users, ChevronDown, ChevronUp } from 'lucide-react';
+import { Loader2, Flame, BarChart3, Sparkles, TrendingUp, Eye, Clock, ShieldCheck, Users, ChevronDown, ChevronUp } from 'lucide-react';
 import TasteEvolutionTimeline from '@/components/taste/TasteEvolutionTimeline';
 import { motion, AnimatePresence } from 'framer-motion';
-import PersonalityTypeCard from '@/components/profile/PersonalityTypeCard';
-import { computePersonalityType } from '@/lib/personalityType';
+import TasteIdentityCard, { leaningLine } from '@/components/taste/TasteIdentityCard';
+import { useMyTasteIdentity } from '@/hooks/useTasteIdentity';
+import { identityEmoji, identityName, isEarlyRead } from '@/lib/tasteIdentity';
 import TasteRevealCinematic, { hasTasteBeenRevealed } from '@/components/taste/TasteRevealCinematic';
-import { useTasteRarity } from '@/hooks/useTasteRarity';
 import { useT } from '@/hooks/useT';
 import { categoryLabel } from '@/lib/pollText';
 
-// ── Archetype engine ──
+// ── Trait labels ──
 interface TraitEntry { tag: string; vote_count: number }
-
-const ARCHETYPE_MAP: Record<string, { name: string; emoji: string }> = {
-  risk_taker: { name: 'The Risk Taker', emoji: '🎲' },
-  conservative: { name: 'The Loyalist', emoji: '🛡️' },
-  experience: { name: 'The Explorer', emoji: '🧭' },
-  practical: { name: 'The Minimalist', emoji: '✨' },
-  brand_oriented: { name: 'The Trendsetter', emoji: '👑' },
-  price_sensitive: { name: 'The Strategist', emoji: '🎯' },
-  growth: { name: 'The Visionary', emoji: '🚀' },
-  convenience: { name: 'The Optimizer', emoji: '⚡' },
-};
 
 const TRAIT_DESCRIPTORS: Record<string, { positive: string; versus: string }> = {
   risk_taker: { positive: 'bold choices', versus: 'risk over safety' },
@@ -43,24 +32,6 @@ const TRAIT_DESCRIPTORS: Record<string, { positive: string; versus: string }> = 
   growth: { positive: 'long-term growth', versus: 'future over present' },
   convenience: { positive: 'convenience', versus: 'ease over effort' },
 };
-
-interface ArchetypeResult { name: string; emoji: string; descriptionKey: string; descriptionParams: Record<string, string> }
-
-function computeArchetype(traits: TraitEntry[]): ArchetypeResult {
-  if (!traits.length) return { name: 'The Newcomer', emoji: '🌱', descriptionKey: 'Vote on more polls to discover your taste identity', descriptionParams: {} };
-  const topTrait = traits[0]?.tag;
-  const secondTrait = traits[1]?.tag;
-  const archetype = ARCHETYPE_MAP[topTrait] || { name: 'The Individual', emoji: '💎' };
-  const desc1 = TRAIT_DESCRIPTORS[topTrait];
-  const desc2 = secondTrait ? TRAIT_DESCRIPTORS[secondTrait] : null;
-  if (desc1 && desc2) {
-    return { ...archetype, descriptionKey: 'You prefer {a}, {b}', descriptionParams: { a: desc1.versus, b: desc2.versus } };
-  }
-  if (desc1) {
-    return { ...archetype, descriptionKey: 'You consistently choose {a}', descriptionParams: { a: desc1.positive } };
-  }
-  return { ...archetype, descriptionKey: 'Your choices define a unique perspective', descriptionParams: {} };
-}
 
 // ── Dimensions config ──
 const TENDENCY_LABELS: Record<string, Record<string, { label: string; description: string; emoji: string }>> = {
@@ -290,7 +261,7 @@ export default function TasteProfile() {
   const { user, profile } = useAuth();
   const { t, lang } = useT();
   const [showReveal, setShowReveal] = useState(() => !hasTasteBeenRevealed());
-  const { data: rarityData } = useTasteRarity();
+  const { data: identity } = useMyTasteIdentity();
 
   const { data: allVotes, isLoading: loadingVotes } = useQuery({
     queryKey: ['taste-all-votes', profile?.id],
@@ -420,16 +391,13 @@ export default function TasteProfile() {
   let topCatCount = 0;
   categoryCounts.forEach((count, cat) => { if (count > topCatCount) { topCatCount = count; topCategory = cat; } });
 
-  const archetype = computeArchetype(traits || []);
-  const personality = computePersonalityType(traits || [], totalVotes, profile?.id);
-  const archetypeName = t(archetype.name);
-  const archetypeDescription = t(
-    archetype.descriptionKey,
-    Object.fromEntries(Object.entries(archetype.descriptionParams).map(([k, v]) => [k, t(v)])),
-  );
+  const early = isEarlyRead(identity?.choices ?? totalVotes);
+  const identityLabel = identityName(identity?.key, lang, identity?.female);
+  const identityIcon = identityEmoji(identity?.key);
+  const identityDescription = leaningLine(identity, lang, t);
 
   const dynamicDescription = (() => {
-    if (!majorityRatio) return archetypeDescription;
+    if (!majorityRatio) return identityDescription;
     if (majorityRatio.minorityPct > 25) return t('You go against the crowd more than most — classic independent thinker.');
     if (majorityRatio.majorityPct > 75) return t('You have your finger on the pulse — you think like the majority.');
     return t("You're unpredictable — half maverick, half mainstream.");
@@ -448,10 +416,9 @@ export default function TasteProfile() {
     <AppLayout>
       {showReveal && totalVotes >= 20 && (
         <TasteRevealCinematic
-          archetype={{ name: archetypeName, emoji: archetype.emoji, description: archetypeDescription }}
-          rarityPct={rarityData?.rarityPct ?? null}
-          personalityCode={personality.ready ? personality.code : undefined}
-          personalityName={personality.ready ? t(personality.name) : undefined}
+          archetype={{ name: identityLabel, emoji: identityIcon, description: identityDescription }}
+          rarityPct={identity?.rarity_percent ?? null}
+          choices={totalVotes}
           onComplete={() => setShowReveal(false)}
         />
       )}
@@ -468,24 +435,10 @@ export default function TasteProfile() {
             <Sparkles className="h-4 w-4 text-primary" />
             <span className="text-xs font-bold text-primary uppercase tracking-wider">{t('Your Taste Profile')}</span>
           </div>
-          <h1 className="text-3xl font-display font-black text-foreground">{archetype.emoji} {archetypeName}</h1>
+          {early && <p className="text-xs font-semibold text-muted-foreground mb-1">{t('So far you look like…')}</p>}
+          <h1 className="text-3xl font-display font-black text-foreground">{identityIcon} {identityLabel}</h1>
           <p className="text-muted-foreground text-sm mt-1">{dynamicDescription}</p>
           
-          {/* Rarity badge */}
-          {rarityData && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.5, type: 'spring' }}
-              className="inline-flex items-center gap-2 mt-3 px-4 py-2 rounded-full bg-foreground text-background"
-            >
-              <Diamond className="h-3.5 w-3.5" />
-              <span className="text-xs font-bold">
-                {t(rarityData.label)} — {t('rarer than {pct}% of users', { pct: rarityData.rarityPct })}
-              </span>
-            </motion.div>
-          )}
-
           {/* Social comparison strip */}
           {majorityRatio && (
             <motion.div
@@ -509,36 +462,31 @@ export default function TasteProfile() {
         {/* ── TASTE IDENTITY ── */}
         <motion.section variants={fadeUp}>
            <ShareableTasteCard
-            archetype={archetypeName}
-            description={dynamicDescription}
+            archetype={identityLabel}
+            description={identityDescription}
             topCategory={topCategory}
             totalVotes={totalVotes}
             streak={currentStreak}
-            personalityCode={personality.ready ? personality.code : undefined}
-            personalityName={personality.ready ? t(personality.name) : undefined}
-            personalityEmoji={personality.emoji}
+            emoji={identityIcon}
           />
           <div className="flex justify-center mt-3">
             <ShareToStoryButton
               storyType="taste_profile"
               content={{
-                archetype: archetype.name,
-                archetype_emoji: archetype.emoji,
-                description: dynamicDescription,
+                archetype: identityLabel,
+                archetype_emoji: identityIcon,
+                description: identityDescription,
                 top_categories: topCategory ? [topCategory] : [],
                 total_votes: totalVotes,
-                personality_code: personality.ready ? personality.code : undefined,
-                personality_name: personality.ready ? personality.name : undefined,
-                personality_emoji: personality.ready ? personality.emoji : undefined,
               }}
             />
           </div>
         </motion.section>
 
-        {/* ── PERSONALITY TYPE ── */}
+        {/* ── ONE TASTE IDENTITY ── */}
         {profile && (
           <motion.section variants={fadeUp}>
-            <PersonalityTypeCard userId={profile.id} isOwnProfile />
+            <TasteIdentityCard />
           </motion.section>
         )}
 

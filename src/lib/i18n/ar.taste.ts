@@ -1,6 +1,27 @@
 // Arabic (Egyptian) translations for the Taste Profile, personality types,
 // dimensions, and compatibility surfaces.
 const dict: Record<string, string> = {
+  // ── One taste identity (25 Dec 2026) ──
+  'So far you look like…': 'لحد دلوقتي شكلك…',
+  'Your taste identity': 'هويّتك في الذوق',
+  'You lean {a} and {b}': 'ميولك: {a} و{b}',
+  'You lean {a}': 'ميولك: {a}',
+  'No clear leaning yet — you balance both sides.': 'لسه مفيش ميل واضح — بتوازن بين الاتنين.',
+  'More {leaning} than {pct}% of Egypt': '{leaning} أكتر من {pct}% من مصر',
+  'Only {pct}% of members are {name}': '{pct}% بس من الأعضاء «{name}»',
+  'You moved toward {leaning} this month': 'الشهر ده مِلت أكتر ناحية {leaning}',
+  '{n} of 20 choices — your identity sharpens as you choose more': '{n} من 20 اختيار — هويّتك بتوضح كل ما تختار أكتر',
+  'Identity match': 'تطابق الهويّة',
+  '{a} vs {b}': '{a} قصاد {b}',
+  'No shared leaning yet': 'لسه مفيش ميل مشترك',
+  'Identity': 'الهويّة',
+  "I'm {name} on Versa": 'أنا «{name}» على Versa',
+  'of members share it': 'من الأعضاء زيّك',
+  'Not enough members yet': 'لسه مفيش أعضاء كفاية',
+  'Choices': 'اختيارات',
+  'behind this identity': 'ورا الهويّة دي',
+  'Keep choosing': 'كمّل اختيار',
+  'Early read': 'قراءة أولية',
   // ── Taste archetypes ──
   'The Risk Taker': 'المجازف',
   'The Loyalist': 'الوفيّ',

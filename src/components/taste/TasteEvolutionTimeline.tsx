@@ -43,7 +43,6 @@ export default function TasteEvolutionTimeline() {
   const previous = snapshots[1];
 
   const majorityDelta = (latest.majority_pct ?? 0) - (previous.majority_pct ?? 0);
-  const adventureDelta = (latest.adventure_score ?? 0) - (previous.adventure_score ?? 0);
 
   const TrendIcon = ({ delta }: { delta: number }) => {
     if (delta > 2) return <TrendingUp className="h-3 w-3 text-primary" />;
@@ -56,7 +55,7 @@ export default function TasteEvolutionTimeline() {
   return (
     <div className="space-y-4">
       {/* Summary deltas */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3">
         <div className="p-3 rounded-xl bg-card border border-border/60">
           <div className="flex items-center gap-1.5 mb-1">
             <TrendIcon delta={majorityDelta} />
@@ -68,16 +67,6 @@ export default function TasteEvolutionTimeline() {
           </p>
         </div>
 
-        <div className="p-3 rounded-xl bg-card border border-border/60">
-          <div className="flex items-center gap-1.5 mb-1">
-            <TrendIcon delta={adventureDelta} />
-            <span className="text-[10px] font-semibold text-muted-foreground">{t('Adventure Score')}</span>
-          </div>
-          <p className="text-lg font-bold text-foreground">{latest.adventure_score ?? 0}%</p>
-          <p className={`text-[10px] font-semibold ${adventureDelta > 0 ? 'text-primary' : adventureDelta < 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
-            {t('{d}% vs last week', { d: (adventureDelta > 0 ? '+' : '') + adventureDelta })}
-          </p>
-        </div>
       </div>
 
       {/* Visual timeline */}
@@ -113,9 +102,6 @@ export default function TasteEvolutionTimeline() {
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   <span className="text-[9px] font-semibold text-foreground">{t('{n}v', { n: snap.total_votes })}</span>
-                  {snap.archetype && (
-                    <span className="text-[8px] text-muted-foreground truncate max-w-[60px]">{t(snap.archetype)}</span>
-                  )}
                 </div>
               </motion.div>
             );

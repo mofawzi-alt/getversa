@@ -107,7 +107,6 @@ function storyContent(story: UserStory, fallbackPoll?: any) {
         headline: c.archetype || 'My Taste Profile',
         primary: c.description || 'Check out my taste identity',
         secondary: [
-          c.personality_name,
           c.top_categories?.length ? c.top_categories.join(' · ') : null,
           c.total_votes ? `${Number(c.total_votes).toLocaleString()} votes` : null,
         ].filter(Boolean).join('  ·  ') || undefined,

@@ -56,7 +56,6 @@ const UserProfile = lazy(() => import("./pages/UserProfile"));
 const Compare = lazy(() => import("./pages/Compare"));
 const CompareUser = lazy(() => import("./pages/CompareUser"));
 const GroupCompare = lazy(() => import("./pages/GroupCompare"));
-const PersonalityResults = lazy(() => import("./pages/PersonalityResults"));
 const BrandPortal = lazy(() => import("./pages/BrandPortal"));
 const Messages = lazy(() => import("./pages/Messages"));
 const ChatThread = lazy(() => import("./pages/ChatThread"));
@@ -202,7 +201,7 @@ function AppInner() {
             <Route path="/di/report/:id" element={<DecisionIntelligenceReport />} />
             <Route path="/insights" element={<Navigate to="/taste-profile" replace />} />
             <Route path="/taste-profile" element={<ProtectedRoute><TasteProfile /></ProtectedRoute>} />
-            <Route path="/personality" element={<ProtectedRoute><PersonalityResults /></ProtectedRoute>} />
+            <Route path="/personality" element={<Navigate to="/taste-profile" replace />} />
             <Route path="/weekly-results" element={<WeeklyTopResults />} />
             <Route path="/friends" element={<ProtectedRoute><Friends /></ProtectedRoute>} />
             <Route path="/profile/connections" element={<ProtectedRoute><FollowList /></ProtectedRoute>} />

@@ -13,7 +13,7 @@ import { useVerifiedUser } from '@/hooks/useVerifiedUsers';
 import { toast } from 'sonner';
 import ProfileDimensionsSection from '@/components/profile/ProfileDimensionsSection';
 import VotingInsights from '@/components/profile/VotingInsights';
-import PersonalityTypeCard from '@/components/profile/PersonalityTypeCard';
+import TasteIdentityCard from '@/components/taste/TasteIdentityCard';
 import ShareCompatibilityCard from '@/components/compare/ShareCompatibilityCard';
 import VoteHistoryGrid from '@/components/profile/VoteHistoryGrid';
 import PersonalWeeklySummary from '@/components/home/PersonalWeeklySummary';
@@ -262,7 +262,7 @@ export default function Profile() {
         <PersonalWeeklySummary />
 
         {/* Personality Type — primary placement */}
-        {user && <PersonalityTypeCard userId={user.id} isOwnProfile />}
+        {user && <TasteIdentityCard />}
 
         {/* Recent vote history grid */}
         {user && <VoteHistoryGrid userId={user.id} />}

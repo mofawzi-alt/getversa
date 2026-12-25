@@ -17,12 +17,11 @@ function markRevealed() {
 interface Props {
   archetype: { name: string; emoji: string; description: string };
   rarityPct: number | null;
-  personalityCode?: string;
-  personalityName?: string;
+  choices: number;
   onComplete: () => void;
 }
 
-export default function TasteRevealCinematic({ archetype, rarityPct, personalityCode, personalityName, onComplete }: Props) {
+export default function TasteRevealCinematic({ archetype, rarityPct, choices, onComplete }: Props) {
   const { t } = useT();
   const [ready, setReady] = useState(false);
 
@@ -215,11 +214,11 @@ export default function TasteRevealCinematic({ archetype, rarityPct, personality
                         <span className="text-sm text-white/40">%</span>
                       </>
                     ) : (
-                      <span className="text-lg">💎</span>
+                      <span className="text-lg">—</span>
                     )}
                   </p>
                   <p className="text-[9px] text-white/25 mt-0.5">
-                    {rarityPct !== null ? t('rarer than most') : t('unique')}
+                    {rarityPct !== null ? t('of members share it') : t('Not enough members yet')}
                   </p>
                 </div>
 
@@ -228,18 +227,9 @@ export default function TasteRevealCinematic({ archetype, rarityPct, personality
 
                 {/* Personality */}
                 <div className="text-center flex-1">
-                  <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-white/30 mb-1">{t('Type')}</p>
-                  {personalityCode && personalityName ? (
-                    <>
-                      <p className="text-lg font-black text-white leading-tight">{personalityCode}</p>
-                      <p className="text-[9px] text-white/25 mt-0.5">{personalityName}</p>
-                    </>
-                  ) : (
-                    <>
-                      <p className="text-lg">✨</p>
-                      <p className="text-[9px] text-white/25 mt-0.5">{t('Emerging')}</p>
-                    </>
-                  )}
+                  <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-white/30 mb-1">{t('Choices')}</p>
+                  <p className="text-2xl font-black text-white">{choices}</p>
+                  <p className="text-[9px] text-white/25 mt-0.5">{t('behind this identity')}</p>
                 </div>
               </motion.div>
 
