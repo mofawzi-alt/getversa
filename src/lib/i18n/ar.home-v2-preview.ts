@@ -206,6 +206,7 @@ const arHomeV2Preview: Record<string, string> = {
   "It's a tie so far": 'لسه متعادلين',
   "You're the first to choose": 'انت أول واحد يختار',
   "You've seen everything for now": 'شفت كل حاجة دلوقتي',
+  "You're all caught up": 'خلّصت كل الجديد',
   'Invite a friend': 'اعزم صاحبك',
   'Come answer with me on Versa': 'تعالى جاوب معايا على فيرسا',
   '{category} — {count} questions': '{category} — {count} أسئلة',

@@ -4,17 +4,20 @@
  * person has not answered come first; the ones they already answered follow, newest first,
  * only once nothing unanswered is left to load. A question is never placed twice.
  */
-export interface SessionCandidate { id: string; answered: boolean; releasedAt?: string | null }
+/** hold: seen before but not answered; placed only once the unseen questions have all been placed (leadDone). */
+export interface SessionCandidate { id: string; answered: boolean; releasedAt?: string | null; hold?: boolean }
 
-export function extendSession(order: string[], ranked: SessionCandidate[], exhausted: boolean): string[] {
+export function extendSession(order: string[], ranked: SessionCandidate[], exhausted: boolean, leadDone: boolean = true): string[] {
   const placed = new Set(order);
   const added: string[] = [];
   const answered: SessionCandidate[] = [];
+  const held: string[] = [];
   for (const item of ranked) {
     if (placed.has(item.id)) continue;
     placed.add(item.id);
-    if (item.answered) answered.push(item); else added.push(item.id);
+    if (item.answered) answered.push(item); else if (item.hold) held.push(item.id); else added.push(item.id);
   }
+  if (leadDone || exhausted) added.push(...held);
   if (exhausted) {
     const time = (item: SessionCandidate) => Date.parse(item.releasedAt || '') || 0;
     added.push(...answered.sort((a, b) => time(b) - time(a) || a.id.localeCompare(b.id)).map(item => item.id));

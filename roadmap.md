@@ -295,3 +295,9 @@
 - [x] Create two Calendar drafts directly, without CSV: Money at 14:00 Cairo (25–60), Food at 21:00 Cairo (all ages); exact owner English/Arabic text and four generated JPG photos.
 - [x] Owner chose additional questions alongside existing releases; existing questions unchanged. Photos visually reviewed and prepared as two approval sheets.
 - [ ] Photo approval, then approve only these two drafts for their timed releases. No notifications requested; no website publish or Capgo changes.
+
+## Fresh Home feed — 25 Dec (preview only)
+- [x] Seen tracking (2+ seconds on screen): members in their account, guests on the device.
+- [x] Order on every load/refresh: today's unseen, other unseen (photo/video mixed), changed results, seen-unanswered, answered last.
+- [x] Pull-down refresh with light haptic and "You're all caught up"; automatic refresh after 30+ minutes away.
+- [ ] Owner check on a real iPhone, then approval to publish. No Capgo upload.

@@ -2359,6 +2359,53 @@ export type Database = {
         }
         Relationships: []
       }
+      poll_seen: {
+        Row: {
+          leader: string | null
+          poll_id: string
+          result_ready: boolean | null
+          seen_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          leader?: string | null
+          poll_id: string
+          result_ready?: boolean | null
+          seen_at?: string
+          user_id?: string
+        }
+        Update: {
+          leader?: string | null
+          poll_id?: string
+          result_ready?: boolean | null
+          seen_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "poll_seen_poll_id_fkey"
+            columns: ["poll_id"]
+            isOneToOne: false
+            referencedRelation: "poll_effective_counts"
+            referencedColumns: ["poll_id"]
+          },
+          {
+            foreignKeyName: "poll_seen_poll_id_fkey"
+            columns: ["poll_id"]
+            isOneToOne: false
+            referencedRelation: "polls"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "poll_seen_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       poll_suggestions: {
         Row: {
           admin_notes: string | null

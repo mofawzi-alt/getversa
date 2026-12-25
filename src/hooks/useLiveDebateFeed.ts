@@ -6,6 +6,7 @@ import { fetchGenuineCounts, genuineSplit, type GenuineCount } from '@/lib/genui
 type PollCard = any;
 
 const PAGE_SIZE = 40;
+export const FEED_PAGE_SIZE = PAGE_SIZE;
 
 export const POLL_SELECT =
   'id, question, subtitle, option_a, option_b, question_ar, option_a_ar, option_b_ar, subtitle_ar, image_a_url, image_b_url, category, created_at, starts_at, ends_at, weight_score, target_gender, target_age_range, target_country, target_countries, option_a_tag, option_b_tag, tags, is_hot_take, video_url, video_poster_url, video_a_url, video_b_url, presentation_style';
@@ -15,8 +16,9 @@ export const POLL_SELECT =
  * Used as the secondary "deep" source for the Live Debates section on Home
  * so the feed never repeats — it just loads the next 40 polls.
  */
-export function useLiveDebateFeed(enabled: boolean = true, includeFreshPolls: boolean = false, category?: string, collectionId?: string, arrangeRest?: (ids: string[]) => string[]) {
+export function useLiveDebateFeed(enabled: boolean = true, includeFreshPolls: boolean = false, category?: string, collectionId?: string, arrangeRest?: (ids: string[]) => string[], regroup?: (ids: string[], rows: FeedCandidate[]) => string[]) {
   const qc = useQueryClient();
+  // regroup: optional freshness order over the whole arranged list (unseen first, answered last), frozen per load by the caller.
   // arrangeRest: optional personal arrangement, applied inside the near-result block and inside the rest separately, so that block always stays first.
   const mainFeed = includeFreshPolls && !category && !collectionId;
   return useInfiniteQuery({
@@ -35,14 +37,16 @@ export function useLiveDebateFeed(enabled: boolean = true, includeFreshPolls: bo
       // Main Home feed: the owner-approved order (questions nearest a result first, then
       // newest; old low-vote questions left out). If that list cannot be read, the feed
       // falls back to the weighted order below rather than going empty.
-      const parts: { near: string[]; rest: string[] } | null = mainFeed
+      const parts: { near: string[]; rest: string[]; rows: FeedCandidate[] } | null = mainFeed
         ? await qc.fetchQuery({ queryKey: ['home-feed-order'], staleTime: 25_000, queryFn: async () => {
             const { data, error } = await (supabase.rpc as any)('get_home_feed_candidates');
             if (error) throw error;
-            return orderMainFeedParts((data || []) as FeedCandidate[]);
+            const rows = (data || []) as FeedCandidate[];
+            return { ...orderMainFeedParts(rows), rows };
           } }).catch(() => null)
         : null;
-      const order: string[] | null = parts ? arrangeRest ? [...arrangeRest(parts.near), ...arrangeRest(parts.rest)] : [...parts.near, ...parts.rest] : null;
+      const arranged: string[] | null = parts ? arrangeRest ? [...arrangeRest(parts.near), ...arrangeRest(parts.rest)] : [...parts.near, ...parts.rest] : null;
+      const order: string[] | null = regroup ? (arranged ? regroup(arranged, parts!.rows) : (regroup([], []), null)) : arranged;
       const pageIds = order ? order.slice(from, to + 1) : null;
 
       let weightedRequest: any = pageIds

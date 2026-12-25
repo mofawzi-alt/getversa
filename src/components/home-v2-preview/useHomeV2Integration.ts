@@ -17,6 +17,7 @@ import { useT } from '@/hooks/useT';
 import { useNavigate } from 'react-router-dom';
 import { isPackOnly } from '@/lib/campaignPack';
 import { useFeedPersonalization } from '@/hooks/useFeedPersonalization';
+import { useFeedFreshness } from '@/hooks/useFeedFreshness';
 import { guestPickStep, guestVoteCount, migrateGuestVotesToUser, recordGuestPick, type GuestVoteRecord } from '@/lib/guestVoteMigration';
 import { categoryLabel } from '@/lib/pollText';
 import { defaultDropSettings, dropSnapshot, dropStartAt, dropStorageKey, editorialDay, shiftDay, marketCode, restoreDrop, validDropSize, validEvidence, type DropSettings } from './previewState';
@@ -41,7 +42,11 @@ export function useHomeV2Integration(categoryFilter: string | null = null, colle
   const qc = useQueryClient();
   // Members with 20+ choices get a personal arrangement; everyone else the normal order.
   const personal = useFeedPersonalization();
-  const feedQuery = useLiveDebateFeed(!authLoading && (!user || Boolean(profile)) && personal.settled, true, undefined, undefined, ids => personal.arrange(ids, id => id));
+  // Freshness: what this person has seen and answered, read once per load or refresh; unseen questions lead.
+  const timeZoneRef = useRef<string | undefined>(undefined);
+  const marketTimeZone = useCallback(() => timeZoneRef.current, []);
+  const fresh = useFeedFreshness(marketTimeZone);
+  const feedQuery = useLiveDebateFeed(!authLoading && (!user || Boolean(profile)) && personal.settled && fresh.settled, true, undefined, undefined, ids => personal.arrange(ids, id => id), fresh.regroup);
   const categoryQuery = useLiveDebateFeed(!!categoryFilter && !authLoading && (!user || Boolean(profile)), false, categoryFilter || undefined);
   // Editorial collection page: a separately keyed instance of the same feed, limited to the collection's linked questions.
   const collectionQuery = useLiveDebateFeed(!!collectionId && !authLoading && (!user || Boolean(profile)), false, undefined, collectionId || undefined);
@@ -71,6 +76,7 @@ export function useHomeV2Integration(categoryFilter: string | null = null, colle
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...all, [market]: { size: validDropSize(patch.size ?? settings.size), active: patch.active ?? settings.active } }));
     setSettingsVersion(v => v + 1);
   };
+  timeZoneRef.current = settings.timeZone;
   useEffect(() => { const timer = window.setInterval(() => setNow(new Date()), 30_000); return () => window.clearInterval(timer); }, []);
   const day = editorialDay(now, settings);
 
@@ -255,7 +261,7 @@ export function useHomeV2Integration(categoryFilter: string | null = null, colle
       for (const key of ['user-voted-ids', 'user-vote-choices', 'user-vote-count', 'daily-queue-voted']) qc.invalidateQueries({ queryKey: [key] });
     } finally { pendingRef.current = false; setPendingId(null); }
   }, [user, profile, eligible, yesterdaySources, yesterdayQuery, votes, voteIds, pendingId, livePolls, navigate, t, creditsQuery, votesQuery, evidenceQuery, qc]);
-  return { polls, livePolls, votes, dropPolls, dropIds, yesterdayPolls, yesterday, day, market, settings, configureDrop, now, credits: creditsQuery.data ?? 0, award, clearAward: () => setAward(0), vote, pendingId, friendsByPoll: friendsQuery.data || {}, interests: profile?.category_interests || [], personal,
+  return { polls, livePolls, votes, dropPolls, dropIds, yesterdayPolls, yesterday, day, market, settings, configureDrop, now, credits: creditsQuery.data ?? 0, award, clearAward: () => setAward(0), vote, pendingId, friendsByPoll: friendsQuery.data || {}, interests: profile?.category_interests || [], personal, fresh, pagesLoaded: feedQuery.data?.pages.length ?? 0,
     loading: authLoading || feedQuery.isLoading || votesQuery.isLoading, error: feedQuery.error || votesQuery.error,
     // True once the loaded questions have their own counts and answers, not a previous batch's.
     settled: !(authLoading || feedQuery.isLoading || votesQuery.isLoading) && !feedQuery.isFetchingNextPage && !votesQuery.isPlaceholderData && !evidenceQuery.isPlaceholderData && !evidenceQuery.isLoading && !(yesterdayQuery.isLoading && yesterdayQuery.fetchStatus !== 'idle'),

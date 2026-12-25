@@ -35,6 +35,11 @@ import { VERSA_CATEGORIES, mapToVersaCategory } from '@/lib/categoryMeta';
 import { nearResultFirst } from '@/lib/feedPriority';
 import { planCarousels, withCarousels, type CarouselPlan } from '@/lib/feedCarousels';
 import { extendSession, sessionComplete } from '@/lib/feedSession';
+import { arrangeFresh, nothingNew, NO_RESULT, resultState, shouldAutoRefresh } from '@/lib/feedFreshness';
+import { useDwellTracker } from '@/hooks/useDwellTracker';
+import { FEED_PAGE_SIZE } from '@/hooks/useLiveDebateFeed';
+import { hapticLight } from '@/lib/haptics';
+import { Capacitor } from '@capacitor/core';
 import { homeVideoTestCandidates, isHomeVideoTest, placeHomeVideoTest } from '@/lib/homeVideoTest';
 import { shareOrigin } from '@/lib/sharePreview';
 import PollCarousel from '@/components/home-v2-preview/PollCarousel';
@@ -65,10 +70,60 @@ export default function HomeV2Preview() {
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
   const integration = useHomeV2Integration(categoryFilter);
   const queryClient = useQueryClient();
-  const refreshHome = useCallback(async () => {
-    await queryClient.invalidateQueries();
-  }, [queryClient]);
-  const { polls, livePolls, votes, credits, dropPolls, settings, personal } = integration;
+  const { polls, livePolls, votes, credits, dropPolls, settings, personal, fresh } = integration;
+  // A new load of the feed: bumping this lets the visit's order start again from the top.
+  const [feedEpoch, setFeedEpoch] = useState(0);
+  const [caughtUpCheck, setCaughtUpCheck] = useState(-1);
+  const [caughtUp, setCaughtUp] = useState(false);
+  const refreshing = useRef(false);
+  const epochRef = useRef(0);
+  const refreshFeed = useCallback(async (source: 'pull' | 'return') => {
+    if (refreshing.current) return;
+    refreshing.current = true;
+    try {
+      if (source === 'pull') void hapticLight();
+      // Seen, answered and changed results are read again, so the reload uses the freshness order.
+      await fresh.refresh();
+      // Reload from the first batch only; later batches load again as the person scrolls.
+      queryClient.setQueryData(['live-debate-feed-infinite', 'home-v2'], (data: any) => data?.pages?.length > 1 ? { pages: data.pages.slice(0, 1), pageParams: data.pageParams.slice(0, 1) } : data);
+      await queryClient.invalidateQueries({ predicate: query => query.queryKey[0] !== 'feed-freshness' });
+      if (source === 'return') window.scrollTo({ top: 0 });
+      const next = ++epochRef.current;
+      setFeedEpoch(next);
+      if (source === 'pull') setCaughtUpCheck(next);
+    } finally { refreshing.current = false; }
+  }, [queryClient, fresh.refresh]);
+  const refreshHome = useCallback(() => refreshFeed('pull'), [refreshFeed]);
+  // Back after 30+ minutes away: the feed reloads by itself. A shorter absence changes nothing.
+  const refreshFeedRef = useRef(refreshFeed);
+  refreshFeedRef.current = refreshFeed;
+  const flushSeenRef = useRef(fresh.flush);
+  flushSeenRef.current = fresh.flush;
+  useEffect(() => {
+    let hiddenAt: number | null = document.hidden ? Date.now() : null;
+    const away = () => { if (hiddenAt === null) hiddenAt = Date.now(); void flushSeenRef.current(); };
+    const back = () => {
+      if (hiddenAt === null) return;
+      const since = hiddenAt;
+      hiddenAt = null;
+      if (shouldAutoRefresh(since, Date.now())) void refreshFeedRef.current('return');
+    };
+    const onVisibility = () => (document.hidden ? away() : back());
+    document.addEventListener('visibilitychange', onVisibility);
+    // The iPhone app also reports going to the background and coming back.
+    let cancelled = false;
+    let removeNative: (() => void) | null = null;
+    if (Capacitor?.isNativePlatform?.() === true) {
+      void import('@capacitor/app').then(({ App }) => App.addListener('appStateChange', state => (state.isActive ? back() : away())))
+        .then(handle => { if (cancelled) void handle.remove(); else removeNative = () => { void handle.remove(); }; }).catch(() => { /* visibility events still cover it */ });
+    }
+    return () => { cancelled = true; document.removeEventListener('visibilitychange', onVisibility); removeNative?.(); };
+  }, []);
+  useEffect(() => {
+    if (!caughtUp) return;
+    const timer = window.setTimeout(() => setCaughtUp(false), 4000);
+    return () => window.clearTimeout(timer);
+  }, [caughtUp]);
   const [accent, setAccent] = useState<Accent>('blue');
   const scenario = user ? 'member' : 'guest';
   const [headerHidden, setHeaderHidden] = useState(false);
@@ -238,24 +293,51 @@ export default function HomeV2Preview() {
     return poll.tabs.includes(activeTab);
   }).sort((a, b) => activeTab === 'for-you' && !personal.active ? Number(integration.interests.includes(b.category.en)) - Number(integration.interests.includes(a.category.en)) : 0);
     // Main feed: questions nearest a result (5–9 real votes) lead; the rest keep the existing arrangement.
-    return activeTab === 'for-you' && !categoryFilter ? nearResultFirst(ranked, p => p.sourceKind === 'poll' ? p.votes : 0, rest => personal.active
+    if (activeTab !== 'for-you' || categoryFilter) return ranked;
+    const arranged = nearResultFirst(ranked, p => p.sourceKind === 'poll' ? p.votes : 0, rest => personal.active
       // Personal arrangement: everyone's order (newest first, varied) supplies 40%, the member's best matches 60%; nothing is dropped.
       ? personal.arrange(variedCategoryOrder([...rest].sort((a, b) => (Date.parse(b.releasedAt || '') || 0) - (Date.parse(a.releasedAt || '') || 0)), p => mapToVersaCategory(p.category.en)), p => p.id)
       : variedCategoryOrder(rest, p => mapToVersaCategory(p.category.en)),
       // The 5–9-vote block still leads for everyone; inside it a member's matches take 60% of the places (owner, 25 Dec 2026).
-      near => personal.arrange(near, p => p.id)) : ranked;
-  }, [allPolls, activeTab, skipped, integration.dropIds, integration.friendsByPoll, integration.interests, categoryFilter, showDrop, yesterdayIds, integration.now, personal.active, personal.arrange]);
+      near => personal.arrange(near, p => p.id));
+    // Freshness on every load: released today and unseen, other unseen (photo and video mixed), changed results,
+    // seen but unanswered, then answered. The order above is kept inside each group.
+    return arrangeFresh(arranged, p => p.sourceKind === 'poll' ? fresh.groupOf(p.id, p.releasedAt) : 1, p => Boolean(p.video || p.videoA || p.videoB));
+  }, [allPolls, activeTab, skipped, integration.dropIds, integration.friendsByPoll, integration.interests, categoryFilter, showDrop, yesterdayIds, integration.now, personal.active, personal.arrange, fresh.snapshot, fresh.groupOf]);
   // For You keeps one order for the whole visit: unanswered questions first, new batches added below,
   // answered questions after them, nothing shown twice.
   const mainFeed = activeTab === 'for-you' && !categoryFilter;
   const [sessionOrder, setSessionOrder] = useState<string[]>([]);
   const carouselPlans = useRef<CarouselPlan[] | null>(null);
   const insightIds = useRef<(string | null)[]>([]);
-  useEffect(() => { setSessionOrder([]); carouselPlans.current = null; insightIds.current = []; }, [user?.id]);
+  useEffect(() => { setSessionOrder([]); carouselPlans.current = null; insightIds.current = []; }, [user?.id, feedEpoch]);
   useEffect(() => {
     if (!mainFeed || !integration.settled) return;
-    setSessionOrder(previous => extendSession(previous, homeVideoTestCandidates(feed.map(p => ({ id: p.id, answered: Boolean(votes[p.id]), releasedAt: p.releasedAt })), integration.now.getTime()), !integration.hasMore));
-  }, [mainFeed, integration.settled, integration.hasMore, feed, votes]);
+    // An answered question whose result changed is shown like an unanswered one; seen-but-unanswered ones wait until the unseen are placed.
+    const leadDone = !integration.hasMore || integration.pagesLoaded * FEED_PAGE_SIZE >= fresh.leadCount.current;
+    setSessionOrder(previous => extendSession(previous, homeVideoTestCandidates(feed.map(p => {
+      const group = p.sourceKind === 'poll' ? fresh.groupOf(p.id, p.releasedAt) : 1;
+      return { id: p.id, answered: Boolean(votes[p.id]) && group !== 2, releasedAt: p.releasedAt, hold: group === 3 };
+    }), integration.now.getTime()), !integration.hasMore, leadDone));
+  }, [mainFeed, integration.settled, integration.hasMore, integration.pagesLoaded, feed, votes, feedEpoch]);
+  // Seen: a question card on screen for two seconds, answered or not. After an answer, the result now visible is saved too.
+  const mainRef = useRef<HTMLElement>(null);
+  const pollById = useMemo(() => new Map(polls.map(p => [p.id, p])), [polls]);
+  const markSeen = (id: string) => {
+    const poll = pollById.get(id);
+    if (!poll || poll.sourceKind !== 'poll') return;
+    const visible = user && votes[id] && poll.evidenceKind === 'recorded' && poll.votesA != null && poll.votesB != null;
+    fresh.mark(id, visible ? resultState(poll.votesA!, poll.votesB!) : NO_RESULT);
+  };
+  const dwelling = useDwellTracker(mainRef, markSeen, Boolean(sheet || storyId || immersive || openUserStoryId));
+  useEffect(() => { dwelling.current.forEach(markSeen); }, [votes, pollById]);
+  // After a pull-down refresh with nothing unseen and no changed result: "You're all caught up".
+  useEffect(() => {
+    if (caughtUpCheck !== feedEpoch || !integration.settled || integration.loading) return;
+    setCaughtUpCheck(-1);
+    const groups = allPolls.filter(p => p.sourceKind === 'poll' && !integration.dropIds.includes(p.id)).map(p => fresh.groupOf(p.id, p.releasedAt));
+    setCaughtUp(nothingNew(groups) && !dailyDropPolls.some(p => !votes[p.id]));
+  }, [caughtUpCheck, feedEpoch, integration.settled, integration.loading, allPolls, votes]);
   const sessionFeed = useMemo(() => {
     if (!mainFeed) return feed;
     const byId = new Map(feed.map(p => [p.id, p]));
@@ -387,7 +469,7 @@ export default function HomeV2Preview() {
           className="grid h-8 w-8 place-items-center rounded-full bg-[var(--v2-ink)] text-[var(--v2-on-accent)] shadow-md"><Settings2 className="h-4 w-4" /></Button>
       </div>}
 
-      <main className="mx-auto w-full max-w-[720px]">
+      <main ref={mainRef} className="mx-auto w-full max-w-[720px]">
         <div className="v2-glass v2-feed-header sticky top-0 z-40 v2-safe-header" data-hidden={headerHidden && !overlayOpen}>
           <header className="flex h-[42px] items-center gap-1.5 px-3">
             <VersaLogo size="sm" className="[&_img]:!h-[22px]" />
@@ -416,6 +498,7 @@ export default function HomeV2Preview() {
         </div>
 
         <PullToRefresh onRefresh={refreshHome}>
+        {caughtUp && <p role="status" data-testid="feed-caught-up" className="m-0 flex items-center justify-center gap-1.5 bg-[var(--v2-surface)] py-2 text-[12px] font-extrabold text-[var(--v2-muted)]">{t("You're all caught up")}<Check className="h-3.5 w-3.5 text-[var(--v2-accent)]" aria-hidden="true" /></p>}
         <section aria-label={t('Daily Pulse')} className="v2-stories v2-no-scrollbar flex overflow-x-auto bg-[var(--v2-surface)] px-3 pb-1 pt-2">
           {storyGroups.map(group => {
             const own = group.user_id === user?.id;

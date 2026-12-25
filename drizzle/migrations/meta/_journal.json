@@ -211,6 +211,20 @@
       "when": 1798192152292,
       "tag": "0029_guard_media_quality_repairs",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798225041698,
+      "tag": "0030_poll_seen",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798225254274,
+      "tag": "0031_poll_seen_policy_speed",
+      "breakpoints": true
     }
   ]
 }

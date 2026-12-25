@@ -25,6 +25,13 @@ describe('For You visit order', () => {
     expect(extendSession(order, [q('a', true), q('b')], true)).toEqual(['a', 'b']);
   });
 
+  it('holds seen-but-unanswered questions until the unseen ones are placed, then adds them before answered ones', () => {
+    const ranked = [{ id: 'seen', answered: false, hold: true }, q('fresh'), q('voted', true)];
+    expect(extendSession([], ranked, false, false)).toEqual(['fresh']);
+    expect(extendSession(['fresh'], ranked, false, true)).toEqual(['fresh', 'seen']);
+    expect(extendSession([], ranked, true, false)).toEqual(['fresh', 'seen', 'voted']);
+  });
+
   it('returns the same list when there is nothing new', () => {
     const order = ['a'];
     expect(extendSession(order, [q('a')], true)).toBe(order);
