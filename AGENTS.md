@@ -58,4 +58,4 @@
 - Results cards: `feedInsights.ts`, `insightReady`; places fixed per visit.
 - Personal Home order: `personalizeOrder`; reorders only; holdout via `feed_holdout`.
 - Taste identity: server `taste_identity_key`; names, tag rules in `_shared/`.
-- Home freshness: `feedFreshness.ts` groups, `useFeedFreshness` snapshot fixed per load; seen in `poll_seen`/device.
+- Home freshness: `feedFreshness.ts`; snapshot per load.
