@@ -5,7 +5,9 @@ import { ChevronLeft, X } from 'lucide-react';
 import PreviewCard, { type PreviewT } from './PreviewCard';
 import { type LocalizedText, type PreviewLanguage, type PreviewPoll } from './previewData';
 import { shortOption, type GuessOutcome } from './previewStories';
-import { STANDING_TEXT, pickCountLabel, type PickResult } from '@/lib/pickResult';
+import { STANDING_TEXT, pickCountLabel, earlyTallyText, type PickResult } from '@/lib/pickResult';
+import { useVisiblePickResult } from '@/hooks/useVisiblePickResult';
+import { useAuth } from '@/contexts/AuthContext';
 import { useImagePinch } from '@/hooks/useImagePinch';
 import { openPlaybackScope, VideoPlaybackScopeContext } from '@/lib/videoPlayback';
 
@@ -25,7 +27,7 @@ export interface PreviewStory {
   /** Guess the Result: a prediction kept apart from votes; the outcome carries only what the result rules allow. */
   guess?: { predicted?: 'A' | 'B'; outcome: GuessOutcome; result?: PickResult | null; onPredict: (choice: 'A' | 'B') => void };
   /** Instant result after the person's own pick (genuine votes; a guest's pick shown on their screen only). */
-  result?: { outcome: PickResult; onSignIn?: () => void };
+  result?: { outcome: PickResult; pollId?: string; choice?: 'A' | 'B'; onSignIn?: () => void };
 }
 
 const text = (value: LocalizedText, lang: PreviewLanguage) => value[lang];
@@ -38,7 +40,10 @@ interface PortalBaseProps {
 }
 
 /** Instant result inside a story: raw counts under ten genuine votes, a percentage bar from ten, then the majority/minority/tie line. */
-function StoryResult({ result, a, b, lang, t, onSignIn, guessFeedback = false }: { result: PickResult; a: string; b: string; lang: PreviewLanguage; t: PreviewT; onSignIn?: () => void; guessFeedback?: boolean }) {
+function StoryResult({ result, a, b, lang, t, onSignIn, guessFeedback = false, pollId, choice }: { result: PickResult; a: string; b: string; lang: PreviewLanguage; t: PreviewT; onSignIn?: () => void; guessFeedback?: boolean; pollId?: string; choice?: 'A' | 'B' }) {
+  const { user } = useAuth();
+  const live = useVisiblePickResult(pollId, result.votesA - (result.uncountedPick && choice === 'A' ? 1 : 0), result.votesB - (result.uncountedPick && choice === 'B' ? 1 : 0), choice, !user);
+  if (pollId && live) result = live;
   const full = result.mode === 'full';
   const num = (value: number) => new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-US').format(value);
   return (
@@ -52,7 +57,7 @@ function StoryResult({ result, a, b, lang, t, onSignIn, guessFeedback = false }:
         <span className="min-w-0 truncate">{a} {full ? `${result.percentA}%` : num(result.votesA)}</span>
         <span className="min-w-0 truncate">{b} {full ? `${result.percentB}%` : num(result.votesB)}</span>
       </div>
-      <p className="mb-0 mt-1 text-[12px] leading-snug"><span className="opacity-80" data-testid="story-result-count">{pickCountLabel(result, lang)}</span> — <strong data-testid="story-result-standing">{t(guessFeedback ? ({ majority: 'You guessed right!', first: 'You guessed right!', minority: 'Not this time', tie: 'Too close to call' } as const)[result.standing] : STANDING_TEXT[result.standing])}</strong></p>
+      <p className="mb-0 mt-1 text-[12px] leading-snug"><span className="opacity-80" data-testid="story-result-count">{full ? pickCountLabel(result, lang) : earlyTallyText(result, a, b, t, lang)}</span>{full && <> — <strong data-testid="story-result-standing">{t(guessFeedback ? ({ majority: 'You guessed right!', first: 'You guessed right!', minority: 'Not this time', tie: 'Too close to call' } as const)[result.standing] : STANDING_TEXT[result.standing])}</strong></>}</p>
       {onSignIn && <Button type="button" onClick={onSignIn} data-testid="story-sign-in" className="pointer-events-auto mt-0.5 flex min-h-6 items-center text-[12px] font-bold underline">{t('Sign in so your pick counts')}</Button>}
     </div>
   );
@@ -234,7 +239,7 @@ export function StoryViewer({ stories, index, onIndexChange, onClose, lang, acce
               </div>
             );
           })()}
-          {story.result && story.optionA && story.optionB && <StoryResult result={story.result.outcome} a={shortOption(text(story.optionA, lang))} b={shortOption(text(story.optionB, lang))} lang={lang} t={t} onSignIn={story.result.onSignIn} />}
+          {story.result && story.optionA && story.optionB && <StoryResult pollId={story.result.pollId} choice={story.result.choice} result={story.result.outcome} a={shortOption(text(story.optionA, lang))} b={shortOption(text(story.optionB, lang))} lang={lang} t={t} onSignIn={story.result.onSignIn} />}
           {story.action && <Button type="button" onClick={story.action.onSelect} data-testid="story-action" className={`pointer-events-auto inline-flex min-h-11 ${stackedPair ? (story.result ? 'mt-2' : 'mt-4') : 'mt-5'} items-center rounded-full bg-[var(--v2-on-accent)] px-5 text-[12px] font-extrabold text-[var(--v2-dark)]`}>{story.action.label}</Button>}
           </div>
         </div>

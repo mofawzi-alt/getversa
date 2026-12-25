@@ -1212,6 +1212,43 @@ export type Database = {
         }
         Relationships: []
       }
+      guest_result_picks: {
+        Row: {
+          choice: string
+          created_at: string
+          device_token: string
+          poll_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          choice: string
+          created_at?: string
+          device_token: string
+          poll_id: string
+        }
+        Update: {
+          choice?: string
+          created_at?: string
+          device_token?: string
+          poll_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guest_result_picks_poll_id_fkey"
+            columns: ["poll_id"]
+            isOneToOne: false
+            referencedRelation: "poll_effective_counts"
+            referencedColumns: ["poll_id"]
+          },
+          {
+            foreignKeyName: "guest_result_picks_poll_id_fkey"
+            columns: ["poll_id"]
+            isOneToOne: false
+            referencedRelation: "polls"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       live_ask_reports: {
         Row: {
           created_at: string
@@ -4622,6 +4659,15 @@ export type Database = {
           vote_count: number
         }[]
       }
+      get_visible_early_tally: {
+        Args: { p_poll_id: string }
+        Returns: {
+          guest_a: number
+          guest_b: number
+          real_a: number
+          real_b: number
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -4680,6 +4726,10 @@ export type Database = {
         Args: { p_personalized: boolean }
         Returns: undefined
       }
+      record_guest_result_pick: {
+        Args: { p_choice: string; p_device_token: string; p_poll_id: string }
+        Returns: undefined
+      }
       record_signup_step: {
         Args: { p_session_id: string; p_step: string }
         Returns: undefined
@@ -4704,6 +4754,10 @@ export type Database = {
           p_user_id: string
         }
         Returns: Json
+      }
+      remove_converted_guest_pick: {
+        Args: { p_device_token: string; p_poll_id: string }
+        Returns: undefined
       }
       search_users_by_username: {
         Args: { current_user_id: string; search_term: string }

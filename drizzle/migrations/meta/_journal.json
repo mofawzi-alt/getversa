@@ -225,6 +225,20 @@
       "when": 1798225254274,
       "tag": "0031_poll_seen_policy_speed",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798225831228,
+      "tag": "0032_separate_guest_result_tally",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798225841608,
+      "tag": "0033_visible_guest_tally_for_members",
+      "breakpoints": true
     }
   ]
 }

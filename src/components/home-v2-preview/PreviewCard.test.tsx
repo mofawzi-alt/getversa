@@ -287,3 +287,10 @@ describe('Home card layouts', () => {
     expect(view.container.querySelectorAll('.v2-col .v2-answer')).toHaveLength(2);
   });
 });
+
+it('hides majority and percentages below ten member votes, including after a guest pick', () => {
+  const view = mount('compare', { poll: { ...previewPolls[0], format: 'compare', sourceKind: 'poll', evidenceKind: 'recorded', votes: 2, votesA: 1, votesB: 1, optionA: { en: 'Feteer', ar: 'فطير' }, optionB: { en: 'Koshary', ar: 'كشري' } }, choice: 'A', revealed: true });
+  expect(view.getByTestId('card-count').textContent).toContain('3 votes so far: 2 Feteer · 1 Koshary');
+  expect(view.queryByTestId('pick-standing')).toBeNull();
+  expect(view.card.textContent).not.toContain('%');
+});

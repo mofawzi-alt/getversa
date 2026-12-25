@@ -3,6 +3,7 @@
 // from re-serving the same polls that were already answered while signed out.
 
 import { supabase } from '@/integrations/supabase/client';
+import { saveGuestResultPick, removeConvertedGuestPick } from '@/lib/guestResultTally';
 import { profileComplete } from '@/lib/demographics';
 
 const GUEST_VOTE_DATA_KEY = 'versa_guest_votes_data'; // [{ pollId, choice, category? }]
@@ -22,6 +23,7 @@ export function recordGuestVote(rec: GuestVoteRecord) {
     if (!list.some(v => v.pollId === rec.pollId)) {
       list.push(rec);
       localStorage.setItem(GUEST_VOTE_DATA_KEY, JSON.stringify(list));
+      void saveGuestResultPick(rec.pollId, rec.choice).catch(() => {});
     }
   } catch {}
 }
@@ -111,13 +113,14 @@ export async function migrateGuestVotesToUser(
         ...(profile?.city ? { voter_city: profile.city } : {}),
       }));
 
+    for (const rec of records.filter(r => existingIds.has(r.pollId))) await removeConvertedGuestPick(rec.pollId);
     let inserted = 0;
     if (payloads.length > 0) {
       // Insert one-by-one so a single bad row doesn't drop the whole batch
       // (e.g. poll deactivated, RLS edge case). Ignore unique-conflict (23505).
       for (const p of payloads) {
         const { error } = await supabase.from('votes').insert(p as any);
-        if (!error || error.code === '23505') inserted += 1;
+        if (!error || error.code === '23505') { inserted += 1; await removeConvertedGuestPick(p.poll_id); }
       }
     }
 

@@ -1,4 +1,5 @@
 const arHomeV2Preview: Record<string, string> = {
+  '{total} votes so far: {a} {optionA} · {b} {optionB}': '{total} أصوات لحد دلوقتي: {a} {optionA} · {b} {optionB}',
   'VS': 'ضد',
   'Reliable findings will appear as more evidence becomes available.': 'النتائج الموثوقة هتظهر لما تتوفر أدلة أكتر.',
   'Early-stage evidence': 'أدلة في مرحلة مبكرة',

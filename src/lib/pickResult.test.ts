@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pickCountLabel, pickResult } from './pickResult';
+import { earlyTallyText, pickCountLabel, pickResult } from './pickResult';
 
 describe('instant result after a pick', () => {
   it('shows raw counts and no percentages under 10 genuine votes', () => {
@@ -44,4 +44,19 @@ describe('instant result after a pick', () => {
     expect(pickResult(0, 0, 'A')).toBeNull();
     expect(pickResult(undefined, 3, 'A')).toBeNull();
   });
+});
+
+describe('separate visible guest tally', () => {
+  it('adds shared guest counts to the early raw tally without unlocking percentages', () => {
+    expect(pickResult(1, 1, 'A', { guestA: 1, guestB: 0 })).toMatchObject({ mode: 'early', total: 2, visibleTotal: 3, votesA: 2, votesB: 1, percentA: 0, percentB: 0 });
+    expect(pickResult(5, 4, 'A', { guestA: 30, guestB: 20 })?.mode).toBe('early');
+  });
+  it('keeps percentages unchanged from ten member votes and ignores shared guests', () => {
+    expect(pickResult(7, 3, 'A', { guestA: 30, guestB: 20 })).toMatchObject({ mode: 'full', total: 10, percentA: 70, percentB: 30 });
+  });
+});
+
+it('formats the owner example with exact raw option counts', () => {
+  const t = (key: string, vars?: Record<string, string | number>) => key.replace(/\{(\w+)\}/g, (_, k) => String(vars?.[k]));
+  expect(earlyTallyText(pickResult(1, 1, 'A', { guestA: 1 })!, 'Feteer', 'Koshary', t)).toBe('3 votes so far: 2 Feteer · 1 Koshary');
 });

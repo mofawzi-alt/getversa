@@ -1,14 +1,19 @@
+import { useVisiblePickResult } from '@/hooks/useVisiblePickResult';
+import { useAuth } from '@/contexts/AuthContext';
 import { useT } from '@/hooks/useT';
-import { STANDING_TEXT, pickCountLabel, type PickResult } from '@/lib/pickResult';
+import { STANDING_TEXT, pickCountLabel, earlyTallyText, type PickResult } from '@/lib/pickResult';
 
 /**
  * A person's result inside a brand pack, by the same rules as the feed: raw counts under ten
  * genuine votes, percentage bars from ten, then the majority/minority/tie/first line.
  */
-export default function PackResult({ result, optionA, optionB, choice, testId = 'pack-result' }: {
-  result: PickResult | null; optionA: string; optionB: string; choice: 'A' | 'B'; testId?: string;
+export default function PackResult({ result, optionA, optionB, choice, testId = 'pack-result', pollId }: {
+  result: PickResult | null; optionA: string; optionB: string; choice: 'A' | 'B'; testId?: string; pollId?: string;
 }) {
   const { t, lang } = useT();
+  const { user } = useAuth();
+  const live = useVisiblePickResult(pollId, (result?.votesA ?? 0) - (result?.uncountedPick && choice === 'A' ? 1 : 0), (result?.votesB ?? 0) - (result?.uncountedPick && choice === 'B' ? 1 : 0), choice, !user);
+  if (pollId && live) result = live;
   if (!result) return <p data-testid={testId} className="text-sm font-semibold text-muted-foreground">{t('Your vote is recorded')}</p>;
   const number = (n: number) => (lang === 'ar' ? n.toLocaleString('ar-EG') : String(n));
   const rows = [
@@ -35,8 +40,8 @@ export default function PackResult({ result, optionA, optionB, choice, testId = 
           </div>
         );
       })}
-      <p data-testid={`${testId}-count`} className="text-xs text-muted-foreground">{pickCountLabel(result, lang)}</p>
-      <p data-testid={`${testId}-standing`} data-standing={result.standing} className="text-sm font-bold text-primary">{t(STANDING_TEXT[result.standing])}</p>
+      <p data-testid={`${testId}-count`} className="text-xs text-muted-foreground">{result.mode === 'early' ? earlyTallyText(result, optionA, optionB, t, lang) : pickCountLabel(result, lang)}</p>
+      {result.mode === 'full' && <p data-testid={`${testId}-standing`} data-standing={result.standing} className="text-sm font-bold text-primary">{t(STANDING_TEXT[result.standing])}</p>}
     </div>
   );
 }

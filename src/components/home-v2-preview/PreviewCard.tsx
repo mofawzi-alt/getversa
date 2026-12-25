@@ -1,11 +1,12 @@
 import { useCallback, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
 import { cardSound } from '@/lib/videoSound';
+import { useVisiblePickResult } from '@/hooks/useVisiblePickResult';
 import { useImagePinch } from '@/hooks/useImagePinch';
 import { useVoteGesture } from '@/hooks/useVoteGesture';
 import VoteHint from '@/components/poll/VoteHint';
 import { useNavigate } from 'react-router-dom';
 import { chooseLabel, lowVoteLabel } from '@/lib/resultGate';
-import { STANDING_TEXT, pickCountLabel, pickResult } from '@/lib/pickResult';
+import { STANDING_TEXT, pickCountLabel, earlyTallyText } from '@/lib/pickResult';
 import { canShowPercentages, demoBreakdownVisible, isEarlyResult, previewSwipeChoice } from './previewState';
 import { useGenderSplitTeaser } from '@/hooks/useGenderSplitTeaser';
 import { playSwipeSound } from '@/lib/sounds';
@@ -173,9 +174,10 @@ export default function PreviewCard(props: PreviewCardProps) {
   const { user } = useAuth();
   const question = text(poll.question, lang);
   // Instant result after the person's own pick, from genuine votes only.
-  const result = choice && poll.evidenceKind === 'recorded' ? pickResult(poll.votesA, poll.votesB, choice, { uncountedPick: !user }) : null;
+  const visibleResult = useVisiblePickResult(poll.sourceKind === 'poll' ? poll.id : undefined, poll.votesA, poll.votesB, choice, !user);
+  const result = choice && poll.evidenceKind === 'recorded' ? visibleResult : null;
   // What the options display: a guest's own pick is included on their screen only; poll.votes stays the genuine total that gates percentages.
-  const shown: PreviewPoll = result ? { ...poll, votesA: result.votesA, votesB: result.votesB, percentA: result.mode === 'full' ? result.percentA : poll.percentA } : poll;
+  const shown: PreviewPoll = result ? { ...poll, votes: result.total, votesA: result.votesA, votesB: result.votesB, percentA: result.mode === 'full' ? result.percentA : poll.percentA } : poll;
   const recordedCount = t(poll.votes === 1 ? '{count} recorded vote' : '{count} recorded votes', { count: formatVotes(poll.votes, lang) });
   const context = poll.context ? text(poll.context, lang) : null;
   // The feed may swap in the question's alternative layout so one layout never shows three times running.
@@ -328,9 +330,9 @@ export default function PreviewCard(props: PreviewCardProps) {
       <div className="v2-card-footer flex-none bg-[var(--v2-surface)] px-3">
         <div className="v2-meta flex items-center gap-0.5 text-[12px] text-[var(--v2-muted)]">
           {!result && <Users className="me-1 h-3.5 w-3.5 flex-none" />}
-          <p data-testid="card-count" className="m-0 min-w-0 flex-1 truncate">
+          <p data-testid="card-count" className="m-0 min-w-0 flex-1">
             {result
-              ? <><strong data-testid="pick-standing" data-standing={result.standing} className="font-extrabold text-[var(--v2-accent)]">{t(STANDING_TEXT[result.standing])}</strong>{user && ` · ${pickCountLabel(result, lang)}`}</>
+              ? result.mode === 'early' ? earlyTallyText(result, label('A'), label('B'), t, lang) : <><strong data-testid="pick-standing" data-standing={result.standing} className="font-extrabold text-[var(--v2-accent)]">{t(STANDING_TEXT[result.standing])}</strong>{user && ` · ${pickCountLabel(result, lang)}`}</>
               : <>{poll.evidenceKind === 'unavailable' ? t('More evidence is needed for a reliable finding.') : isEarlyResult(poll.votes, poll.evidenceKind) ? (choice ? lowVoteLabel(poll.votes, lang) : chooseLabel(poll.votes, lang)) : poll.votes === 0 ? t('No recorded votes yet') : recordedCount}{!choice && revealed ? ` · ${t('Result revealed without voting')}` : ''}</>}
             {poll.evidenceKind === 'example' ? ` · ${t('Example data')}` : ''}
             {result && !user && <> · <Button type="button" onClick={() => navigate('/auth')} data-testid="pick-sign-in" className="inline font-bold text-[var(--v2-accent)] underline">{t('Sign in to count it')}</Button></>}

@@ -305,3 +305,8 @@
 ## iPhone logo fix — 25 Dec
 - [x] Header/splash logo and every shared card now read the silver Versa lettering from the published web address instead of the app's own bundle, where the file was never copied.
 - [ ] App rebuild needed before the logo appears on a physical iPhone. No publish, no Capgo upload.
+
+## Honest early result tally — 25 Dec (preview only)
+- [x] Under ten member votes: exact raw option counts, no percentages or majority line.
+- [x] Separate guest result storage and consumer aggregate; analytical, export and brand-report sources unchanged. Guest totals never unlock percentages.
+- [x] Verified live result refresh and ten-member-vote unlock in a phone-sized browser with controlled data; isolated guest privacy/deduplication/conversion tests pass. No real test votes, publish or Capgo upload.

@@ -2,7 +2,8 @@ import VersaLogo from '@/components/VersaLogo';
 import VoteGestureArea from '@/components/poll/VoteGestureArea';
 import VoteHint from '@/components/poll/VoteHint';
 import { resultsReady } from '@/lib/resultGate';
-import { STANDING_TEXT, pickCountLabel, pickResult } from '@/lib/pickResult';
+import { STANDING_TEXT, earlyTallyText } from '@/lib/pickResult';
+import { useVisiblePickResult } from '@/hooks/useVisiblePickResult';
 import LowVotes from '@/components/poll/LowVotes';
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
@@ -68,6 +69,7 @@ function SharedPollPage() {
   const [percentB, setPercentB] = useState(50);
   const [totalVotes, setTotalVotes] = useState(0);
   const [counts, setCounts] = useState({ a: 0, b: 0 });
+  const instant = useVisiblePickResult(id, counts.a, counts.b, phase === 'results' ? myChoice : null, !user);
   const [isVoting, setIsVoting] = useState(false);
   const [showFriendChoice, setShowFriendChoice] = useState(false);
 
@@ -310,7 +312,6 @@ function SharedPollPage() {
     const imgB = getPollDisplayImageSrc({ imageUrl: poll.image_b_url, option: poll.option_b, question: poll.question, side: 'B' });
     const winnerIsA = percentA >= percentB;
     // A guest's pick is shown on their own screen only; it is never saved or counted.
-    const instant = pickResult(counts.a, counts.b, myChoice, { uncountedPick: !user });
     const shownA = instant?.mode === 'full' ? instant.percentA : percentA;
     const shownB = instant?.mode === 'full' ? instant.percentB : percentB;
 
@@ -350,9 +351,9 @@ function SharedPollPage() {
                     )}
                     <div className="absolute bottom-0 left-0 right-0 p-3">
                       <p className="text-white text-[11px] font-semibold leading-tight line-clamp-2 mb-1">{label}</p>
-                      {resultsReady(totalVotes) && <span className={`text-2xl font-black ${isWinner ? 'text-white' : 'text-white/70'}`}>{pct}%</span>}
-                      {resultsReady(totalVotes) && <span className="mt-1 block h-1 overflow-hidden rounded-full bg-white/30"><span className="block h-full bg-white" style={{ width: `${pct}%` }} /></span>}
-                      {!resultsReady(totalVotes) && instant && <span data-testid={`shared-count-${side}`} className="text-2xl font-black text-white">{side === 'A' ? instant.votesA : instant.votesB}</span>}
+                      {(instant ? instant.mode === 'full' : resultsReady(totalVotes)) && <span className={`text-2xl font-black ${isWinner ? 'text-white' : 'text-white/70'}`}>{pct}%</span>}
+                      {(instant ? instant.mode === 'full' : resultsReady(totalVotes)) && <span className="mt-1 block h-1 overflow-hidden rounded-full bg-white/30"><span className="block h-full bg-white" style={{ width: `${pct}%` }} /></span>}
+                      {!(instant ? instant.mode === 'full' : resultsReady(totalVotes)) && instant && <span data-testid={`shared-count-${side}`} className="text-2xl font-black text-white">{side === 'A' ? instant.votesA : instant.votesB}</span>}
                     </div>
                   </div>
                 );
@@ -360,14 +361,14 @@ function SharedPollPage() {
             </div>
 
             <div className="px-5 py-5 text-center">
-              {resultsReady(totalVotes) ? <>
+              {(instant ? instant.mode === 'full' : resultsReady(totalVotes)) ? <>
               <p className="text-xs uppercase tracking-wider text-gray-400 font-semibold mb-1">{t("You're with")}</p>
               <p className="text-4xl font-black text-gray-900 leading-none">
                 {myChoice === 'A' ? shownA : shownB}<span className="text-2xl">%</span>
               </p>
               <p className="text-xs text-gray-500 mt-1">{t('of {n} voters', { n: (instant?.total ?? totalVotes).toLocaleString() })}</p>
-              </> : <p className="text-sm font-semibold text-gray-700">{instant ? pickCountLabel(instant, lang) : <LowVotes total={totalVotes} />}</p>}
-              {instant && <p data-testid="shared-standing" className="mt-2 text-sm font-bold text-[#2563EB]">{t(STANDING_TEXT[instant.standing])}</p>}
+              </> : <p className="text-sm font-semibold text-gray-700">{instant ? earlyTallyText(instant, pt.optionA, pt.optionB, t, lang) : <LowVotes total={totalVotes} />}</p>}
+              {instant?.mode === 'full' && <p data-testid="shared-standing" className="mt-2 text-sm font-bold text-[#2563EB]">{t(STANDING_TEXT[instant.standing])}</p>}
               {instant && !user && <button type="button" onClick={() => navigate('/auth')} data-testid="shared-sign-in" className="mt-2 text-sm font-semibold text-[#2563EB] underline">{t('Sign in so your pick counts')}</button>}
             </div>
 

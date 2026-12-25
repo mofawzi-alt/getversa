@@ -208,7 +208,7 @@ export default function HomeV2Preview() {
       const result = voted && poll.evidenceKind === 'recorded' ? pickResult(poll.votesA, poll.votesB, votes[poll.id], { uncountedPick: !user }) : null;
       const body = result ? storyAnswered(story.id as StoryCircleId, poll, lang, t) : storyBody(story.id as StoryCircleId, poll, voted, integration.now, lang, t);
       return { ...base, id: `${story.id}:${poll.id}`, image: poll.heroImage || story.image, imageB: poll.sourceKind === 'live' ? undefined : poll.imageB || undefined, optionA: poll.optionA, optionB: poll.optionB, title: poll.question, body: { en: body, ar: body },
-        result: result ? { outcome: result, onSignIn: user ? undefined : () => { setStoryId(null); navigate('/auth'); } } : undefined,
+        result: result ? { outcome: result, pollId: poll.sourceKind === 'poll' ? poll.id : undefined, choice: votes[poll.id], onSignIn: user ? undefined : () => { setStoryId(null); navigate('/auth'); } } : undefined,
         action: { label: t(voted ? 'Open this question' : 'Answer this question'),
           onSelect: () => { setStoryId(null); if (poll.sourceKind === 'live') navigate(`/live-ask/${poll.id}`); else setImmersive(poll.id); } } };
     });

@@ -236,7 +236,7 @@ export default function BrandCampaign() {
                         <p data-testid="pack-summary-pick" className="mt-1 mb-2 text-xs text-muted-foreground">
                           {t('Your pick: {option}', { option: choice === 'A' ? text.optionA : text.optionB })}
                         </p>
-                        {!countsQuery.isLoading && <PackResult result={resultFor(poll.id)} optionA={text.optionA} optionB={text.optionB} choice={choice} testId="pack-summary-result" />}
+                        {!countsQuery.isLoading && <PackResult pollId={poll.id} result={resultFor(poll.id)} optionA={text.optionA} optionB={text.optionB} choice={choice} testId="pack-summary-result" />}
                       </>
                     ) : null}
                   </li>
@@ -301,7 +301,7 @@ export default function BrandCampaign() {
             </VoteGestureArea>
             {currentChoice && (
               <div className="mt-4 rounded-2xl border border-border p-3">
-                {!countsQuery.isLoading && <PackResult result={resultFor(currentPoll.id)} optionA={currentText.optionA} optionB={currentText.optionB} choice={currentChoice} />}
+                {!countsQuery.isLoading && <PackResult pollId={currentPoll.id} result={resultFor(currentPoll.id)} optionA={currentText.optionA} optionB={currentText.optionB} choice={currentChoice} />}
                 {!user && (
                   <button type="button" onClick={() => navigate('/auth')} data-testid="pack-sign-in" className="mt-2 text-sm font-semibold text-primary underline">
                     {t('Sign in so your pick counts')}
