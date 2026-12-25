@@ -310,3 +310,8 @@
 - [x] Under ten member votes: exact raw option counts, no percentages or majority line.
 - [x] Separate guest result storage and consumer aggregate; analytical, export and brand-report sources unchanged. Guest totals never unlock percentages.
 - [x] Verified live result refresh and ten-member-vote unlock in a phone-sized browser with controlled data; isolated guest privacy/deduplication/conversion tests pass. No real test votes, publish or Capgo upload.
+
+## Consumer demographic teaser — 25 Dec (preview only)
+- [x] Remove the breakdown unlock promise and consumer age/city bars; replace with one factual age-or-gender teaser only.
+- [x] Server requires a signed-in voter, 20 member votes overall and five in the named group; no counts, percentages, ties or guest evidence. Brand reports unchanged.
+- [x] Verified thresholds/privacy in an isolated database, component tests and signed-in phone-sized Home with controlled responses. No real voting, publish or Capgo upload.

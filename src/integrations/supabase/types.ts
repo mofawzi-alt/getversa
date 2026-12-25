@@ -4278,6 +4278,14 @@ export type Database = {
           trend_change: number
         }[]
       }
+      get_consumer_demographic_teaser: {
+        Args: { p_poll_id: string }
+        Returns: {
+          group_kind: string
+          group_label: string
+          preferred_choice: string
+        }[]
+      }
       get_demographic_poll_result: {
         Args: { p_age_range?: string; p_city?: string; p_poll_id: string }
         Returns: {

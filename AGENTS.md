@@ -8,7 +8,7 @@
 - User-triggered person-to-person pushes (duels, messages) go through `notify-social-event`, which verifies the event in the database and derives recipient and text server-side; clients never call send-push-notification.
 - Home V2 integration stays inside the protected preview route and its adapter; production Home and APIs remain unchanged so visual review cannot replace live behavior.
 - Home V2 Drop selection and configuration use preview-namespaced account/market/day storage, while completion reads existing vote rows; UI state must never control credits or publishing.
-- Home V2 counts use the real-count view; age/city breakdowns use get_demographic_poll_result (server ≥10, Home ≥20) and useGenderSplitTeaser; Versa Intelligence shows approved breakdown_findings ≥10, hidden when none; full cross-tabs stay admin/brand-only.
+- Home V2 demographics: `get_consumer_demographic_teaser` returns one group/choice only to signed-in voters at ≥20 member votes and ≥5 named-group votes, no ties or figures. No consumer breakdown controls; brand reports unchanged. Versa Intelligence uses approved breakdown_findings ≥10.
 - The Button preview variant applies only caller classes to preserve approved Round 4 geometry without changing any other Button variant.
 - Home V2 example polls exclude every other example account from notification recipient predicates, with the matching account as creator, so inserting examples cannot queue outbound pushes.
 
@@ -38,7 +38,7 @@
 - Calendar rows may carry an optional `collection_id`; the release job links the published question via `collectionLinkRow` only to an editorial collection, and a failed link never undoes publication.
 - Shared-question link previews come from `buildSharePreview` (`src/lib/sharePreview.ts`) rendered by `SharePreviewHead`: question, options and photo only, never results, and nothing for unpublished or unreleased questions; shared links use `shareOrigin()` so the iPhone app never shares its internal address.
 - Links that open the iPhone app are routed only through `deepLinkPath` (`src/lib/nativeDeepLinks.ts`), an allow-list of getversa.app question and collection paths, registered after first render so cold launch stays untouched.
-- Gender teasers and the pinned-question gender line read only `fetchGenderTeaser` (`get_gender_teaser`): the server releases two rounded percentages to signed-in voters when both genders have ≥10 genuine votes, and the UI hides the teaser on anything else, so the privacy minimum is never a client-side check.
+- Other gender teasers and the pinned-question gender line read only `fetchGenderTeaser` (`get_gender_teaser`): the server releases two rounded percentages to signed-in voters when both genders have ≥10 genuine votes, and the UI hides the teaser on anything else, so the privacy minimum is never a client-side check.
 
 - AI question-image wording lives in `supabase/functions/_shared/image-standards.ts` (`editorialImageStandard`) and every image path passes the question plus both options to it; per-function prompts add only market, cast, scene brief and dimensions, so the owner-approved pair rules cannot drift between paths.
 - Question likes are read and written only through `src/lib/pollLikes.ts` (`get_poll_likes` batched per screen, `set_poll_like` idempotent on/off) and shown with `LikeButton`; they are `poll_reactions` rows of kind `like`, never votes, so counts stay correct under repeated taps and never open a per-card live connection.

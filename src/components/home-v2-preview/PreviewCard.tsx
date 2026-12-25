@@ -7,19 +7,17 @@ import VoteHint from '@/components/poll/VoteHint';
 import { useNavigate } from 'react-router-dom';
 import { chooseLabel, lowVoteLabel } from '@/lib/resultGate';
 import { STANDING_TEXT, pickCountLabel, earlyTallyText } from '@/lib/pickResult';
-import { canShowPercentages, demoBreakdownVisible, isEarlyResult, previewSwipeChoice } from './previewState';
-import { useGenderSplitTeaser } from '@/hooks/useGenderSplitTeaser';
+import { canShowPercentages, isEarlyResult, previewSwipeChoice } from './previewState';
+import DemographicTeaser from './DemographicTeaser';
 import { playSwipeSound } from '@/lib/sounds';
 import { hapticVote } from '@/lib/haptics';
-import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
-import { supabase } from '@/integrations/supabase/client';
 import Button from './PreviewButton';
 import PreviewShare from './PreviewShare';
 import LikeButton from '@/components/poll/LikeButton';
 import PollOptionImage from '@/components/poll/PollOptionImage';
 import { motion } from 'framer-motion';
-import { BarChart3, Check, ChevronRight, Eye, HandHeart, Maximize2, Share2, SkipForward, Sparkles, Users, Volume2, VolumeX } from 'lucide-react';
+import { Check, ChevronRight, Eye, HandHeart, Maximize2, Share2, SkipForward, Sparkles, Users, Volume2, VolumeX } from 'lucide-react';
 import { mapToVersaCategory } from '@/lib/categoryMeta';
 import { headerNote } from '@/lib/timeAgo';
 import versaMark from '@/assets/versa-silver-icon.jpg.asset.json';
@@ -98,41 +96,6 @@ function CardHeader({ poll, lang, t, onImmersive, hideExpand = false, sound = fa
   );
 }
 
-function ResultBreakdown({ poll, lang, t }: Pick<PreviewCardProps, 'poll' | 'lang' | 't'>) {
-  // Existing per-user alignment (own age group / city) and gender teaser; full cross-tabs stay admin/brand-only.
-  const { profile } = useAuth();
-  const age = profile?.age_range || null;
-  const city = profile?.city || null;
-  const enabled = poll.sourceKind === 'poll';
-  const { data: demo } = useQuery({ queryKey: ['home-v2-demo', poll.id, age, city], enabled: enabled && !!(age || city), staleTime: 5 * 60_000, queryFn: async () => {
-    const run = async (a: string | null, c: string | null) => {
-      const { data } = await supabase.rpc('get_demographic_poll_result', { p_poll_id: poll.id, p_age_range: a, p_city: c } as any);
-      const row = (data as any)?.[0];
-      return row && demoBreakdownVisible(Number(row.demo_total)) ? { a: Number(row.demo_percent_a), total: Number(row.demo_total) } : null;
-    };
-    const [byAge, byCity] = await Promise.all([age ? run(age, null) : null, city ? run(null, city) : null]);
-    return { byAge, byCity };
-  }});
-  const optA = text(poll.optionA, lang); const optB = text(poll.optionB, lang);
-  const { data: gender } = useGenderSplitTeaser(enabled ? poll.id : '', optA, optB, poll.percentA, 100 - poll.percentA);
-  const rows = [
-    demo?.byAge && { label: t('People aged {age}', { age: age! }), ...demo.byAge },
-    demo?.byCity && { label: t('People in {city}', { city: city! }), ...demo.byCity },
-  ].filter(Boolean) as { label: string; a: number; total: number }[];
-  if (!rows.length && !gender) return <p className="mb-0 mt-2 text-[10px] leading-snug text-[var(--v2-subtle)]">{t('Breakdown by age and gender unlocks at 20 votes')}</p>;
-  return (
-    <div className="mt-2 space-y-1.5">
-      {rows.map(r => (
-        <div key={r.label} className="text-[10px]">
-          <div className="flex justify-between font-bold"><span>{r.label}</span><span className="tabular-nums" dir="ltr">{r.a}% {optA} · {100 - r.a}% {optB}</span></div>
-          <div className="mt-0.5 h-1 overflow-hidden rounded-full bg-[var(--v2-accent-soft)]"><div className="h-full bg-[var(--v2-accent)]" style={{ width: `${r.a}%` }} /></div>
-        </div>
-      ))}
-      {gender && <p className="m-0 text-[10px] font-semibold text-[var(--v2-muted)]">{gender.text}</p>}
-    </div>
-  );
-}
-
 /** A card picture, or the question's video over it: muted, looping, playing only while on screen. Photos keep their own colours, with nothing laid over them. */
 function CardMedia({ poll, side, alt }: { poll: PreviewPoll; side?: Choice; alt: string }) {
   const video = side ? (side === 'A' ? poll.videoA : poll.videoB) : poll.video;
@@ -168,7 +131,6 @@ const MOUSE_GESTURE = -1;
 
 export default function PreviewCard(props: PreviewCardProps) {
   const { poll, lang, t, choice, revealed, isDrop, immersive, onVote, onSkip, onReveal, onNext, onImmersive } = props;
-  const [showBreakdown, setShowBreakdown] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -223,7 +185,6 @@ export default function PreviewCard(props: PreviewCardProps) {
   const header = (sound = false) => <CardHeader poll={poll} lang={lang} t={t} onImmersive={onImmersive} hideExpand={immersive} sound={sound} />;
 
   // Breakdowns need a profile, so the icon shows for members only.
-  const breakdownToggle = user && <Button type="button" onClick={() => setShowBreakdown(value => !value)} aria-expanded={showBreakdown} aria-label={showBreakdown ? t('Hide breakdown') : t('Explore the breakdown')} title={t('Explore the breakdown')} className={`v2-meta-icon ${showBreakdown ? 'text-[var(--v2-accent)]' : ''}`}><BarChart3 className="h-[17px] w-[17px]" /></Button>;
 
   // Mouse drag (desktop preview); fingers are handled by useVoteGesture below.
   const begin = (id: number, x: number, y: number) => {
@@ -338,14 +299,13 @@ export default function PreviewCard(props: PreviewCardProps) {
             {result && !user && <> · <Button type="button" onClick={() => navigate('/auth')} data-testid="pick-sign-in" className="inline font-bold text-[var(--v2-accent)] underline">{t('Sign in to count it')}</Button></>}
           </p>
           {skipIcons}
-          {revealed && breakdownToggle}
           {!isLive && <LikeButton pollId={poll.id} t={t} lang={lang} />}
           {!isLive && <Button type="button" onClick={() => setShowShare(value => !value)} aria-expanded={showShare} aria-label={t('Share')} title={t('Share')} className={`v2-share-toggle grid h-9 w-9 flex-none place-items-center rounded-full ${showShare ? 'bg-[var(--v2-accent-soft)] text-[var(--v2-accent)]' : 'text-[var(--v2-ink)]'}`}><Share2 className="h-[19px] w-[19px]" /></Button>}
           {props.inCarousel && choice && props.onCarouselNext && <Button type="button" onClick={props.onCarouselNext} data-testid="carousel-next" className="-me-1.5 flex min-h-9 flex-none items-center gap-0.5 px-1.5 text-[12px] font-extrabold text-[var(--v2-accent)]">{t('Next')}<ChevronRight className="v2-rtl-flip h-4 w-4" /></Button>}
           {isDrop && revealed && onNext && <Button type="button" onClick={onNext} className="ms-1 flex min-h-8 flex-none items-center gap-0.5 rounded-xl bg-[var(--v2-accent)] px-2.5 text-[11px] font-extrabold text-[var(--v2-on-accent)]">{t('Next question')}<ChevronRight className="v2-rtl-flip h-3.5 w-3.5" /></Button>}
         </div>
         {choice && user && format === 'type' && <Button onClick={() => navigate('/taste-profile')} className="v2-taste-link mt-1 flex min-h-11 w-full items-center gap-2 border-t border-[var(--v2-line)] text-start text-[11px] font-semibold text-[var(--v2-accent)]"><Sparkles className="h-4 w-4" />{t('Explore your Taste Profile & Decision Identity')}<ChevronRight className="v2-rtl-flip ms-auto h-4 w-4" /></Button>}
-        {revealed && showBreakdown && <ResultBreakdown poll={poll} lang={lang} t={t} />}
+        {revealed && choice && user && <DemographicTeaser poll={shown} lang={lang} t={t} />}
         {showShare && !isLive && <PreviewShare poll={poll} lang={lang} t={t} choice={choice} resultsVisible={revealed && canShowPercentages(poll.votes, poll.evidenceKind)} />}
       </div>
     </article>
