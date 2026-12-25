@@ -1,4 +1,5 @@
 import VersaLogo from '@/components/VersaLogo';
+import PullToRefresh from '@/components/layout/PullToRefresh';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -14,7 +15,7 @@ import { useHomeV2Integration } from '@/components/home-v2-preview/useHomeV2Inte
 import { dropProgress, nextDropAt, variedCategoryOrder } from '@/components/home-v2-preview/previewState';
 import { useEditorialStories } from '@/hooks/useEditorialStories';
 import { useConversations } from '@/hooks/useMessages';
-import { useQuery as useUnreadQuery } from '@tanstack/react-query';
+import { useQuery as useUnreadQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase as unreadClient } from '@/integrations/supabase/client';
 import EditorialStoryViewer from '@/components/pulse/EditorialStoryViewer';
 import { useUserStories } from '@/hooks/useUserStories';
@@ -63,6 +64,10 @@ export default function HomeV2Preview() {
   const { setLanguage } = useLanguage();
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
   const integration = useHomeV2Integration(categoryFilter);
+  const queryClient = useQueryClient();
+  const refreshHome = useCallback(async () => {
+    await queryClient.invalidateQueries();
+  }, [queryClient]);
   const { polls, livePolls, votes, credits, dropPolls, settings, personal } = integration;
   const [accent, setAccent] = useState<Accent>('blue');
   const scenario = user ? 'member' : 'guest';
@@ -410,6 +415,7 @@ export default function HomeV2Preview() {
           </nav>
         </div>
 
+        <PullToRefresh onRefresh={refreshHome}>
         <section aria-label={t('Daily Pulse')} className="v2-stories v2-no-scrollbar flex overflow-x-auto bg-[var(--v2-surface)] px-3 pb-1 pt-2">
           {storyGroups.map(group => {
             const own = group.user_id === user?.id;
@@ -531,6 +537,7 @@ export default function HomeV2Preview() {
           </section>
 
         </div>
+        </PullToRefresh>
       </main>
 
       <nav aria-label="Main" className="v2-floating-nav v2-glass fixed left-1/2 z-40 grid -translate-x-1/2 grid-cols-5 items-center">

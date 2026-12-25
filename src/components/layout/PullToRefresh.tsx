@@ -40,7 +40,7 @@ export default function PullToRefresh({ children, onRefresh }: PullToRefreshProp
     if (refreshing) return;
     activatedRef.current = false;
     pullingRef.current = false;
-    if (isInteractive(e.target)) return;
+    if (e.touches.length !== 1 || isInteractive(e.target)) return;
     if (canPull()) {
       startYRef.current = e.touches[0].clientY;
       startXRef.current = e.touches[0].clientX;
@@ -50,11 +50,17 @@ export default function PullToRefresh({ children, onRefresh }: PullToRefreshProp
 
   const handleTouchMove = useCallback((e: React.TouchEvent) => {
     if (!pullingRef.current || refreshing) return;
+    if (e.touches.length !== 1) {
+      pullingRef.current = false;
+      setPullY(0);
+      return;
+    }
     const dy = e.touches[0].clientY - startYRef.current;
     const dx = Math.abs(e.touches[0].clientX - startXRef.current);
     // Only activate pull if clearly vertical and downward, not horizontal
     if (!activatedRef.current) {
-      if (dy < 10 || dx > dy) {
+      if (Math.max(Math.abs(dy), dx) < 10) return;
+      if (dy < 0 || dx > dy) {
         pullingRef.current = false;
         return;
       }
@@ -95,9 +101,12 @@ export default function PullToRefresh({ children, onRefresh }: PullToRefreshProp
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
+      onTouchCancel={() => { pullingRef.current = false; setPullY(0); }}
     >
       {/* Pull indicator */}
       <div
+        data-testid="pull-refresh-indicator"
+        data-refreshing={refreshing}
         className="flex items-center justify-center overflow-hidden transition-[height] duration-200"
         style={{ height: pullY > 0 || refreshing ? `${Math.max(pullY, refreshing ? 50 : 0)}px` : '0px' }}
       >

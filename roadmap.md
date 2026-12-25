@@ -1,4 +1,8 @@
 # Android web fixes — 23 Dec 2026
+## Home pull-down refresh — 25 Dec
+- [x] Connect Home to existing pull-down refresh without changing voting, results or layout; protect sideways, option and two-finger gestures.
+- [x] Phone-sized browser: pull indicator follows touch, release refetches data and clears spinner, sideways gesture stays unchanged; 44 focused tests pass. No publish or Capgo. Physical iPhone check remains with the owner.
+
 - [x] Worker registered on page load for web visitors; platform-neutral notification wording with Chrome guidance; first-party visit/sign-up tracking with admin split; Live Ask JPG/PNG only.
 - [x] Android Chrome simulator pass (no account or votes saved, owner's choice).
 - [ ] Real Android phone: Add to Home screen, push opt-in and one delivered push — needs the owner's device. iPhone app records visits only after the next app update.
