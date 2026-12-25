@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { useT } from '@/hooks/useT';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -57,6 +58,7 @@ import DecisionIntelligencePanel from '@/components/admin/DecisionIntelligencePa
 import MediaQualityPanel from '@/components/admin/MediaQualityPanel';
 export default function AdminDashboard() {
   const { isAdmin, user } = useAuth();
+  const { t } = useT();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: breakdownPending = 0 } = useBreakdownPendingCount();
@@ -94,7 +96,7 @@ export default function AdminDashboard() {
         <TabsList className="w-full flex flex-wrap justify-start gap-1 h-auto p-1">
           <TabsTrigger value="polls" className="text-xs px-4 py-2">Polls</TabsTrigger>
           <TabsTrigger value="calendar" className="text-xs px-4 py-2">Calendar</TabsTrigger>
-          <TabsTrigger value="media-quality" className="text-xs px-4 py-2">Media Quality</TabsTrigger>
+          <TabsTrigger value="media-quality" className="text-xs px-4 py-2">{t('Media Quality')}</TabsTrigger>
           <TabsTrigger value="campaigns" className="text-xs px-4 py-2">Campaigns</TabsTrigger>
           <TabsTrigger value="analytics" className="text-xs px-4 py-2">Analytics</TabsTrigger>
           <TabsTrigger value="rewards" className="text-xs px-4 py-2">Rewards</TabsTrigger>

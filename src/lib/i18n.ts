@@ -8,6 +8,7 @@ import arPlay from '@/lib/i18n/ar.play';
 import arTaste from '@/lib/i18n/ar.taste';
 import arPlaces from '@/lib/i18n/ar.places';
 import arHomeV2Preview from '@/lib/i18n/ar.home-v2-preview';
+import arAdmin from '@/lib/i18n/ar.admin';
 
 /**
  * Lightweight UI translation layer.
@@ -191,6 +192,7 @@ export const AR: Record<string, string> = {
   ...arPlay,
   ...arTaste,
   ...arHomeV2Preview,
+  ...arAdmin,
   ...BASE_AR,
 };
 

@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import QuestionVideoField from '@/components/admin/QuestionVideoField';
 import { isVideoFile } from '@/lib/pollVideo';
 import { QUESTION_MEDIA_ACCEPT, questionUploadProblem } from '@/lib/questionUpload';
+import { shouldAnnounceNewPoll } from '@/lib/pollNotifications';
 import { uploadQuestionVideo } from '@/lib/pollVideoUpload';
 
 interface PollCreationFormProps {
@@ -241,11 +242,10 @@ export default function PollCreationForm({
         queryClient.invalidateQueries({ queryKey: ['campaign-results', campaignId] });
         queryClient.invalidateQueries({ queryKey: ['all-polls-for-campaign'] });
       }
-      const awaitingQuality = poll?.is_active === false;
-      toast.success(awaitingQuality ? 'Poll created; photo quality review is pending.' : campaignId ? 'Poll created and added to campaign!' : 'Poll created with 24-hour window!');
+      toast.success(campaignId ? 'Poll created and added to campaign!' : 'Poll created with 24-hour window!');
 
       // A question held for media review must not be announced before it passes.
-      if (sendPush && poll && !awaitingQuality) {
+      if (sendPush && shouldAnnounceNewPoll(poll)) {
         supabase.functions.invoke('send-push-notification', {
           body: {
             title: 'New poll on Versa 🔥',
