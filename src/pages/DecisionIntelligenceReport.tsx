@@ -168,7 +168,6 @@ export default function DecisionIntelligenceReport() {
   const segments = (report.audience_segments as any[]) || [];
   const momentum = (report.trend_momentum as any) || {};
   const recommendations = (report.brand_recommendations as any[]) || [];
-  const personalitySegments = (report.personality_segments as any[]) || [];
   const businessApp = (report as any).business_application as any || {};
   const confidenceLevel = (report as any).confidence_level || 'medium';
   const realVotes = (report as any).real_vote_count || report.total_votes;
@@ -258,14 +257,13 @@ export default function DecisionIntelligenceReport() {
         {/* Section 4: Audience Segmentation */}
         {segments.length > 0 && (
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
-            <SectionHeader icon={Users} title="Audience Segmentation" subtitle="Age, gender, city, and behavioral clusters" />
+            <SectionHeader icon={Users} title="Audience Segmentation" subtitle="Age, gender, city and decision dimensions with 10+ votes" />
             <div className="space-y-3">
               {segments.map((seg: any, i: number) => (
                 <div key={i} className="p-4 bg-secondary/30 rounded-xl border">
                   <div className="flex items-center justify-between mb-2">
                     <div>
                       <h3 className="font-semibold text-sm">{seg.segment_name}</h3>
-                      {seg.versa_archetype && <span className="text-[10px] text-muted-foreground">→ {seg.versa_archetype}</span>}
                     </div>
                     <div className="text-right">
                       <span className="text-lg font-bold">{seg.size_pct}%</span>
@@ -274,14 +272,16 @@ export default function DecisionIntelligenceReport() {
                   </div>
                   <div className="flex items-center gap-2 mb-2">
                     <span className={`text-xs px-2 py-0.5 rounded-full ${seg.preference === 'A' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'}`}>
-                      Prefers: {seg.preference === 'A' ? report.winner_option : report.loser_option}
+                      Prefers: {seg.preference_label ?? (seg.preference === 'A' ? report.winner_option : report.loser_option)}
                     </span>
                     <span className="text-[10px] text-muted-foreground capitalize">{seg.preference_strength}</span>
                   </div>
                   <p className="text-sm text-muted-foreground">{seg.description}</p>
-                  <div className="mt-2 p-2 bg-background rounded-lg">
-                    <p className="text-xs"><span className="font-semibold">Brand implication:</span> {seg.brand_implication}</p>
-                  </div>
+                  {seg.brand_implication && (
+                    <div className="mt-2 p-2 bg-background rounded-lg">
+                      <p className="text-xs"><span className="font-semibold">Brand implication:</span> {seg.brand_implication}</p>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -344,31 +344,6 @@ export default function DecisionIntelligenceReport() {
                 ))}
               </div>
             )}
-          </motion.div>
-        )}
-
-        {/* Personality → Business Segments */}
-        {personalitySegments.length > 0 && (
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }}>
-            <SectionHeader icon={Brain} title="Personality-to-Business Mapping" subtitle="Versa archetypes translated for brand strategy" />
-            <div className="grid grid-cols-1 gap-3">
-              {personalitySegments.map((seg: any, i: number) => (
-                <div key={i} className="p-4 bg-secondary/30 rounded-xl border">
-                  <div className="flex items-center justify-between mb-2">
-                    <div>
-                      <span className="text-xs text-muted-foreground">{seg.versa_type}</span>
-                      <span className="mx-1.5 text-muted-foreground">→</span>
-                      <span className="font-semibold text-sm">{seg.business_label}</span>
-                    </div>
-                    <span className="text-sm font-bold">{seg.pct_of_voters}%</span>
-                  </div>
-                  <p className="text-sm text-muted-foreground mb-2">{seg.key_behavior}</p>
-                  <div className="p-2 bg-primary/5 rounded-lg">
-                    <p className="text-xs"><span className="font-semibold text-primary">Opportunity:</span> {seg.brand_opportunity}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
           </motion.div>
         )}
 

@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { applySegmentNotes, buildRealSegments, dropInvented, mentionsInventedLabel, type DimensionLean } from "./segments.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -15,27 +16,6 @@ const THRESHOLDS = {
   TREND_MOMENTUM_DAYS: 14,
   HIGH_CONFIDENCE: 500,
   REPORT_EXPORT: 100,
-};
-
-// Part 3 archetype → business segment mapping
-const ARCHETYPE_MAP: Record<string, string> = {
-  "The Ambitious Egyptian": "Early Adopters & Premium-Willing",
-  "The Proud Local": "Price-Sensitive & Brand-Traditional",
-  "The Urban Pragmatist": "Value Seekers",
-  "The Gen Z Disruptor": "Trend-First & Platform-Native",
-  "The Established Professional": "Status-Driven & Experience-Focused",
-  "The Cultural Hybrid": "Dual-Market: Local + Global Responsive",
-  // Legacy MBTI mappings
-  "Maverick": "Early Adopters",
-  "Curator": "Quality Seekers",
-  "Rebel": "Trendsetters",
-  "Classic": "Mainstream Loyalists",
-  "The Architect": "Strategic Planners",
-  "The Analyst": "Research-Driven Buyers",
-  "The Commander": "Premium Brand Loyalists",
-  "The Spark": "Experience Hunters",
-  "The Ambassador": "Social Influencers",
-  "The Dynamo": "Impulse-Driven Consumers",
 };
 
 function determineConfidence(realVotes: number, demographicCoverage: number): { level: string; explanation: string } {
@@ -103,7 +83,7 @@ serve(async (req) => {
     // Fetch votes with decision time (session_duration_ms)
     const { data: votes } = await supabase
       .from("votes")
-      .select("poll_id, choice, voter_gender, voter_age_range, voter_city, voter_country, created_at, session_duration_ms")
+      .select("poll_id, user_id, choice, voter_gender, voter_age_range, voter_city, voter_country, created_at, session_duration_ms")
       .in("poll_id", pollIds)
       .order("created_at", { ascending: true })
       .limit(5000);
@@ -226,7 +206,28 @@ serve(async (req) => {
       }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    // Generate AI analysis — full 8 components
+    // Audience groups are counted here from recorded votes: age, gender, city and the five
+    // decision dimensions, each only with 10+ votes. The model words them, it never names them.
+    const primaryVotes = (votes || []).filter((v: any) => v.poll_id === polls[0].id);
+    const voterIds = [...new Set(primaryVotes.map((v: any) => v.user_id).filter(Boolean))] as string[];
+    const leans: DimensionLean[] = [];
+    for (let i = 0; i < voterIds.length; i += 200) {
+      const { data: rows } = await supabase
+        .from("user_dimension_scores")
+        .select("user_id, score, vote_count, dimensions(name)")
+        .in("user_id", voterIds.slice(i, i + 200));
+      for (const r of rows || []) {
+        const name = (r as any).dimensions?.name;
+        if (name) leans.push({ userId: (r as any).user_id, dimension: name, score: Number((r as any).score) || 0, voteCount: Number((r as any).vote_count) || 0 });
+      }
+    }
+    const realSegments = buildRealSegments(
+      primaryVotes.map((v: any) => ({ choice: v.choice, gender: v.voter_gender, age: v.voter_age_range, city: v.voter_city, userId: v.user_id })),
+      leans, primaryPoll.optionA, primaryPoll.optionB,
+    );
+    const segmentNames = realSegments.map((s) => s.segment_name);
+
+    // Generate AI analysis
     const systemPrompt = `You are a Decision Intelligence analyst for VERSA, a Gen Z cultural polling platform in Egypt. You produce professional B2B insight reports that brands pay $5,000-15,000 per campaign to access.
 
 Your output MUST be valid JSON with this exact structure:
@@ -236,8 +237,8 @@ Your output MUST be valid JSON with this exact structure:
   "drivers_of_choice": [
     {"driver": "name", "impact": "high|medium|low", "explanation": "MUST reference specific demographic, percentage, and decision time data", "supporting_data": "specific stat from the data"}
   ],
-  "audience_segments": [
-    {"segment_name": "business-friendly name", "versa_archetype": "archetype if applicable", "size_pct": <number>, "preference": "A or B", "preference_strength": "strong|moderate|slight", "description": "behavioral insight from data", "brand_implication": "what this means for brands"}
+  "segment_notes": [
+    {"key": "exact key of one group from REAL_GROUPS", "description": "what this group's counted split shows", "brand_implication": "what this means for brands"}
   ],
   "trend_momentum": {
     "direction": "growing_A|growing_B|stable|volatile",
@@ -245,10 +246,7 @@ Your output MUST be valid JSON with this exact structure:
     "insight": "data-backed trajectory analysis"
   },
   "brand_recommendations": [
-    {"recommendation": "specific actionable advice", "priority": "high|medium|low", "target_segment": "which segment", "rationale": "data-backed reason"}
-  ],
-  "personality_segments": [
-    {"versa_type": "archetype name", "business_label": "business segment", "pct_of_voters": <number>, "key_behavior": "data-backed description", "brand_opportunity": "how to reach them"}
+    {"recommendation": "specific actionable advice", "priority": "high|medium|low", "target_segment": "a group name from REAL_GROUPS, or 'All voters'", "rationale": "data-backed reason"}
   ],
   "business_application": {
     "product": "specific product direction supported by data",
@@ -262,7 +260,7 @@ CRITICAL RULES:
 1. DRIVERS: Every driver statement MUST reference a specific demographic, a specific percentage difference, and where available a decision time signal. Format: "Users aged X chose [option] at Y% vs overall Z% — decision time averaged N seconds indicating instinctive/deliberated preference"
 2. NEVER output generic insight like "Users prefer this because they value convenience" — this is inference without data
 3. NEVER output "This suggests that Egyptian consumers are trend-conscious" — generic and unsupported
-4. Translate personality archetypes to business segments: ${Object.entries(ARCHETYPE_MAP).map(([k,v]) => `${k} → ${v}`).join(', ')}
+4. The ONLY audience groups that exist are listed in REAL_GROUPS (age, gender, city and decision-dimension leanings with enough votes). Never name, describe or imply any other group: no personality types, archetypes, personas or invented segment names. If REAL_GROUPS is empty, write no segment_notes and target "All voters".
 5. concept_score: weighted index of vote split, volume, consistency, demographic agreement. 90+ = viral, 70-89 = strong, 40-69 = moderate, <40 = contested
 6. Margin labels: >20% = landslide, 10-20% = moderate, 5-10% = contested, <5% = "Egypt is divided"
 7. If decision time < 1.5s = instinctive preference (strong brand pull). If > 3s = deliberated preference (considered purchase)
@@ -274,6 +272,7 @@ CRITICAL RULES:
     const userPrompt = campaign_id
       ? `Analyze brand campaign "${campaignName}" with ${pollAnalyses.length} polls:\n\n${JSON.stringify(pollAnalyses, null, 2)}`
       : `Analyze this poll:\n\n${JSON.stringify(pollAnalyses[0], null, 2)}`;
+    const groupsPrompt = `\n\nREAL_GROUPS (counted from recorded votes on the primary question; do not change any figure):\n${JSON.stringify(realSegments.map(({ key, segment_name, votes, size_pct, preference_label, preference_pct, preference_strength }) => ({ key, segment_name, votes, size_pct, preference_label, preference_pct, preference_strength })), null, 2)}`;
 
     const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -282,7 +281,7 @@ CRITICAL RULES:
         model: "google/gemini-2.5-flash",
         messages: [
           { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
+          { role: "user", content: userPrompt + groupsPrompt },
         ],
         tools: [{
           type: "function",
@@ -295,14 +294,13 @@ CRITICAL RULES:
                 executive_summary: { type: "string" },
                 concept_score: { type: "number" },
                 drivers_of_choice: { type: "array", items: { type: "object", properties: { driver: { type: "string" }, impact: { type: "string" }, explanation: { type: "string" }, supporting_data: { type: "string" } }, required: ["driver", "impact", "explanation", "supporting_data"] } },
-                audience_segments: { type: "array", items: { type: "object", properties: { segment_name: { type: "string" }, versa_archetype: { type: "string" }, size_pct: { type: "number" }, preference: { type: "string" }, preference_strength: { type: "string" }, description: { type: "string" }, brand_implication: { type: "string" } }, required: ["segment_name", "size_pct", "preference", "description", "brand_implication"] } },
+                segment_notes: { type: "array", items: { type: "object", properties: { key: { type: "string" }, description: { type: "string" }, brand_implication: { type: "string" } }, required: ["key", "description", "brand_implication"] } },
                 trend_momentum: { type: "object", properties: { direction: { type: "string" }, velocity: { type: "string" }, insight: { type: "string" } }, required: ["direction", "velocity", "insight"] },
                 brand_recommendations: { type: "array", items: { type: "object", properties: { recommendation: { type: "string" }, priority: { type: "string" }, target_segment: { type: "string" }, rationale: { type: "string" } }, required: ["recommendation", "priority", "target_segment", "rationale"] } },
-                personality_segments: { type: "array", items: { type: "object", properties: { versa_type: { type: "string" }, business_label: { type: "string" }, pct_of_voters: { type: "number" }, key_behavior: { type: "string" }, brand_opportunity: { type: "string" } }, required: ["versa_type", "business_label", "pct_of_voters", "key_behavior", "brand_opportunity"] } },
                 business_application: { type: "object", properties: { product: { type: "string" }, marketing: { type: "string" }, pricing: { type: "string" } }, required: ["product", "marketing", "pricing"] },
                 methodology_note: { type: "string" },
               },
-              required: ["executive_summary", "concept_score", "drivers_of_choice", "audience_segments", "trend_momentum", "brand_recommendations", "personality_segments", "business_application", "methodology_note"],
+              required: ["executive_summary", "concept_score", "drivers_of_choice", "segment_notes", "trend_momentum", "brand_recommendations", "business_application", "methodology_note"],
             },
           },
         }],
@@ -333,6 +331,14 @@ CRITICAL RULES:
       }
     }
 
+    // Counted groups with the model's wording; anything naming an uncalculated label is dropped.
+    const audienceSegments = applySegmentNotes(realSegments, analysis.segment_notes);
+    const drivers = dropInvented(analysis.drivers_of_choice);
+    const recommendations = dropInvented<any>(analysis.brand_recommendations).map((r) => ({
+      ...r, target_segment: segmentNames.includes(r.target_segment) ? r.target_segment : "All voters",
+    }));
+    if (mentionsInventedLabel(analysis.executive_summary)) throw new Error("Report wording used a label that is not calculated from data; please generate again");
+
     const { data: report, error: insertError } = await supabase
       .from("decision_intelligence_reports")
       .insert({
@@ -347,11 +353,11 @@ CRITICAL RULES:
         real_vote_count: primaryPoll.totalRealVotes,
         confidence_level: confidence.level,
         avg_decision_time_ms: primaryPoll.avgDecisionTimeMs,
-        drivers_of_choice: analysis.drivers_of_choice,
-        audience_segments: analysis.audience_segments,
+        drivers_of_choice: drivers,
+        audience_segments: audienceSegments,
         trend_momentum: analysis.trend_momentum,
-        brand_recommendations: analysis.brand_recommendations,
-        personality_segments: analysis.personality_segments,
+        brand_recommendations: recommendations,
+        personality_segments: [],
         business_application: analysis.business_application || {},
         executive_summary: analysis.executive_summary,
         methodology_note: analysis.methodology_note,

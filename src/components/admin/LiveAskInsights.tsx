@@ -172,7 +172,10 @@ export default function LiveAskInsights() {
         <DistCard title="Voter gender" rows={genderDist} total={totalVotes} />
         <DistCard title="Voter age" rows={ageDist} total={totalVotes} />
         <DistCard title="Top countries" rows={countryDist} total={totalVotes} />
-        <DistCard title="Taste archetypes" rows={archetypeDist} total={totalVotes} />
+        {/* Shown only once votes carry a calculated archetype; none do today. */}
+        {votes.some((v) => v.taste_archetype) && (
+          <DistCard title="Taste archetypes" rows={archetypeDist} total={totalVotes} />
+        )}
       </div>
 
       {/* Top questions */}
