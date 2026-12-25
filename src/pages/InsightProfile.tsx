@@ -1,3 +1,4 @@
+import { spectrumPercent } from '@/lib/dimensionSpectrum';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -75,16 +76,13 @@ function getTendencyDisplay(dimension: string, tendency: string) {
   return FALLBACK_LABEL;
 }
 
-function scoreToPercent(score: number): number {
-  const clamped = Math.max(-6, Math.min(6, score));
-  return ((clamped + 6) / 12) * 100;
-}
+const scoreToPercent = spectrumPercent;
 
 function SpectrumBar({ score, poleA, poleB, barColor }: { score: number; poleA: string; poleB: string; barColor: string }) {
   const pct = scoreToPercent(score);
 
   return (
-    <div className="mt-3 space-y-1.5">
+    <div className="mt-3 space-y-1.5" dir="ltr">
       <div className="flex justify-between text-[11px] text-foreground/60 font-bold uppercase tracking-wider">
         <span>{poleA}</span>
         <span>{poleB}</span>

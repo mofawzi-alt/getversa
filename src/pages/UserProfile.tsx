@@ -1,3 +1,4 @@
+import { fetchAllVotes } from '@/lib/allVotes';
 import { resultsReady } from '@/lib/resultGate';
 import { genuineResultsRpc } from '@/lib/genuineCounts';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -115,8 +116,7 @@ export default function UserProfile() {
     queryKey: ['public-top-categories', targetId],
     queryFn: async () => {
       if (!targetId) return [];
-      const { data } = await supabase.from('votes').select('category').eq('user_id', targetId).not('category', 'is', null);
-      if (!data) return [];
+      const data = await fetchAllVotes<{ category: string | null }>(targetId, 'category');
       const counts: Record<string, number> = {};
       data.forEach(v => { if (v.category) counts[v.category] = (counts[v.category] || 0) + 1; });
       return Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([cat]) => cat);

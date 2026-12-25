@@ -55,12 +55,15 @@ describe('Home personalization', () => {
   it('builds taste from the member\'s own history, ignoring dimensions without a real lean', () => {
     const taste = buildTaste({ choices: 22, categories: [{ category: 'food', answered: 3, liked: 1, skipped: 0 }, { category: 'Food & Drink', answered: 4, liked: 0, skipped: 2 }],
       dimensions: [{ name: 'Local vs Global', score: -2, votes: 5 }, { name: 'Budget vs Premium', score: 3, votes: 1 }, { name: 'Health vs Indulgence', score: 0, votes: 9 }] }, ['food'], () => 'Food');
-    expect(taste).toEqual({ choices: 22, categories: { Food: { answered: 7, liked: 1, skipped: 2 } }, interests: ['Food'], leans: { 'Local vs Global': -2 } });
+    expect(taste).toEqual({ choices: 22, categories: { Food: { answered: 7, liked: 1, skipped: 2 } }, interests: ['Food'], leans: { 'Local vs Global': -2 }, holdout: false });
   });
 
-  it('runs in the web preview only until approved', () => {
-    expect(personalizationOn(true, false)).toBe(true);
-    expect(personalizationOn(false, false)).toBe(false);
-    expect(personalizationOn(true, true)).toBe(false);
+  it('is live for members on the published site, as approved', () => {
+    expect(personalizationOn(false, false)).toBe(true);
+  });
+
+  it('keeps the comparison group on the normal feed even with 20+ choices', () => {
+    expect(tasteReady({ ...foodie, holdout: true })).toBe(false);
+    expect(order(feed, { ...foodie, holdout: true })).toBe(feed);
   });
 });

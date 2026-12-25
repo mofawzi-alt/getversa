@@ -4,7 +4,7 @@ import { Loader2 } from 'lucide-react';
 
 const GROUPS: { key: string; label: string }[] = [
   { key: 'personalized', label: 'Personalized Home (20+ choices)' },
-  { key: 'not_personalized_20_plus', label: 'Normal Home, 20+ choices' },
+  { key: 'not_personalized_20_plus', label: 'Normal Home, 20+ choices (comparison group)' },
   { key: 'under_20', label: 'Normal Home, under 20 choices' },
 ];
 const rate = (part: number, whole: number) => (whole > 0 ? `${part} of ${whole} (${Math.round((part / whole) * 100)}%)` : '—');
@@ -25,7 +25,8 @@ export default function PersonalizationComparison({ days }: { days: number }) {
       <p className="mb-4 text-sm text-muted-foreground">
         Signed-in members, counted per day they opened Home. Picks per visit = choices made that day ÷ visits that day.
         Day 2 return = came back or voted the next day; Day 7 return = came back or voted six days later (Cairo time);
-        days too recent to measure are not counted yet. Recording starts once this version is published.
+        days too recent to measure are not counted yet. About 1 in 5 members with 20+ choices stays on the normal Home
+        permanently, chosen at random, as the comparison group. Recording started 25 Dec 2026.
       </p>
       {isLoading && <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>}
       {error && <p className="text-sm text-destructive">Could not load these numbers. Please try again.</p>}

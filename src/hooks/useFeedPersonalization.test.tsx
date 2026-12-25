@@ -3,7 +3,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
-const state = vi.hoisted(() => ({ user: { id: 'u1' } as { id: string } | null, choices: 30, rpc: vi.fn() }));
+const state = vi.hoisted(() => ({ user: { id: 'u1' } as { id: string } | null, choices: 30, holdout: false, rpc: vi.fn() }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: state.user, profile: { category_interests: [] } }) }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (name: string, args?: unknown) => state.rpc(name, args) } }));
 import { useFeedPersonalization } from './useFeedPersonalization';
@@ -14,9 +14,10 @@ const ids = ['m1', 'f1', 'm2', 'f2', 'm3', 'f3'];
 beforeEach(() => {
   state.user = { id: 'u1' };
   state.choices = 30;
+  state.holdout = false;
   state.rpc.mockReset();
   state.rpc.mockImplementation(async (name: string) => {
-    if (name === 'get_my_feed_taste') return { data: { choices: state.choices, categories: [{ category: 'Food', answered: 20, liked: 3, skipped: 0 }], dimensions: [] }, error: null };
+    if (name === 'get_my_feed_taste') return { data: { choices: state.choices, holdout: state.holdout, categories: [{ category: 'Food', answered: 20, liked: 3, skipped: 0 }], dimensions: [] }, error: null };
     if (name === 'get_home_feed_signals') return { data: Object.fromEntries(ids.map(id => [id, { category: id.startsWith('f') ? 'Food' : 'Money', shared: false, dimensions: [] }])), error: null };
     return { data: null, error: null };
   });
@@ -32,6 +33,14 @@ describe('useFeedPersonalization', () => {
 
   it('leaves a member under 20 choices on the normal order', async () => {
     state.choices = 19;
+    const { result } = renderHook(() => useFeedPersonalization(), { wrapper });
+    await waitFor(() => expect(result.current.settled).toBe(true));
+    expect(result.current.active).toBe(false);
+    expect(result.current.arrange(ids, id => id)).toEqual(ids);
+  });
+
+  it('leaves a comparison-group member on the normal order', async () => {
+    state.holdout = true;
     const { result } = renderHook(() => useFeedPersonalization(), { wrapper });
     await waitFor(() => expect(result.current.settled).toBe(true));
     expect(result.current.active).toBe(false);

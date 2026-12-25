@@ -162,6 +162,20 @@
       "when": 1798188725589,
       "tag": "0022_home_personalization",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798189667158,
+      "tag": "0023_personalization_comparison_group",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798189722431,
+      "tag": "0024_personalization_comparison_group_balance",
+      "breakpoints": true
     }
   ]
 }

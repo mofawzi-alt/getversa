@@ -3904,6 +3904,7 @@ export type Database = {
         Args: { payload: Json; queue_name: string }
         Returns: number
       }
+      feed_holdout: { Args: { p_user: string }; Returns: boolean }
       generate_daily_queue: {
         Args: { p_user_id: string }
         Returns: {

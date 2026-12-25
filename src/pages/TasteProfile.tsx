@@ -1,3 +1,5 @@
+import { spectrumPercent } from '@/lib/dimensionSpectrum';
+import { fetchAllVotes } from '@/lib/allVotes';
 import { resultsReady } from '@/lib/resultGate';
 import { genuineResultsRpc } from '@/lib/genuineCounts';
 import { useState } from 'react';
@@ -131,15 +133,12 @@ function getTendencyDisplay(dimension: string, tendency: string) {
   return FALLBACK_LABEL;
 }
 
-function scoreToPercent(score: number): number {
-  const clamped = Math.max(-6, Math.min(6, score));
-  return ((clamped + 6) / 12) * 100;
-}
+const scoreToPercent = spectrumPercent;
 
 function SpectrumBar({ score, poleA, poleB, barColor }: { score: number; poleA: string; poleB: string; barColor: string }) {
   const pct = scoreToPercent(score);
   return (
-    <div className="mt-2 space-y-1">
+    <div className="mt-2 space-y-1" dir="ltr">
       <div className="flex justify-between text-[10px] text-foreground/50 font-bold uppercase tracking-wider">
         <span>{poleA}</span>
         <span>{poleB}</span>
@@ -297,11 +296,8 @@ export default function TasteProfile() {
     queryKey: ['taste-all-votes', profile?.id],
     queryFn: async () => {
       if (!profile) return [];
-      const { data } = await supabase.from('votes')
-        .select('id, created_at, poll_id, choice, category')
-        .eq('user_id', profile.id)
-        .order('created_at', { ascending: false });
-      return data || [];
+      // Full history, not the first 1,000 rows, so every taste number matches the member's real total.
+      return fetchAllVotes<{ id: string; created_at: string; poll_id: string; choice: string; category: string | null }>(profile.id, 'id, created_at, poll_id, choice, category');
     },
     enabled: !!profile,
   });

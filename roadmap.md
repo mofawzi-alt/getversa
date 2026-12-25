@@ -262,3 +262,12 @@
 - [x] Two test profiles compared on today's real questions (Files: home-personalization/two-test-profiles.md).
 - [x] Owner answered: the 5–9-vote block still comes first, but 60% of it is ordered by the member's taste. Applied; two-profile comparison re-run.
 - [ ] Owner approval before going live. Not checked signed in as a real member in the browser.
+
+## Taste fixes + go live (Part A) and one identity (Part B) — 25 Dec
+- [x] A1 Dimension direction: the slider was drawn reversed (display only); fixed on both profile screens so label, slider and score agree. Found separately: 436 of 474 existing question tags simply give option A to the first side, often on an unrelated dimension, so scores are unreliable until re-tagging (B9).
+- [x] A2 Taste stats read the member's full vote history (no 1,000 cap).
+- [x] A3 Fixed random comparison group: about 1 in 5 members with 20+ choices keeps the normal feed (5 of 26 today).
+- [ ] A4 Make personalization live; publish. No Capgo.
+- [ ] B5 Propose identity names (English + Egyptian Arabic) for approval before building.
+- [ ] B9 Show 20 example dimension tags for approval before tagging everything.
+- [ ] B6–B8, B10 Build one identity everywhere, fun features, Admin breakdowns — preview only, after name approval. Screenshots of profile, share card, Admin breakdown.

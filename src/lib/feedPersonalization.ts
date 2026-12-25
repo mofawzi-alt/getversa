@@ -17,17 +17,19 @@ export interface FeedTaste {
   interests: string[];
   /** Running score per decision dimension, only where the member has a real lean. */
   leans: Record<string, number>;
+  /** In the fixed comparison group (about 1 in 5 members, decided by the server): keeps the normal feed. */
+  holdout?: boolean;
 }
 /** `shared` marks a question everyone gets in the same place: brand, pinned, featured or released in the last 48 hours. */
 export interface FeedSignal { category: string; shared: boolean; dimensions: string[] }
 
-export const tasteReady = (taste: FeedTaste | null | undefined): taste is FeedTaste => !!taste && taste.choices >= MIN_CHOICES;
+export const tasteReady = (taste: FeedTaste | null | undefined): taste is FeedTaste => !!taste && taste.choices >= MIN_CHOICES && !taste.holdout;
 
-/** Until the owner approves, personalization runs in the web preview only: never on the published site or in the iPhone app. */
-export const PERSONALIZATION_LIVE = false;
+/** Live since the owner's approval on 25 Dec 2026. Set to false to return everyone outside the preview to the normal feed. */
+export const PERSONALIZATION_LIVE = true;
 export const personalizationOn = (previewHost: boolean, nativeApp: boolean) => PERSONALIZATION_LIVE || (previewHost && !nativeApp);
 
-interface RawTaste { choices?: number; categories?: { category?: string | null; answered?: number; liked?: number; skipped?: number }[]; dimensions?: { name?: string; score?: number; votes?: number }[] }
+interface RawTaste { choices?: number; holdout?: boolean; categories?: { category?: string | null; answered?: number; liked?: number; skipped?: number }[]; dimensions?: { name?: string; score?: number; votes?: number }[] }
 /** Turns the member's own stored history into the taste used for ordering; category labels are merged by the app's own mapping. */
 export function buildTaste(raw: RawTaste | null | undefined, interests: string[], mapCategory: (label: string) => string): FeedTaste | null {
   if (!raw) return null;
@@ -44,7 +46,7 @@ export function buildTaste(raw: RawTaste | null | undefined, interests: string[]
     const score = Number(row.score) || 0;
     if (row.name && (Number(row.votes) || 0) >= 2 && score !== 0) leans[row.name] = score;
   }
-  return { choices: Number(raw.choices) || 0, categories, interests: interests.map(mapCategory), leans };
+  return { choices: Number(raw.choices) || 0, categories, interests: interests.map(mapCategory), leans, holdout: raw.holdout === true };
 }
 
 /** How well a question fits the member: categories they answer and like most and skip least, saved interests, and dimensions where they lean. */
