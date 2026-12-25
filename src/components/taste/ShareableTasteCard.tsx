@@ -16,7 +16,7 @@ interface TasteCardProps {
 
 export default function ShareableTasteCard({ archetype, description, topCategory, totalVotes, streak, emoji: identityEmoji }: TasteCardProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const { t } = useT();
+  const { t, lang } = useT();
   const [generating, setGenerating] = useState(false);
 
   const emoji = identityEmoji || '✨';
@@ -83,8 +83,10 @@ export default function ShareableTasteCard({ archetype, description, topCategory
     // "MY TASTE PROFILE" label
     ctx.font = '700 26px "Inter", "SF Pro Display", sans-serif';
     ctx.fillStyle = 'rgba(255,255,255,0.35)';
-    ctx.letterSpacing = '10px';
-    ctx.fillText(t('M Y   T A S T E   P R O F I L E'), W / 2, 530);
+    // Arabic letters must stay joined, so the spaced-out label style is for English only.
+    ctx.letterSpacing = lang === 'ar' ? '0px' : '10px';
+    ctx.fillText(lang === 'ar' ? t('My taste identity') : t('M Y   T A S T E   P R O F I L E'), W / 2, 530);
+    ctx.letterSpacing = '0px'; // the spacing is for the label only; left on, it spreads and overlaps every later line
 
     // Archetype name — big bold
     ctx.font = 'bold 88px "Space Grotesk", "SF Pro Display", sans-serif';
@@ -165,11 +167,18 @@ export default function ShareableTasteCard({ archetype, description, topCategory
 
       // Icon
       ctx.font = '32px serif';
+      ctx.fillStyle = '#ffffff';
       ctx.fillText(stat.icon, x + boxW / 2, statsY + 45);
 
       // Value
       ctx.font = 'bold 46px "Space Grotesk", sans-serif';
       ctx.fillStyle = '#ffffff';
+      // Long values (a category name) shrink to stay inside their box.
+      let valueSize = 46;
+      while (ctx.measureText(stat.value).width > boxW - 30 && valueSize > 22) {
+        valueSize -= 2;
+        ctx.font = `bold ${valueSize}px "Space Grotesk", sans-serif`;
+      }
       ctx.fillText(stat.value, x + boxW / 2, statsY + 100);
 
       // Label
@@ -210,7 +219,7 @@ export default function ShareableTasteCard({ archetype, description, topCategory
     ctx.fillText('getversa.app', W / 2, H - 155);
 
     return new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
-  }, [archetype, description, topCategory, totalVotes, streak, emoji]);
+  }, [archetype, description, topCategory, totalVotes, streak, emoji, lang, t]);
 
   const handleShare = useCallback(async () => {
     setGenerating(true);

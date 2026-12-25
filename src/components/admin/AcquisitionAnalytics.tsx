@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 import PersonalizationComparison from './PersonalizationComparison';
+import IdentityDistribution from './IdentityDistribution';
 
 interface Row {
   dimension: string;
@@ -198,6 +199,7 @@ export default function AcquisitionAnalytics() {
         </div>
 
         <PersonalizationComparison days={days} />
+        <IdentityDistribution />
       </CardContent>
     </Card>
   );

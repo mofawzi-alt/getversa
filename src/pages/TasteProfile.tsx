@@ -464,7 +464,7 @@ export default function TasteProfile() {
            <ShareableTasteCard
             archetype={identityLabel}
             description={identityDescription}
-            topCategory={topCategory}
+            topCategory={topCategory === '—' ? '—' : categoryLabel(topCategory, lang)}
             totalVotes={totalVotes}
             streak={currentStreak}
             emoji={identityIcon}
@@ -486,7 +486,7 @@ export default function TasteProfile() {
         {/* ── ONE TASTE IDENTITY ── */}
         {profile && (
           <motion.section variants={fadeUp}>
-            <TasteIdentityCard />
+            <TasteIdentityCard detailsOnly />
           </motion.section>
         )}
 

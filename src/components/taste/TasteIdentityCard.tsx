@@ -12,7 +12,7 @@ export function leaningLine(identity: Pick<TasteIdentity, 'key'> | null | undefi
 }
 
 /** The member's own identity: an early read under 20 choices, the full identity from 20. */
-export default function TasteIdentityCard() {
+export default function TasteIdentityCard({ detailsOnly = false }: { detailsOnly?: boolean }) {
   const { t, lang } = useT();
   const { data: identity, isLoading } = useMyTasteIdentity();
   if (isLoading || !identity) return null;
@@ -30,20 +30,27 @@ export default function TasteIdentityCard() {
     facts.push({ id: 'shift', icon: <TrendingUp className="h-3.5 w-3.5" />, text: t('You moved toward {leaning} this month', { leaning: leaningLabel(identity.shift, lang) }) });
   }
 
+  // Where the page already shows the name (taste profile header), only the extra facts are added.
+  if (detailsOnly && !early && facts.length === 0) return null;
+
   return (
     <div className="glass rounded-2xl p-5 text-center" data-testid="taste-identity-card">
-      <div className="flex items-center justify-center gap-2 mb-2">
-        <Sparkles className="h-4 w-4 text-primary" />
-        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-          {early ? t('So far you look like…') : t('Your taste identity')}
-        </span>
-      </div>
-      <div className="text-4xl mb-1">{identityEmoji(identity.key)}</div>
-      <h3 className="text-2xl font-display font-bold text-foreground" data-testid="taste-identity-name">{name}</h3>
-      <p className="text-sm text-muted-foreground mt-1">{leaningLine(identity, lang, t)}</p>
+      {!detailsOnly && (
+        <>
+          <div className="flex items-center justify-center gap-2 mb-2">
+            <Sparkles className="h-4 w-4 text-primary" />
+            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+              {early ? t('So far you look like…') : t('Your taste identity')}
+            </span>
+          </div>
+          <div className="text-4xl mb-1">{identityEmoji(identity.key)}</div>
+          <h3 className="text-2xl font-display font-bold text-foreground" data-testid="taste-identity-name">{name}</h3>
+          <p className="text-sm text-muted-foreground mt-1">{leaningLine(identity, lang, t)}</p>
+        </>
+      )}
 
       {early && (
-        <div className="mt-4 max-w-[240px] mx-auto">
+        <div className={`${detailsOnly ? "" : "mt-4 "}max-w-[240px] mx-auto`}>
           <div className="h-2 rounded-full bg-muted overflow-hidden">
             <div className="h-full bg-primary rounded-full" style={{ width: `${Math.min(100, (identity.choices / FULL_IDENTITY_CHOICES) * 100)}%` }} />
           </div>
@@ -54,7 +61,7 @@ export default function TasteIdentityCard() {
       )}
 
       {facts.length > 0 && (
-        <ul className="mt-4 space-y-2 text-start max-w-[300px] mx-auto">
+        <ul className={`${detailsOnly && !early ? "" : "mt-4 "}space-y-2 text-start max-w-[300px] mx-auto`}>
           {facts.map(fact => (
             <li key={fact.id} className="flex items-center gap-2 text-xs font-medium text-foreground/80" data-testid={`taste-identity-${fact.id}`}>
               <span className="text-primary shrink-0">{fact.icon}</span>

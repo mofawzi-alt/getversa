@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { fetchPollLikes } from '@/lib/pollLikes';
+import IdentityBreakdown from './IdentityBreakdown';
 import { 
   Select, 
   SelectContent, 
@@ -672,6 +673,8 @@ export default function PollAnalytics({ initialPollId }: PollAnalyticsProps) {
                   </div>
                 </div>
               </div>
+
+              <IdentityBreakdown pollId={selectedPollId} optionA={analytics.poll.option_a} optionB={analytics.poll.option_b} />
 
               {/* Recent Activity */}
               {computed.recentVotes.length > 0 && (

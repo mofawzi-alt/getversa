@@ -268,6 +268,11 @@
 - [x] A2 Taste stats read the member's full vote history (no 1,000 cap).
 - [x] A3 Fixed random comparison group: about 1 in 5 members with 20+ choices keeps the normal feed (5 of 26 today).
 - [x] A4 Personalization made live; publishing requested 25 Dec. Capgo untouched.
-- [ ] B5 Identity names proposed (Files: taste-identity/identity-names-and-example-tags.md): 40 pair names, 10 single, 1 neutral, masculine/feminine question. Waiting for owner approval.
-- [ ] B9 20 example tags proposed in the same file, plus the question of re-checking the 474 existing tags and recalculating scores. Waiting for owner approval.
-- [ ] B6–B8, B10 Build one identity everywhere, fun features, Admin breakdowns — preview only, after name approval. Screenshots of profile, share card, Admin breakdown.
+- [x] B5 Names approved by the owner with changes (25 Dec); final list in Files (taste-identity/final-identity-names.md). Open: «الرايق» is both Experience + Indulgence and Indulgence alone in Arabic; "The Healthy Pioneer" and "The Healthy One" were my calls.
+- [x] B9 All 1,273 questions re-checked with the approved rules (396 tagged, 877 none), every member's scores recalculated from full history, votes untouched; backups and the full tag list in Files. New or reworded questions are tagged automatically (tested on one real question).
+- [x] B6 One identity on the taste profile, Profile, other members' profiles, friend match, share card and taste stories; letter types, old archetypes and their pages removed.
+- [x] B7 Early read under 20 choices, full identity from 20.
+- [x] B8 Share card (story size, link), You vs Egypt (100+ members), friend match, monthly shift, rarity (100+ members), "Adventure Score" removed. Weekly recap wording is written but switched off (`IDENTITY_RECAP_LIVE`) until the owner approves the release.
+- [x] B10 Admin: question results by identity and leaning (10+ members), Egypt's identities by week. Today no group reaches 10 members, so both show their empty state.
+- [ ] Owner approval, then publish and switch the weekly recap wording on. No Capgo. Not checked: Admin screens as the real admin account (opened with stand-in admin access in the test browser), a member under 20 choices on screen, real iPhone.
+- [ ] The old first-questions reveal is only inside the unused swipe screen; it now shows the early read but is not reachable in today's app.

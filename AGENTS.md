@@ -45,7 +45,7 @@
 - Ask Versa (`ask-versa` function) answers only an exact-match question with 10+ genuine votes, writes every number itself, and validates the model's one-sentence phrasing against that question's own figures; the model never sees the user's wording or other questions, so numbers and groups cannot be invented.
 - Single-photo Home cards need a neutral cover (same image on both options, `homeLayout`); two option photos show side by side or as typography, never one alone, so neither option is favoured. Card header note: `headerNote`.
 
-- Main Home V2 feed order: `orderMainFeed` (`src/lib/feedPriority.ts`) over `get_home_feed_candidates`; other feeds keep their own order; a failed read falls back to the weighted order.
+- Main Home V2 feed order: `orderMainFeed` over `get_home_feed_candidates`; failed read falls back to weighted order.
 - Server senders read totals via `_shared/genuine-results.ts`, never `get_poll_results` (starter votes).
 - Feed carousels: `planCarousels`; `inCarousel` cards tap only.
 - For You order: `extendSession`; shown cards never move.
@@ -53,7 +53,8 @@
 - Brand packs: `campaignPack.ts`; `pack-only` stays off Home.
 - Morning push: `_shared/morning-drop-copy.ts`.
 - Missing photo: `NEUTRAL_POLL_IMAGE` only.
-- SW: `registerAppServiceWorker` only; visits: `record_visit`, first-party.
+- SW: `registerAppServiceWorker` only; visits: `record_visit`.
 - Question video: `questionMedia` (`pollVideo.ts`), own columns; photo fields stay stills.
 - Results cards: `feedInsights.ts`, `insightReady`; places fixed per visit.
 - Personal Home order: `personalizeOrder`; reorders only; holdout via `feed_holdout`.
+- Taste identity: server `taste_identity_key`; names, tag rules in `_shared/`.

@@ -21,6 +21,7 @@ const dict: Record<string, string> = {
   'Choices': 'اختيارات',
   'behind this identity': 'ورا الهويّة دي',
   'Keep choosing': 'كمّل اختيار',
+  'My taste identity': 'هويّتي في الذوق',
   'Early read': 'قراءة أولية',
   // ── Taste archetypes ──
   'The Risk Taker': 'المجازف',
