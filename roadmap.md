@@ -267,7 +267,7 @@
 - [x] A1 Dimension direction: the slider was drawn reversed (display only); fixed on both profile screens so label, slider and score agree. Found separately: 436 of 474 existing question tags simply give option A to the first side, often on an unrelated dimension, so scores are unreliable until re-tagging (B9).
 - [x] A2 Taste stats read the member's full vote history (no 1,000 cap).
 - [x] A3 Fixed random comparison group: about 1 in 5 members with 20+ choices keeps the normal feed (5 of 26 today).
-- [ ] A4 Make personalization live; publish. No Capgo.
-- [ ] B5 Propose identity names (English + Egyptian Arabic) for approval before building.
-- [ ] B9 Show 20 example dimension tags for approval before tagging everything.
+- [x] A4 Personalization made live; publishing requested 25 Dec. Capgo untouched.
+- [ ] B5 Identity names proposed (Files: taste-identity/identity-names-and-example-tags.md): 40 pair names, 10 single, 1 neutral, masculine/feminine question. Waiting for owner approval.
+- [ ] B9 20 example tags proposed in the same file, plus the question of re-checking the 474 existing tags and recalculating scores. Waiting for owner approval.
 - [ ] B6–B8, B10 Build one identity everywhere, fun features, Admin breakdowns — preview only, after name approval. Screenshots of profile, share card, Admin breakdown.
