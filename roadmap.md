@@ -283,5 +283,6 @@
 - [x] Koshary/Feteer uploaded as option videos with matching JPG stills; series actor/story question uses typography. No notification sent; votes and wording unchanged.
 - [x] AI quality review, one-pass photo regeneration and re-check, private Admin flags/before-after view and weekly checked/flagged/fixed summary built. Automatic hold for new/changed media is prepared but off until owner approval.
 - [x] First repair: rooftop dinner/street food pair passed its second AI check; before/after visually reviewed.
-- [ ] Full active-question audit is running in resumable batches. Stop after the first 10 repairs and send before/after plus borderline list for owner review.
+- [x] Stopped after ten repair attempts: three passed, two borderline, five held. Partial audit: 201 saved reviews; before/after sheet and borderline list prepared for owner review. Repairs changed shared live photos and left five questions inactive; presentation changes remain unpublished.
+- [ ] Remaining active-question audit and repairs await owner review of the first batch. Future automatic hold remains off.
 - [ ] Owner approval, then publish and enable the new-question hold. No Capgo upload.
