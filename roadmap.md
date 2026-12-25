@@ -286,3 +286,8 @@
 - [x] Stopped after ten repair attempts: three passed, two borderline, five held. Partial audit: 201 saved reviews; before/after sheet and borderline list prepared for owner review. Repairs changed shared live photos and left five questions inactive; presentation changes remain unpublished.
 - [ ] Remaining active-question audit and repairs await owner review of the first batch. Future automatic hold remains off.
 - [ ] Owner approval, then publish and enable the new-question hold. No Capgo upload.
+
+## Two Egypt questions — 25 Dec
+- [x] Create two Calendar drafts directly, without CSV: Money at 14:00 Cairo (25–60), Food at 21:00 Cairo (all ages); exact owner English/Arabic text and four generated JPG photos.
+- [x] Owner chose additional questions alongside existing releases; existing questions unchanged. Photos visually reviewed and prepared as two approval sheets.
+- [ ] Photo approval, then approve only these two drafts for their timed releases. No notifications requested; no website publish or Capgo changes.
