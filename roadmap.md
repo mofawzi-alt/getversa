@@ -304,6 +304,7 @@
 
 ## iPhone logo fix — 25 Dec
 - [x] Header/splash logo and every shared card now read the silver Versa lettering from the published web address instead of the app's own bundle, where the file was never copied.
+- [x] Small round Versa mark in every question card header fixed the same way; it is a separate file that had been missed.
 - [ ] App rebuild needed before the logo appears on a physical iPhone. No publish, no Capgo upload.
 
 ## Honest early result tally — 25 Dec (preview only)

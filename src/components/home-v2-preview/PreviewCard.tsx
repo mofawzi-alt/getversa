@@ -20,7 +20,7 @@ import { motion } from 'framer-motion';
 import { Check, ChevronRight, Eye, HandHeart, Maximize2, Share2, SkipForward, Sparkles, Users, Volume2, VolumeX } from 'lucide-react';
 import { mapToVersaCategory } from '@/lib/categoryMeta';
 import { headerNote } from '@/lib/timeAgo';
-import versaMark from '@/assets/versa-silver-icon.jpg.asset.json';
+import { VERSA_ICON_URL } from '@/lib/versaWordmark';
 import { type LocalizedText, type PreviewFormat, type PreviewLanguage, type PreviewPoll } from './previewData';
 
 export type PreviewT = (key: string, vars?: Record<string, string | number>) => string;
@@ -83,7 +83,7 @@ function CardHeader({ poll, lang, t, onImmersive, hideExpand = false, sound = fa
   const note = headerNote(poll.releasedAt, poll.picksToday, Date.now(), lang);
   return (
     <div className="v2-card-head flex h-11 flex-none items-center gap-2 px-3">
-      <img src={versaMark.url} alt="" className="h-6 w-6 flex-none rounded-full object-cover" />
+      <img src={VERSA_ICON_URL} alt="" className="h-6 w-6 flex-none rounded-full object-cover" />
       <p className="m-0 min-w-0 flex-1 truncate text-[12px] text-[var(--v2-muted)]">
         <strong className="font-extrabold text-[var(--v2-ink)]">{poll.sourceKind === 'live' || poll.format === 'live' ? t('Live Ask') : 'Versa'}</strong>
         {poll.sourceKind !== 'live' && poll.format !== 'live' && <><span aria-hidden="true"> · </span><span className="v2-cat-name font-bold">{text(poll.category, lang)}</span></>}
