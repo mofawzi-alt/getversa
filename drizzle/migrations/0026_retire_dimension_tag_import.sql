@@ -1,0 +1,1 @@
+COMMENT ON TABLE public.dimension_tag_import IS 'DEPRECATED: import staging for the 25 Dec 2026 tag re-check; empty';
