@@ -1,8 +1,8 @@
 // Weekly taste recap wording, built on the one taste identity (same names as the app).
 import { LEANING_AR, LEANINGS, NEUTRAL_NAME, PAIR_NAMES, SINGLE_NAMES, type Leaning } from "./taste-identity-names.ts";
 
-/** Stays off until the owner approves the new identity for release; the sender keeps its current wording meanwhile. */
-export const IDENTITY_RECAP_LIVE = false;
+/** Owner-approved 25 Dec 2026: the weekly sender uses the one taste identity wording. */
+export const IDENTITY_RECAP_LIVE = true;
 const FULL_IDENTITY_CHOICES = 20;
 
 export type RecapInput = { lang?: string | null; key?: string | null; female?: boolean | null; choices: number; shift?: string | null; weekChoices: number };

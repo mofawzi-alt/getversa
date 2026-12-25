@@ -10,7 +10,9 @@ describe('taste identity names', () => {
     expect(identityName('Experience+Premium', 'en')).toBe('The Premium Explorer');
   });
   it('uses the owner-approved replacements', () => {
-    expect(identityName('Experience+Indulgence', 'en')).toBe('The Good-Life Lover');
+    expect(identityName('Experience+Indulgence', 'en')).toBe('The Good-Life Explorer');
+    expect(identityName('Experience+Indulgence', 'ar')).toBe('المستكشف الرايق');
+    expect(identityName('Experience+Indulgence', 'ar', true)).toBe('المستكشفة الرايقة');
     expect(identityName('Local+Indulgence', 'ar')).toBe('ابن البلد الرايق');
     expect(identityName('Innovation+Global', 'ar')).toBe('سابق عصره العالمي');
     expect(identityName('Practicality+Premium', 'ar')).toBe('العملي الراقي');

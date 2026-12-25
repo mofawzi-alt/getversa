@@ -44,7 +44,7 @@ export const PAIR_NAMES: Record<string, IdentityName> = {
   'Practicality+Health': n('The Balanced Pragmatist', 'العملي المتوازن', 'العملية المتوازنة'),
   'Practicality+Indulgence': n('The Easygoing Good-Lifer', 'الرايق العملي', 'الرايقة العملية'),
   'Experience+Health': n('The Active Explorer', 'المستكشف النشيط', 'المستكشفة النشيطة'),
-  'Experience+Indulgence': n('The Good-Life Lover', 'الرايق', 'الرايقة'),
+  'Experience+Indulgence': n('The Good-Life Explorer', 'المستكشف الرايق', 'المستكشفة الرايقة'),
   'Local+Budget': n('The Savvy Local', 'ابن البلد الشاطر', 'بنت البلد الشاطرة'),
   'Local+Premium': n('The Refined Local', 'ابن البلد الراقي', 'بنت البلد الراقية'),
   'Global+Budget': n('The Savvy Globalist', 'العالمي الشاطر', 'العالمية الشاطرة'),
