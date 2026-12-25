@@ -1,4 +1,4 @@
-import wordmark from '@/assets/versa-silver-wordmark.png.asset.json';
+import { VERSA_WORDMARK_URL } from '@/lib/versaWordmark';
 
 interface VersaLogoProps {
   className?: string;
@@ -21,7 +21,7 @@ export default function VersaLogo({ className = '', size = 'md' }: VersaLogoProp
       aria-label="Versa"
     >
       <img
-        src={wordmark.url}
+        src={VERSA_WORDMARK_URL}
         alt="Versa"
         className={`${sizeMap[size]} w-auto select-none`}
         draggable={false}

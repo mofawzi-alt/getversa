@@ -1,4 +1,4 @@
-import wordmark from '@/assets/versa-silver-wordmark.png.asset.json';
+import { VERSA_WORDMARK_URL } from '@/lib/versaWordmark';
 
 /** Draw the official lettering only, centered at the existing brand baseline. */
 export async function drawVersaWordmark(ctx: CanvasRenderingContext2D, x: number, baseline: number, height: number) {
@@ -9,7 +9,7 @@ export async function drawVersaWordmark(ctx: CanvasRenderingContext2D, x: number
     await new Promise<void>((resolve, reject) => {
       image.onload = () => resolve();
       image.onerror = reject;
-      image.src = wordmark.url;
+      image.src = VERSA_WORDMARK_URL;
     });
     const width = image.width / image.height * height;
     ctx.drawImage(image, x - width / 2, baseline - height, width, height);

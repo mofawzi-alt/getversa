@@ -1,7 +1,7 @@
 import { useRef, useCallback, useState } from 'react';
 import { Share2 } from 'lucide-react';
 import { toast } from 'sonner';
-import versaLogoImg from '@/assets/versa-silver-wordmark.png.asset.json';
+import { VERSA_WORDMARK_URL } from '@/lib/versaWordmark';
 import type { Verdict } from './VerdictCard';
 import { useT } from '@/hooks/useT';
 import { useAuth } from '@/contexts/AuthContext';
@@ -191,7 +191,7 @@ export default function ShareVerdictCard({ verdict }: Props) {
       await new Promise<void>((resolve, reject) => {
         logo.onload = () => resolve();
         logo.onerror = reject;
-        logo.src = versaLogoImg.url;
+        logo.src = VERSA_WORDMARK_URL;
       });
       const logoH = 60;
       const logoW = (logo.width / logo.height) * logoH;

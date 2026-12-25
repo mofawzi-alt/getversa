@@ -3,7 +3,7 @@ import { Share2 } from 'lucide-react';
 import { useT } from '@/hooks/useT';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import versaLogoImg from '@/assets/versa-silver-wordmark.png.asset.json';
+import { VERSA_WORDMARK_URL } from '@/lib/versaWordmark';
 
 interface TasteCardProps {
   archetype: string;
@@ -202,7 +202,7 @@ export default function ShareableTasteCard({ archetype, description, topCategory
       await new Promise<void>((resolve, reject) => {
         logo.onload = () => resolve();
         logo.onerror = reject;
-        logo.src = versaLogoImg.url;
+        logo.src = VERSA_WORDMARK_URL;
       });
       const destH = 60;
       const destW = (logo.width / logo.height) * destH;
@@ -322,7 +322,7 @@ export default function ShareableTasteCard({ archetype, description, topCategory
 
           {/* Versa wordmark logo */}
           <div className="mt-5 flex justify-center">
-            <img src={versaLogoImg.url} alt="Versa" className="h-7 w-auto" />
+            <img src={VERSA_WORDMARK_URL} alt="Versa" className="h-7 w-auto" />
           </div>
           <p className="text-[10px] text-white/20 mt-1">getversa.app</p>
         </div>

@@ -4,7 +4,7 @@ import { Share2, X, Flame } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import ShareToStoryButton from '@/components/stories/ShareToStoryButton';
 import { toast } from 'sonner';
-import versaLogoImg from '@/assets/versa-silver-wordmark.png.asset.json';
+import { VERSA_WORDMARK_URL } from '@/lib/versaWordmark';
 
 const STREAK_MILESTONES = [3, 7, 14, 30] as const;
 const SEEN_KEY = 'versa_streak_milestones_seen';
@@ -119,7 +119,7 @@ export default function StreakMilestoneCelebration({ streakDays, open, onClose }
       await new Promise<void>((resolve, reject) => {
         logo.onload = () => resolve();
         logo.onerror = reject;
-        logo.src = versaLogoImg.url;
+        logo.src = VERSA_WORDMARK_URL;
       });
       const logoH = 60;
       const logoW = (logo.width / logo.height) * logoH;

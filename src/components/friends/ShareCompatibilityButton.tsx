@@ -1,7 +1,7 @@
 import { useRef, useCallback, useState } from 'react';
 import { Share2 } from 'lucide-react';
 import { toast } from 'sonner';
-import versaLogoImg from '@/assets/versa-silver-wordmark.png.asset.json';
+import { VERSA_WORDMARK_URL } from '@/lib/versaWordmark';
 
 interface Props {
   friendUsername: string;
@@ -56,7 +56,7 @@ export default function ShareCompatibilityButton({ friendUsername, compatibility
       await new Promise<void>((resolve, reject) => {
         logo.onload = () => resolve();
         logo.onerror = reject;
-        logo.src = versaLogoImg.url;
+        logo.src = VERSA_WORDMARK_URL;
       });
       const logoH = 50;
       const logoW = (logo.width / logo.height) * logoH;

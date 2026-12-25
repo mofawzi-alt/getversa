@@ -301,3 +301,7 @@
 - [x] Order on every load/refresh: today's unseen, other unseen (photo/video mixed), changed results, seen-unanswered, answered last.
 - [x] Pull-down refresh with light haptic and "You're all caught up"; automatic refresh after 30+ minutes away.
 - [ ] Owner check on a real iPhone, then approval to publish. No Capgo upload.
+
+## iPhone logo fix — 25 Dec
+- [x] Header/splash logo and every shared card now read the silver Versa lettering from the published web address instead of the app's own bundle, where the file was never copied.
+- [ ] App rebuild needed before the logo appears on a physical iPhone. No publish, no Capgo upload.
