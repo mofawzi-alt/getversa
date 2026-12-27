@@ -1,7 +1,7 @@
 import VersaLogo from '@/components/VersaLogo';
 import PullToRefresh from '@/components/layout/PullToRefresh';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
   Bell, Camera, Check, ChevronRight, Coins, Home, LayoutGrid, MessageCircle,
@@ -49,6 +49,10 @@ import { mixLayouts } from '@/lib/cardTemplates';
 import { movedPastLastSlide, reachedLastSlide, yesterdaySeenKey } from '@/lib/yesterdayResults';
 import { categoryLabel } from '@/lib/pollText';
 import CategoryTile from '@/components/category/CategoryTile';
+import TasteRevealCinematic from '@/components/taste/TasteRevealCinematic';
+import { identityEmoji, identityName, type TasteIdentity } from '@/lib/tasteIdentity';
+import { leaningLine } from '@/components/taste/TasteIdentityCard';
+import { claimHomeUnlockToast, collectHomeUnlockToasts, homeTasteTraitLabel, homeUnlockToastScope, mergeHomeUnlockToastScopes } from '@/lib/homeUnlockToasts';
 
 type Accent = 'blue' | 'red';
 type Sheet = 'search' | 'credits' | 'join' | 'categories' | 'ask' | null;
@@ -64,13 +68,21 @@ const tabs: { id: PreviewTab; label: string }[] = [
 const GUESS_STORAGE_KEY = 'versa:home-v2:story-guesses:v1';
 export default function HomeV2Preview() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const isCurrentHome = pathname === '/home';
   const { user, isAdmin } = useAuth();
   const { t, lang, isRTL } = useT();
   const { setLanguage } = useLanguage();
+  const [revealedIdentity, setRevealedIdentity] = useState<TasteIdentity | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
-  const integration = useHomeV2Integration(categoryFilter);
+  const integration = useHomeV2Integration(categoryFilter, null, isCurrentHome);
   const queryClient = useQueryClient();
   const { polls, livePolls, votes, credits, dropPolls, settings, personal, fresh } = integration;
+  useEffect(() => {
+    if (!isCurrentHome || !user) return;
+    try { mergeHomeUnlockToastScopes(localStorage, homeUnlockToastScope(), homeUnlockToastScope(user.id)); }
+    catch { /* Home remains usable when device storage is unavailable. */ }
+  }, [isCurrentHome, user?.id]);
   // A new load of the feed: bumping this lets the visit's order start again from the top.
   const [feedEpoch, setFeedEpoch] = useState(0);
   const [caughtUpCheck, setCaughtUpCheck] = useState(-1);
@@ -266,7 +278,44 @@ export default function HomeV2Preview() {
     return () => { window.removeEventListener('scroll', onScroll); cancelAnimationFrame(frame); };
   }, []);
   const handleVote = async (pollId: string, choice: Choice) => {
-    try { await integration.vote(pollId, choice); }
+    try {
+      const progress = await integration.vote(pollId, choice);
+      if (!isCurrentHome || !progress) return;
+      const candidates = collectHomeUnlockToasts(progress);
+      let event;
+      try { event = claimHomeUnlockToast(localStorage, homeUnlockToastScope(user?.id), candidates); }
+      catch { event = [...candidates].sort((a, b) => a.priority - b.priority)[0] ?? null; }
+      if (!event) return;
+      const vars = { ...event.vars };
+      if (typeof vars.count === 'number') vars.count = new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-US').format(vars.count);
+      if (typeof vars.trait === 'string') vars.trait = t(homeTasteTraitLabel(vars.trait));
+      const message = t(event.message, vars);
+      toast.custom((toastId) => (
+        <div role="status" className="pointer-events-none mx-auto w-fit max-w-[calc(100vw-32px)] rounded-2xl border border-border bg-background px-4 py-2.5 text-center text-xs font-bold text-foreground shadow-lg">
+          {event.kind === 'identity' ? (
+            <button
+              type="button"
+              className="pointer-events-auto min-h-8 max-w-full cursor-pointer"
+              aria-label={message}
+              onClick={() => {
+                toast.dismiss(toastId);
+                if (!user) {
+                  navigate('/auth?mode=signup&reason=vote');
+                  return;
+                }
+                void unreadClient.rpc('get_my_taste_identity').then(({ data, error }) => {
+                  if (!error && data) setRevealedIdentity(data as unknown as TasteIdentity);
+                }, () => {});
+              }}
+            >{message}</button>
+          ) : message}
+        </div>
+      ), {
+        duration: 3000,
+        position: 'top-center',
+        style: { background: 'transparent', border: 'none', boxShadow: 'none', padding: 0, pointerEvents: 'none' },
+      });
+    }
     catch { toast.error(t('Vote failed. Please try again.')); }
   };
   const handleSkip = (pollId: string) => {
@@ -450,6 +499,18 @@ export default function HomeV2Preview() {
 
   return (
     <div className="home-v2-preview" data-accent={accent} dir={isRTL ? 'rtl' : 'ltr'} lang={lang}>
+      {isCurrentHome && revealedIdentity && (
+        <TasteRevealCinematic
+          archetype={{
+            name: identityName(revealedIdentity.key, lang, revealedIdentity.female),
+            emoji: identityEmoji(revealedIdentity.key),
+            description: leaningLine(revealedIdentity, lang, t),
+          }}
+          rarityPct={revealedIdentity.rarity_percent ?? null}
+          choices={revealedIdentity.choices}
+          onComplete={() => setRevealedIdentity(null)}
+        />
+      )}
       {isAdmin && <div className="fixed top-[calc(46px+env(safe-area-inset-top))] end-3 z-50 flex flex-col-reverse items-end gap-2">
         {controlsOpen && (
           <div role="dialog" aria-label={t('Interactive preview')} className="w-[236px] rounded-2xl bg-[var(--v2-ink)] p-3 text-[var(--v2-on-accent)] shadow-2xl">

@@ -316,3 +316,8 @@
 - [x] Remove the breakdown unlock promise and consumer age/city bars; replace with one factual age-or-gender teaser only.
 - [x] Server requires a signed-in voter, 20 member votes overall and five in the named group; no counts, percentages, ties or guest evidence. Brand reports unchanged.
 - [x] Verified thresholds/privacy in an isolated database, component tests and signed-in phone-sized Home with controlled responses. No real voting, publish or Capgo upload.
+
+## Home unlock moments — 27 Dec (preview only)
+- [ ] Add one short post-vote toast for existing Taste Identity progress/unlock, traits, vote milestones and streak milestones; queue collisions by the owner's priority.
+- [ ] Keep guest notices on-device, carry seen guest notices into the account on sign-up, and route the 20-pick guest identity toast to Sign Up.
+- [ ] Test event selection, persistence, English/Arabic, swipe-safe placement and member/guest behavior without recording real votes. No publish, native changes or Capgo upload.

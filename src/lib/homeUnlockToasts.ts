@@ -122,8 +122,27 @@ export function claimHomeUnlockToast(
   return next;
 }
 
+/** Preserve device-only guest notices when those picks move into a signed-in account. */
+export function mergeHomeUnlockToastScopes(storage: UnlockToastStorage, guestScope: string, memberScope: string): void {
+  const guestKey = `versa:home-unlock-toasts:v1:${guestScope}`;
+  const memberKey = `versa:home-unlock-toasts:v1:${memberScope}`;
+  const guest = readState(storage, guestKey);
+  if (!guest.seen.length && !guest.pending.length) return;
+  const member = readState(storage, memberKey);
+  const seen = new Set([...member.seen, ...guest.seen]);
+  const seenSet = new Set(seen);
+  const pending = new Map([...member.pending, ...guest.pending].filter(event => !seenSet.has(event.id)).map(event => [event.id, event]));
+  try {
+    storage.setItem(memberKey, JSON.stringify({ seen: [...seen], pending: [...pending.values()] } satisfies UnlockToastState));
+    storage.setItem(guestKey, JSON.stringify({ seen: [], pending: [] } satisfies UnlockToastState));
+  } catch {
+    // Keep guest history intact if persistence is unavailable.
+  }
+}
+
 const DESCRIPTORS: Record<string, string> = {
   risk_taker: 'Bold choices',
+  risktaker: 'Risk taker',
   conservative: 'Stability',
   experience: 'Experiences over things',
   practical: 'Practical value',
@@ -131,6 +150,25 @@ const DESCRIPTORS: Record<string, string> = {
   price_sensitive: 'Smart spending',
   growth: 'Long-term growth',
   convenience: 'Convenience',
+  ecommerce: 'E-commerce',
+  fast_food: 'Fast food',
+  global_sale: 'Global sale',
+  growth_asset: 'Growth asset',
+  local_platform: 'Local platform',
+  arab_dessert: 'Arab dessert',
+  tech_transport: 'Tech transport',
+  trendsetter: 'Trendsetter',
+  self_reliant: 'Self reliant',
+  mena_luxury: 'MENA luxury',
+  global_streaming: 'Global streaming',
+  global_luxury: 'Global luxury',
+  local_sale: 'Local sale',
+  local_streaming: 'Local streaming',
+  traditional_transport: 'Traditional transport',
+  global_platform: 'Global platform',
+  western_dessert: 'Western dessert',
+  western_formal: 'Western formal',
+  traditional_formal: 'Traditional formal',
 };
 
 export function homeTasteTraitLabel(tag: string): string {

@@ -14,6 +14,8 @@ export type GuestVoteRecord = {
   pollId: string;
   choice: 'A' | 'B';
   category?: string | null;
+  /** Local-only hint for Home's guest trait unlock; never copied into the member vote row. */
+  traitTag?: string | null;
 };
 
 export function recordGuestVote(rec: GuestVoteRecord) {

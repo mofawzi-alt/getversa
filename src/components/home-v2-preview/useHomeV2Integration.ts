@@ -28,6 +28,7 @@ const SETTINGS_KEY = 'versa:home-v2:preview-settings:v1';
 interface SourcePoll {
   id: string; question: string; question_ar?: string | null; subtitle?: string | null; subtitle_ar?: string | null;
   option_a: string; option_b: string; option_a_ar?: string | null; option_b_ar?: string | null;
+  option_a_tag?: string | null; option_b_tag?: string | null;
   image_a_url?: string | null; image_b_url?: string | null; category?: string | null;
   video_url?: string | null; video_poster_url?: string | null; video_a_url?: string | null; video_b_url?: string | null;
   presentation_style?: string | null;
@@ -35,7 +36,17 @@ interface SourcePoll {
   tags?: string[] | null;
   created_at?: string | null; starts_at?: string | null; ends_at?: string | null; is_hot_take?: boolean | null;
 }
-export function useHomeV2Integration(categoryFilter: string | null = null, collectionId: string | null = null) {
+export interface HomeUnlockVoteProgress {
+  previousVotes: number;
+  votes: number;
+  previousStreak: number;
+  streak: number;
+  traitTag?: string | null;
+  traitCount?: number;
+  includeIdentity?: boolean;
+}
+
+export function useHomeV2Integration(categoryFilter: string | null = null, collectionId: string | null = null, enableUnlockProgress = false) {
   const { user, profile, isAdmin, loading: authLoading } = useAuth();
   const { t } = useT();
   const navigate = useNavigate();
@@ -51,6 +62,16 @@ export function useHomeV2Integration(categoryFilter: string | null = null, colle
   // Editorial collection page: a separately keyed instance of the same feed, limited to the collection's linked questions.
   const collectionQuery = useLiveDebateFeed(!!collectionId && !authLoading && (!user || Boolean(profile)), false, undefined, collectionId || undefined);
   const creditsQuery = useAskCredits();
+  const unlockProgressQuery = useQuery({ queryKey: ['home-v2-unlock-progress', user?.id], enabled: enableUnlockProgress && !!user && !!profile, queryFn: async () => {
+    if (!user) return null;
+    const [voteResult, userResult] = await Promise.all([
+      supabase.from('votes').select('id', { count: 'exact', head: true }).eq('user_id', user.id),
+      supabase.from('users').select('current_streak').eq('id', user.id).maybeSingle(),
+    ]);
+    if (voteResult.error) throw voteResult.error;
+    if (userResult.error) throw userResult.error;
+    return { votes: voteResult.count ?? 0, streak: userResult.data?.current_streak ?? 0 };
+  }});
   const [now, setNow] = useState(() => new Date());
   const [settingsVersion, setSettingsVersion] = useState(0);
   const [pendingId, setPendingId] = useState<string | null>(null);
@@ -228,39 +249,80 @@ export function useHomeV2Integration(categoryFilter: string | null = null, colle
     return () => { supabase.removeChannel(ch); };
   }, [user?.id, qc]);
 
-  const vote = useCallback(async (pollId: string, choice: Choice) => {
+  const vote = useCallback(async (pollId: string, choice: Choice): Promise<HomeUnlockVoteProgress | null> => {
     if (livePolls.some(p => p.id === pollId)) { navigate(`/live-ask/${pollId}`); return; }
     if (pendingRef.current || votes[pollId]) return;
     const poll = eligible.find(p => p.id === pollId) || yesterdaySources.find(p => p.id === pollId);
     if (!poll) throw new Error(t('This question is not available for your account.'));
+    const traitTag = enableUnlockProgress ? (choice === 'A' ? poll.option_a_tag : poll.option_b_tag) : null;
     if (!user) {
       // Five display-only guest picks; the sixth is saved as well and opens Sign Up. No database write or credit award.
-      const step = guestPickStep(guestVoteCount());
-      if (step !== 'join') recordGuestPick({ pollId, choice, category: poll.category || null });
+      const previousVotes = guestVoteCount();
+      const step = guestPickStep(previousVotes);
+      if (step !== 'join') recordGuestPick({ pollId, choice, category: poll.category || null, ...(traitTag ? { traitTag } : {}) });
       if (step !== 'show') {
         try { sessionStorage.setItem('versa_vote_intent', pollId); } catch { /* storage unavailable */ }
         navigate('/auth?mode=signup&reason=vote');
-        return;
+        return null;
       }
       await votesQuery.refetch();
       qc.invalidateQueries({ queryKey: ['user-vote-count'] });
-      return;
+      if (!enableUnlockProgress) return null;
+      let traitCount: number | undefined;
+      if (traitTag) {
+        try {
+          const records = JSON.parse(localStorage.getItem('versa_guest_votes_data') || '[]') as { traitTag?: string }[];
+          traitCount = records.filter(record => record.traitTag === traitTag).length;
+        } catch { /* trait toast is skipped when device history cannot be read */ }
+      }
+      return { previousVotes, votes: guestVoteCount(), previousStreak: 0, streak: 0, traitTag, traitCount, includeIdentity: true };
     }
     if (!profile) throw new Error(t('This question is not available for your account.'));
     pendingRef.current = true;
     setPendingId(pollId);
     try {
+      const previousProgress = enableUnlockProgress
+        ? unlockProgressQuery.data ?? (await unlockProgressQuery.refetch()).data ?? null
+        : null;
       const before = await creditsQuery.refetch();
       // Same production vote API and vote-time demographic snapshot. Server triggers own all awards.
       const { error } = await supabase.from('votes').insert({ poll_id: pollId, user_id: user.id, choice, category: poll.category || null,
         voter_country: profile.country, voter_age_range: profile.age_range, voter_gender: profile.gender, voter_city: profile.city });
-      if (error && error.code !== '23505') throw error;
-      await Promise.all([votesQuery.refetch(), evidenceQuery.refetch(), olderIds.includes(pollId) ? todayQuery.refetch() : null, yesterdaySources.some(p => p.id === pollId) ? yesterdayQuery.refetch() : null]);
+      if (error?.code === '23505') {
+        await Promise.all([votesQuery.refetch(), unlockProgressQuery.refetch()]);
+        return null;
+      }
+      if (error) throw error;
+      const traitRequest = enableUnlockProgress && traitTag
+        ? Promise.resolve(supabase.rpc('get_user_voting_traits', { p_user_id: user.id })).catch(() => ({ data: [], error: null }))
+        : Promise.resolve({ data: [], error: null });
+      const [, , , , afterProgressResult, traitResult] = await Promise.all([
+        votesQuery.refetch(),
+        evidenceQuery.refetch(),
+        olderIds.includes(pollId) ? todayQuery.refetch() : null,
+        yesterdaySources.some(p => p.id === pollId) ? yesterdayQuery.refetch() : null,
+        enableUnlockProgress ? unlockProgressQuery.refetch() : Promise.resolve({ data: null }),
+        traitRequest,
+      ]);
       const after = await creditsQuery.refetch();
       setAward(!error ? Math.max(0, (after.data ?? 0) - (before.data ?? 0)) : 0);
       for (const key of ['user-voted-ids', 'user-vote-choices', 'user-vote-count', 'daily-queue-voted']) qc.invalidateQueries({ queryKey: [key] });
+      const afterProgress = afterProgressResult.data;
+      if (!enableUnlockProgress || !previousProgress || !afterProgress) return null;
+      const traitCount = traitTag
+        ? Number((traitResult.data || []).find((row: { tag: string; vote_count: number | string }) => row.tag === traitTag)?.vote_count || 0)
+        : undefined;
+      return {
+        previousVotes: previousProgress.votes,
+        votes: afterProgress.votes,
+        previousStreak: previousProgress.streak,
+        streak: afterProgress.streak,
+        traitTag,
+        traitCount,
+        includeIdentity: true,
+      };
     } finally { pendingRef.current = false; setPendingId(null); }
-  }, [user, profile, eligible, yesterdaySources, yesterdayQuery, votes, voteIds, pendingId, livePolls, navigate, t, creditsQuery, votesQuery, evidenceQuery, qc]);
+  }, [user, profile, eligible, yesterdaySources, yesterdayQuery, votes, voteIds, pendingId, livePolls, navigate, t, creditsQuery, votesQuery, evidenceQuery, unlockProgressQuery, enableUnlockProgress, qc]);
   return { polls, livePolls, votes, dropPolls, dropIds, yesterdayPolls, yesterday, day, market, settings, configureDrop, now, credits: creditsQuery.data ?? 0, award, clearAward: () => setAward(0), vote, pendingId, friendsByPoll: friendsQuery.data || {}, interests: profile?.category_interests || [], personal, fresh, pagesLoaded: feedQuery.data?.pages.length ?? 0,
     loading: authLoading || feedQuery.isLoading || votesQuery.isLoading, error: feedQuery.error || votesQuery.error,
     // True once the loaded questions have their own counts and answers, not a previous batch's.
