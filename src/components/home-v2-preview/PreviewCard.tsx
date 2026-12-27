@@ -104,7 +104,8 @@ function CardHeader({ poll, lang, t, onImmersive, hideExpand = false, sound = fa
 function CardMedia({ poll, side, alt }: { poll: PreviewPoll; side?: Choice; alt: string }) {
   const video = side ? (side === 'A' ? poll.videoA : poll.videoB) : poll.video;
   const still = side ? (side === 'A' ? poll.imageA : poll.imageB) : poll.heroImage;
-  if (!video) return <img data-pinch-image src={still} alt={alt} className="absolute inset-0 h-full w-full object-cover" />;
+  const position = side ? (side === 'A' ? poll.imageAPosition : poll.imageBPosition) : undefined;
+  if (!video) return <img data-pinch-image src={still} alt={alt} className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: position }} />;
   return (
     <div data-testid={`card-video-${side ?? 'full'}`} className="absolute inset-0">
       <PollOptionImage imageUrl={still || null} videoUrl={video} option={alt} question={poll.question.en} side={side ?? 'A'} soundToggle={false} followSound playGroup={poll.id} />

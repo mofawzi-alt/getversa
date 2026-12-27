@@ -286,6 +286,12 @@ describe('Home card layouts', () => {
     expect(view.container.querySelectorAll('.v2-col .v2-stage img')).toHaveLength(2);
     expect(view.container.querySelectorAll('.v2-col .v2-answer')).toHaveLength(2);
   });
+  it('moves only the affected photo’s crop to keep its subject in frame', () => {
+    const view = mount('compare', { poll: { ...previewPolls[0], format: 'compare', imageAPosition: '78.49% center' } });
+    const images = view.container.querySelectorAll<HTMLElement>('.v2-col .v2-stage img');
+    expect(images[0].style.objectPosition).toBe('78.49% center');
+    expect(images[1].style.objectPosition).toBe('');
+  });
 });
 
 it('hides majority and percentages below ten member votes, including after a guest pick', () => {

@@ -20,6 +20,9 @@ export interface PreviewPoll {
   heroImage: string;
   imageA: string;
   imageB: string;
+  /** Subject-centered crop positions for split photos that would otherwise cut off a person. */
+  imageAPosition?: string;
+  imageBPosition?: string;
   /** Videos, when the question has them: one for the whole card, or one per option. The images above are their stills. */
   video?: string;
   videoA?: string;
