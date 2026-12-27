@@ -228,7 +228,7 @@ const CROPS: Record<string, HomeSplitCrop> = {
   '7e5ce32e-7077-447d-86a3-cdd2fbeef606': { b: '68.60% center' },
   '7e884758-eb56-4caa-a550-4d3c91b5cbc5': { b: '64.71% center' },
   '7e9e01b0-6d24-48fb-aa96-95d2b5148c3b': { a: '23.78% center', b: '16.68% center' },
-  '80410db7-066a-4562-8eeb-1d900480d941': { a: '31.37% center', b: '31.06% center' },
+  '80410db7-066a-4562-8eeb-1d900480d941': { b: '31.06% center' },
   '804c3adb-ee1e-4869-9f6f-61a6a71ca94a': { a: '64.04% center' },
   '8184998d-dcd1-41c3-a3c5-05743ef6a7dc': { a: '58.68% center', b: '59.41% center' },
   '81d14deb-565a-4d0a-bcd0-18adfbfb11b7': { a: '75.49% center' },
