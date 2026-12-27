@@ -40,7 +40,9 @@ import { useDwellTracker } from '@/hooks/useDwellTracker';
 import { FEED_PAGE_SIZE } from '@/hooks/useLiveDebateFeed';
 import { hapticLight } from '@/lib/haptics';
 import { Capacitor } from '@capacitor/core';
-import { homeVideoTestCandidates, isHomeVideoTest, placeHomeVideoTest } from '@/lib/homeVideoTest';
+import { isHomeVideoTest } from '@/lib/homeVideoTest';
+import { isVideoPoll, placeVideoEntries, placeVideoItems } from '@/lib/videoFeed';
+import { useVideoFeedRotation } from '@/hooks/useVideoFeedRotation';
 import { shareOrigin } from '@/lib/sharePreview';
 import PollCarousel from '@/components/home-v2-preview/PollCarousel';
 import InsightCard, { insightReady } from '@/components/home-v2-preview/InsightCard';
@@ -338,6 +340,20 @@ export default function HomeV2Preview() {
     void integration.categoryLoadMore();
   }, [categoryFilter, integration.categoryLoading, integration.categoryHasMore, polls.length]);
   const reposts = useRepostActivity();
+  const mainFeed = activeTab === 'for-you' && !categoryFilter;
+  // Choose from the same For You questions as the feed, excluding Drop/Yesterday duplicates.
+  const videoPool = useMemo(() => allPolls.filter(poll => {
+    if (skipped.has(poll.id)) return false;
+    return isHomeVideoTest(poll.id, integration.now.getTime()) || !showDrop || (!integration.dropIds.includes(poll.id) && !yesterdayIds.has(poll.id));
+  }), [allPolls, skipped, showDrop, integration.dropIds, yesterdayIds, integration.now]);
+  const videoRotation = useVideoFeedRotation({
+    enabled: mainFeed && integration.settled,
+    visitKey: `${user?.id ?? 'guest'}:${feedEpoch}`,
+    userId: user?.id ?? null,
+    items: videoPool,
+    isVideo: isVideoPoll,
+    answered: poll => Boolean(votes[poll.id]),
+  });
   const feedPlan = useMemo(() => {
     const ranked = allPolls.filter(poll => {
     if (skipped.has(poll.id)) return false;
@@ -362,13 +378,12 @@ export default function HomeV2Preview() {
     // Reposts are community activity, not new questions: an unanswered question reposted since the person last saw it
     // takes an occasional place. With no repost activity the order above is returned untouched.
     const placed = placeReposts(freshOrder, p => p.id, reposts.activity, id => repostIsNews(reposts.activity[id], Boolean(fresh.snapshot?.answered.has(id)), fresh.snapshot?.seen[id]?.at));
-    return { list: placed.order, noted: placed.noted.size ? placed.noted : NO_REPOSTS };
-  }, [reposts.activity, allPolls, activeTab, skipped, integration.dropIds, integration.friendsByPoll, integration.interests, categoryFilter, showDrop, yesterdayIds, integration.now, personal.active, personal.arrange, fresh.snapshot, fresh.groupOf]);
+    return { list: placeVideoItems(placed.order, videoRotation.highIds), noted: placed.noted.size ? placed.noted : NO_REPOSTS };
+  }, [reposts.activity, allPolls, activeTab, skipped, integration.dropIds, integration.friendsByPoll, integration.interests, categoryFilter, showDrop, yesterdayIds, integration.now, personal.active, personal.arrange, fresh.snapshot, fresh.groupOf, videoRotation]);
   const feed = feedPlan.list;
   const repostNoted = feedPlan.noted;
   // For You keeps one order for the whole visit: unanswered questions first, new batches added below,
-  // answered questions after them, nothing shown twice.
-  const mainFeed = activeTab === 'for-you' && !categoryFilter;
+  // answered questions after them, nothing shown twice. Chosen high videos may include one answered question.
   const [sessionOrder, setSessionOrder] = useState<string[]>([]);
   const carouselPlans = useRef<CarouselPlan[] | null>(null);
   const insightIds = useRef<(string | null)[]>([]);
@@ -377,11 +392,11 @@ export default function HomeV2Preview() {
     if (!mainFeed || !integration.settled || !reposts.settled) return;
     // An answered question whose result changed is shown like an unanswered one; seen-but-unanswered ones wait until the unseen are placed.
     const leadDone = !integration.hasMore || integration.pagesLoaded * FEED_PAGE_SIZE >= fresh.leadCount.current;
-    setSessionOrder(previous => extendSession(previous, homeVideoTestCandidates(feed.map(p => {
+    setSessionOrder(previous => extendSession(previous, feed.map(p => {
       const group = p.sourceKind === 'poll' ? fresh.groupOf(p.id, p.releasedAt) : 1;
-      return { id: p.id, answered: Boolean(votes[p.id]) && group !== 2, releasedAt: p.releasedAt, hold: group === 3 && !repostNoted.has(p.id) };
-    }), integration.now.getTime()), !integration.hasMore, leadDone));
-  }, [mainFeed, integration.settled, reposts.settled, integration.hasMore, integration.pagesLoaded, feed, votes, feedEpoch]);
+      return { id: p.id, answered: Boolean(votes[p.id]) && group !== 2, releasedAt: p.releasedAt, hold: group === 3 && !repostNoted.has(p.id), high: videoRotation.highIds.includes(p.id) };
+    }), !integration.hasMore, leadDone));
+  }, [mainFeed, integration.settled, reposts.settled, integration.hasMore, integration.pagesLoaded, feed, votes, feedEpoch, videoRotation]);
   // Seen: a question card on screen for two seconds, answered or not. After an answer, the result now visible is saved too.
   const mainRef = useRef<HTMLElement>(null);
   const pollById = useMemo(() => new Map(polls.map(p => [p.id, p])), [polls]);
@@ -411,12 +426,12 @@ export default function HomeV2Preview() {
   const feedEntries = useMemo(() => {
     if (!mainFeed) return feed.map(item => ({ kind: 'card' as const, item }));
     if (!carouselPlans.current && sessionFeed.length > 0) {
-      const plans = planCarousels(sessionFeed, p => p.sourceKind === 'poll' ? mapToVersaCategory(p.category.en) : null, p => !isHomeVideoTest(p.id, integration.now.getTime()) && !votes[p.id] && !revealed.has(p.id) && !repostNoted.has(p.id));
+      const plans = planCarousels(sessionFeed, p => p.sourceKind === 'poll' ? mapToVersaCategory(p.category.en) : null, p => !isHomeVideoTest(p.id, integration.now.getTime()) && !videoRotation.highIds.includes(p.id) && !votes[p.id] && !revealed.has(p.id) && !repostNoted.has(p.id));
       const shown = new Set(withCarousels(sessionFeed, plans).flatMap(entry => entry.kind === 'carousel' ? [entry.category] : []));
       carouselPlans.current = plans.filter(plan => shown.has(plan.category));
     }
-    return placeHomeVideoTest(withCarousels(sessionFeed, carouselPlans.current || []), integration.now.getTime());
-  }, [feed, sessionFeed, mainFeed, votes, revealed, integration.now]);
+    return placeVideoEntries(withCarousels(sessionFeed, carouselPlans.current || []), videoRotation.highIds);
+  }, [feed, sessionFeed, mainFeed, votes, revealed, integration.now, videoRotation]);
   // "Egypt said" results cards in For You: real results of questions the person already answered, each place decided once per visit.
   const renderEntries = useMemo(() => {
     if (!mainFeed) return withInsights(feedEntries, []);

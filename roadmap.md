@@ -327,3 +327,11 @@
 - [x] For You: an unanswered question reposted since the person last saw it takes an occasional place with one combined line ("Ahmed and 3 others reposted this"); never shown twice, never labelled new; no reposts = feed unchanged. Following: questions reposted by followed accounts lead.
 - [x] Names shown to signed-in members only (owner confirmed); own, blocked and unfollowed-private reposts left out; no voting choice returned. English and Arabic.
 - [x] 354 app tests, 6 isolated data checks and a phone-sized browser check (visitor + signed-in, controlled responses, nothing saved) pass. Not checked: a physical iPhone, and a real repost between two real accounts. No publish or Capgo upload.
+
+
+## Video poll rotation — 27 Dec (Home V2 preview)
+
+- Unanswered video questions lead the high For You slots; one answered video can join them.
+- The answered choice rotates between visits and never repeats a video that was high on the previous visit. A lone answered video rests in the shuffled section until another video arrives.
+- Selection is stored per device and member/guest with question IDs only. Voting, results, card layouts and other feeds are unchanged.
+- Verified with 366 app tests and a phone-sized guest browser check using local guest picks only: mixed visits put the unanswered video first, later visits rotate without repeats or duplicate cards, and no vote request is written.

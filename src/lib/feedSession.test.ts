@@ -15,6 +15,11 @@ describe('For You visit order', () => {
     expect(extendSession([], [q('voted', true), q('open')], false)).toEqual(['open']);
   });
 
+  it('allows a selected answered video into a high place without holding it back', () => {
+    const ranked = [q('photo'), { id: 'video', answered: true, high: true }, q('open')];
+    expect(extendSession([], ranked, false, false)).toEqual(['photo', 'video', 'open']);
+  });
+
   it('continues with answered questions, newest first, once nothing unanswered is left', () => {
     const ranked = [q('old', true, '2026-04-01T00:00:00Z'), q('open'), q('new', true, '2026-12-20T00:00:00Z')];
     expect(extendSession(['open'], ranked, true)).toEqual(['open', 'new', 'old']);
