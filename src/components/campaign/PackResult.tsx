@@ -1,4 +1,5 @@
 import { useVisiblePickResult } from '@/hooks/useVisiblePickResult';
+import { useOnScreen } from '@/hooks/useOnScreen';
 import { useAuth } from '@/contexts/AuthContext';
 import { useT } from '@/hooks/useT';
 import { STANDING_TEXT, pickCountLabel, earlyTallyText, type PickResult } from '@/lib/pickResult';
@@ -12,16 +13,17 @@ export default function PackResult({ result, optionA, optionB, choice, testId = 
 }) {
   const { t, lang } = useT();
   const { user } = useAuth();
-  const live = useVisiblePickResult(pollId, (result?.votesA ?? 0) - (result?.uncountedPick && choice === 'A' ? 1 : 0), (result?.votesB ?? 0) - (result?.uncountedPick && choice === 'B' ? 1 : 0), choice, !user);
+  const { ref: resultRef, visible: onScreen } = useOnScreen<HTMLElement>();
+  const live = useVisiblePickResult(pollId, (result?.votesA ?? 0) - (result?.uncountedPick && choice === 'A' ? 1 : 0), (result?.votesB ?? 0) - (result?.uncountedPick && choice === 'B' ? 1 : 0), choice, !user, onScreen);
   if (pollId && live) result = live;
-  if (!result) return <p data-testid={testId} className="text-sm font-semibold text-muted-foreground">{t('Your vote is recorded')}</p>;
+  if (!result) return <p ref={resultRef} data-testid={testId} className="text-sm font-semibold text-muted-foreground">{t('Your vote is recorded')}</p>;
   const number = (n: number) => (lang === 'ar' ? n.toLocaleString('ar-EG') : String(n));
   const rows = [
     { side: 'A' as const, label: optionA, votes: result.votesA, percent: result.percentA },
     { side: 'B' as const, label: optionB, votes: result.votesB, percent: result.percentB },
   ];
   return (
-    <div data-testid={testId} data-mode={result.mode} className="space-y-2">
+    <div ref={resultRef} data-testid={testId} data-mode={result.mode} className="space-y-2">
       {rows.map(row => {
         const mine = row.side === choice;
         return (

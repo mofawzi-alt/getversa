@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
 import { cardSound } from '@/lib/videoSound';
 import { useVisiblePickResult } from '@/hooks/useVisiblePickResult';
+import { useOnScreen } from '@/hooks/useOnScreen';
 import { useImagePinch } from '@/hooks/useImagePinch';
 import { useVoteGesture } from '@/hooks/useVoteGesture';
 import VoteHint from '@/components/poll/VoteHint';
@@ -137,9 +138,10 @@ export default function PreviewCard(props: PreviewCardProps) {
   const [showShare, setShowShare] = useState(false);
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { ref: visibilityRef, visible: onScreen } = useOnScreen<HTMLElement>();
   const question = text(poll.question, lang);
   // Instant result after the person's own pick, from genuine votes only.
-  const visibleResult = useVisiblePickResult(poll.sourceKind === 'poll' ? poll.id : undefined, poll.votesA, poll.votesB, choice, !user);
+  const visibleResult = useVisiblePickResult(poll.sourceKind === 'poll' ? poll.id : undefined, poll.votesA, poll.votesB, choice, !user, onScreen);
   const result = choice && poll.evidenceKind === 'recorded' ? visibleResult : null;
   // What the options display: a guest's own pick is included on their screen only; poll.votes stays the genuine total that gates percentages.
   const shown: PreviewPoll = result ? { ...poll, votes: result.total, votesA: result.votesA, votesB: result.votesB, percentA: result.mode === 'full' ? result.percentA : poll.percentA } : poll;
@@ -216,9 +218,10 @@ export default function PreviewCard(props: PreviewCardProps) {
   const gestureRef = useVoteGesture((side, how) => { if (how === 'swipe') playSwipeSound(); voteChoice(side); }, !revealed && !props.pending, true);
   const pinchRef = useImagePinch();
   const cardRef = useCallback((node: HTMLElement | null) => {
+    visibilityRef(node);
     pinchRef(node);
     if (!props.inCarousel) gestureRef(node);
-  }, [pinchRef, gestureRef, props.inCarousel]);
+  }, [visibilityRef, pinchRef, gestureRef, props.inCarousel]);
   const swipe = isLive || props.inCarousel ? {} : {
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
       if (event.pointerType === 'mouse' && event.button === 0) begin(MOUSE_GESTURE, event.clientX, event.clientY);
