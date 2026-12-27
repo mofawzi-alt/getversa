@@ -101,7 +101,7 @@ function CardHeader({ poll, lang, t, onImmersive, hideExpand = false, sound = fa
 }
 
 /** A card picture, or the question's video over it: muted, looping, playing only while on screen. Photos keep their own colours, with nothing laid over them. */
-function CardMedia({ poll, side, alt }: { poll: PreviewPoll; side?: Choice; alt: string }) {
+function CardMedia({ poll, side, alt, t }: { poll: PreviewPoll; side?: Choice; alt: string; t: PreviewT }) {
   const video = side ? (side === 'A' ? poll.videoA : poll.videoB) : poll.video;
   const still = side ? (side === 'A' ? poll.imageA : poll.imageB) : poll.heroImage;
   const position = side ? (side === 'A' ? poll.imageAPosition : poll.imageBPosition) : undefined;
@@ -109,6 +109,7 @@ function CardMedia({ poll, side, alt }: { poll: PreviewPoll; side?: Choice; alt:
   return (
     <div data-testid={`card-video-${side ?? 'full'}`} className="absolute inset-0">
       <PollOptionImage imageUrl={still || null} videoUrl={video} option={alt} question={poll.question.en} side={side ?? 'A'} soundToggle={false} followSound playGroup={poll.id} />
+      {poll.aiHost && !side && <span data-testid="ai-host-label" className="pointer-events-none absolute start-3 top-3 z-10 rounded-full bg-[rgb(var(--v2-dark-rgb)/0.55)] px-2 py-1 text-[10px] font-bold leading-none text-[var(--v2-on-accent)]">{t('AI host')}</span>}
     </div>
   );
 }
@@ -267,7 +268,7 @@ export default function PreviewCard(props: PreviewCardProps) {
         <div className="v2-compare mt-2 grid min-h-0 flex-1 grid-cols-2 gap-1.5">
           {(['A', 'B'] as Choice[]).map(side => (
             <Button key={side} {...answerProps(side)} className="v2-col flex min-h-0 min-w-0 flex-col text-start disabled:cursor-default">
-              <span data-hint-anchor className="v2-stage relative block min-h-0 w-full flex-1 overflow-hidden"><CardMedia poll={shown} side={side} alt={label(side)} /></span>
+              <span data-hint-anchor className="v2-stage relative block min-h-0 w-full flex-1 overflow-hidden"><CardMedia poll={shown} side={side} alt={label(side)} t={t} /></span>
               <Answer poll={shown} side={side} lang={lang} choice={choice} revealed={revealed} />
             </Button>
           ))}
@@ -277,7 +278,7 @@ export default function PreviewCard(props: PreviewCardProps) {
       {(format === 'editorial' || format === 'video') && <>
         {header()}
         <div data-hint-anchor className={`v2-stage relative min-h-0 flex-1 overflow-hidden ${format === 'video' ? 'v2-stage-video' : ''}`}>
-          <CardMedia poll={poll} alt="" />
+          <CardMedia poll={poll} alt="" t={t} />
           {poll.video && <div className="absolute end-3 top-3 z-20"><SoundButton t={t} /></div>}
         </div>
         <div className="pt-2">{heading}</div>

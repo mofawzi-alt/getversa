@@ -109,6 +109,7 @@ const dict: Record<string, string> = {
   "Swipe →": "اسحب →",
   "Mute video": "اكتم الصوت",
   "Unmute video": "شغّل الصوت",
+  "AI host": "مضيفة AI",
   "Copied to clipboard!": "اتنسخ!",
   "Failed to copy": "معرفناش ننسخ",
   "Send in chat": "ابعت في الشات",

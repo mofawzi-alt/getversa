@@ -180,6 +180,13 @@ describe('Home video questions', () => {
     expect(onVote).toHaveBeenCalledTimes(1);
     expect(onVote).toHaveBeenCalledWith(previewPolls[0].id, 'B');
   });
+  it('labels only a full-card video presented by an AI host', () => {
+    const hosted = mount('video', { poll: { ...previewPolls[0], format: 'video', video: 'https://x/full.mp4', heroImage: 'https://x/still.jpg', aiHost: true } });
+    expect(hosted.getByTestId('ai-host-label')).toHaveTextContent('AI host');
+    hosted.unmount();
+    const ordinary = mount('video', { poll: { ...previewPolls[0], format: 'video', video: 'https://x/full.mp4', heroImage: 'https://x/still.jpg' } });
+    expect(ordinary.queryByTestId('ai-host-label')).toBeNull();
+  });
   it('shows one sound button that starts muted, stays on for the next video question, and plays both option sounds together', async () => {
     const { cardSound } = await import('@/lib/videoSound');
     cardSound.set(false);

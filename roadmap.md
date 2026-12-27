@@ -335,3 +335,9 @@
 - The answered choice rotates between visits and never repeats a video that was high on the previous visit. A lone answered video rests in the shuffled section until another video arrives.
 - Selection is stored per device and member/guest with question IDs only. Voting, results, card layouts and other feeds are unchanged.
 - Verified with 366 app tests and a phone-sized guest browser check using local guest picks only: mixed visits put the unanswered video first, later visits rotate without repeats or duplicate cards, and no vote request is written.
+
+## AI host video questions — 27 Dec
+- [x] Publish the New Year’s Eve dinner and 2026 level-up questions for Egypt, all ages and genders, with the exact English and Arabic text.
+- [x] Store both original MP4s and first-frame JPG posters in our own storage; no Drive links and no other poll records changed.
+- [x] Add the small localized “AI host” label only to full-card videos tagged `ai-host`; the existing sound button plays the original audio after unmute.
+- [x] 368 app tests and a phone-sized fresh-visitor check pass: For You positions 1 and 4, both labels and videos present, unmute verified, no votes written. No publish or Capgo upload.

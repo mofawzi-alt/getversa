@@ -27,6 +27,8 @@ export interface PreviewPoll {
   video?: string;
   videoA?: string;
   videoB?: string;
+  /** A full-card video presented by an AI-generated host. */
+  aiHost?: boolean;
   votes: number;
   /** Genuine votes per option, when the count source could be read. */
   votesA?: number;

@@ -202,7 +202,7 @@ export function useHomeV2Integration(categoryFilter: string | null = null, colle
       question: { en: p.question, ar: p.question_ar || p.question }, optionA: { en: p.option_a, ar: p.option_a_ar || p.option_a }, optionB: { en: p.option_b, ar: p.option_b_ar || p.option_b },
       context: p.subtitle && !isDecorativeSubtitle(p.subtitle) ? { en: p.subtitle, ar: p.subtitle_ar || p.subtitle } : undefined,
       heroImage: media.kind === 'full-video' ? media.poster : media.stillA, imageA: media.stillA, imageB: media.stillB, imageAPosition: crop?.a, imageBPosition: crop?.b,
-      ...(media.video ? { video: media.video } : {}), ...(media.videoA ? { videoA: media.videoA } : {}), ...(media.videoB ? { videoB: media.videoB } : {}), votes: evidence.total, votesA: evidence.kind === 'unavailable' ? undefined : counts?.real_votes_a, votesB: evidence.kind === 'unavailable' ? undefined : counts?.real_votes_b, percentA: evidence.percentA, evidenceKind: evidence.kind,
+      ...(media.video ? { video: media.video } : {}), ...(media.videoA ? { videoA: media.videoA } : {}), ...(media.videoB ? { videoB: media.videoB } : {}), aiHost: media.video && p.tags?.includes('ai-host') ? true : undefined, votes: evidence.total, votesA: evidence.kind === 'unavailable' ? undefined : counts?.real_votes_a, votesB: evidence.kind === 'unavailable' ? undefined : counts?.real_votes_b, percentA: evidence.percentA, evidenceKind: evidence.kind,
       releasedAt: p.starts_at || p.created_at || undefined, picksToday: todayPicks.get(p.id), endsAt: p.ends_at || undefined, hotTake: Boolean(p.is_hot_take),
       tabs: ['for-you', 'trending', 'local'], insight: { en: t('More evidence is needed for a reliable finding.'), ar: 'لسه محتاجين أدلة أكتر عشان نعرض نتيجة موثوقة.' } };
   };
