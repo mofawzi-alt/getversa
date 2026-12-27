@@ -2396,6 +2396,47 @@ export type Database = {
         }
         Relationships: []
       }
+      poll_reposts: {
+        Row: {
+          created_at: string
+          poll_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          poll_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          poll_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "poll_reposts_poll_id_fkey"
+            columns: ["poll_id"]
+            isOneToOne: false
+            referencedRelation: "poll_effective_counts"
+            referencedColumns: ["poll_id"]
+          },
+          {
+            foreignKeyName: "poll_reposts_poll_id_fkey"
+            columns: ["poll_id"]
+            isOneToOne: false
+            referencedRelation: "polls"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "poll_reposts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       poll_seen: {
         Row: {
           leader: string | null
@@ -4559,6 +4600,14 @@ export type Database = {
         Args: { _poll_id: string; _reaction?: string }
         Returns: number
       }
+      get_poll_reposts: {
+        Args: { p_poll_ids: string[] }
+        Returns: {
+          poll_id: string
+          repost_count: number
+          reposted: boolean
+        }[]
+      }
       get_poll_results: {
         Args: { poll_ids: string[] }
         Returns: {
@@ -4600,6 +4649,17 @@ export type Database = {
           longest_streak: number
           points: number
           username: string
+        }[]
+      }
+      get_repost_activity: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          followed_count: number
+          latest_at: string
+          lead_followed: boolean
+          lead_name: string
+          poll_id: string
+          reposter_count: number
         }[]
       }
       get_shared_vote_history: {
@@ -4782,6 +4842,13 @@ export type Database = {
         Returns: {
           like_count: number
           liked: boolean
+        }[]
+      }
+      set_poll_repost: {
+        Args: { p_poll_id: string; p_reposted: boolean }
+        Returns: {
+          repost_count: number
+          reposted: boolean
         }[]
       }
       spend_ask_credits: {

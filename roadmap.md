@@ -321,3 +321,9 @@
 - [x] Add one short post-vote toast for existing Taste Identity progress/unlock, traits, vote milestones and streak milestones; queue collisions by the owner's priority.
 - [x] Keep guest notices on-device, carry seen guest notices into the account on sign-up, and route the 20-pick guest identity toast to Sign Up.
 - [x] 344 app tests pass; phone-sized guest checks verified the Smart spending trait and 5-pick progress toast in English and Arabic, with guest result writes intercepted. Member reveal-tap UI was not exercised; no real votes, publish, native changes or Capgo upload.
+
+## Repost — 27 Dec (preview only)
+- [x] Repost icon with genuine count between Like and Share; one tap reposts, one tap undoes; signed-out tap goes to Join. Reposts stored separately from votes and likes, always on the original question.
+- [x] For You: an unanswered question reposted since the person last saw it takes an occasional place with one combined line ("Ahmed and 3 others reposted this"); never shown twice, never labelled new; no reposts = feed unchanged. Following: questions reposted by followed accounts lead.
+- [x] Names shown to signed-in members only (owner confirmed); own, blocked and unfollowed-private reposts left out; no voting choice returned. English and Arabic.
+- [x] 354 app tests, 6 isolated data checks and a phone-sized browser check (visitor + signed-in, controlled responses, nothing saved) pass. Not checked: a physical iPhone, and a real repost between two real accounts. No publish or Capgo upload.

@@ -45,6 +45,8 @@ import { shareOrigin } from '@/lib/sharePreview';
 import PollCarousel from '@/components/home-v2-preview/PollCarousel';
 import InsightCard, { insightReady } from '@/components/home-v2-preview/InsightCard';
 import { chooseInsights, withInsights } from '@/lib/feedInsights';
+import { followedRepostsFirst, placeReposts, repostIsNews, repostLabel } from '@/lib/feedReposts';
+import { useRepostActivity } from '@/hooks/useRepostActivity';
 import { mixLayouts } from '@/lib/cardTemplates';
 import { movedPastLastSlide, reachedLastSlide, yesterdaySeenKey } from '@/lib/yesterdayResults';
 import { categoryLabel } from '@/lib/pollText';
@@ -66,6 +68,8 @@ const tabs: { id: PreviewTab; label: string }[] = [
 ];
 
 const GUESS_STORAGE_KEY = 'versa:home-v2:story-guesses:v1';
+/** No repost activity: one shared empty set, so the feed's order is not recomputed. */
+const NO_REPOSTS: Set<string> = new Set();
 export default function HomeV2Preview() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -333,16 +337,19 @@ export default function HomeV2Preview() {
     if (!categoryFilter || integration.categoryLoading || !integration.categoryHasMore) return;
     void integration.categoryLoadMore();
   }, [categoryFilter, integration.categoryLoading, integration.categoryHasMore, polls.length]);
-  const feed = useMemo(() => {
+  const reposts = useRepostActivity();
+  const feedPlan = useMemo(() => {
     const ranked = allPolls.filter(poll => {
     if (skipped.has(poll.id)) return false;
     if (categoryFilter && mapToVersaCategory(poll.category.en) !== categoryFilter) return false;
-    if (activeTab === 'following') return Boolean(integration.friendsByPoll[poll.id]?.length);
+    if (activeTab === 'following') return Boolean(integration.friendsByPoll[poll.id]?.length) || (poll.sourceKind === 'poll' && (reposts.activity[poll.id]?.followed ?? 0) > 0);
     if (activeTab === 'for-you') return Boolean(categoryFilter) || isHomeVideoTest(poll.id, integration.now.getTime()) || !showDrop || (!integration.dropIds.includes(poll.id) && !yesterdayIds.has(poll.id));
     return poll.tabs.includes(activeTab);
   }).sort((a, b) => activeTab === 'for-you' && !personal.active ? Number(integration.interests.includes(b.category.en)) - Number(integration.interests.includes(a.category.en)) : 0);
     // Main feed: questions nearest a result (5–9 real votes) lead; the rest keep the existing arrangement.
-    if (activeTab !== 'for-you' || categoryFilter) return ranked;
+    // Following: questions reposted by followed accounts lead, each with its one combined line.
+    if (activeTab === 'following' && !categoryFilter) return { list: followedRepostsFirst(ranked, p => p.id, reposts.activity), noted: new Set(ranked.filter(p => (reposts.activity[p.id]?.followed ?? 0) > 0).map(p => p.id)) };
+    if (activeTab !== 'for-you' || categoryFilter) return { list: ranked, noted: NO_REPOSTS };
     const arranged = nearResultFirst(ranked, p => p.sourceKind === 'poll' ? p.votes : 0, rest => personal.active
       // Personal arrangement: everyone's order (newest first, varied) supplies 40%, the member's best matches 60%; nothing is dropped.
       ? personal.arrange(variedCategoryOrder([...rest].sort((a, b) => (Date.parse(b.releasedAt || '') || 0) - (Date.parse(a.releasedAt || '') || 0)), p => mapToVersaCategory(p.category.en)), p => p.id)
@@ -351,8 +358,14 @@ export default function HomeV2Preview() {
       near => personal.arrange(near, p => p.id));
     // Freshness on every load: released today and unseen, other unseen (photo and video mixed), changed results,
     // seen but unanswered, then answered. The order above is kept inside each group.
-    return arrangeFresh(arranged, p => p.sourceKind === 'poll' ? fresh.groupOf(p.id, p.releasedAt) : 1, p => Boolean(p.video || p.videoA || p.videoB));
-  }, [allPolls, activeTab, skipped, integration.dropIds, integration.friendsByPoll, integration.interests, categoryFilter, showDrop, yesterdayIds, integration.now, personal.active, personal.arrange, fresh.snapshot, fresh.groupOf]);
+    const freshOrder = arrangeFresh(arranged, p => p.sourceKind === 'poll' ? fresh.groupOf(p.id, p.releasedAt) : 1, p => Boolean(p.video || p.videoA || p.videoB));
+    // Reposts are community activity, not new questions: an unanswered question reposted since the person last saw it
+    // takes an occasional place. With no repost activity the order above is returned untouched.
+    const placed = placeReposts(freshOrder, p => p.id, reposts.activity, id => repostIsNews(reposts.activity[id], Boolean(fresh.snapshot?.answered.has(id)), fresh.snapshot?.seen[id]?.at));
+    return { list: placed.order, noted: placed.noted.size ? placed.noted : NO_REPOSTS };
+  }, [reposts.activity, allPolls, activeTab, skipped, integration.dropIds, integration.friendsByPoll, integration.interests, categoryFilter, showDrop, yesterdayIds, integration.now, personal.active, personal.arrange, fresh.snapshot, fresh.groupOf]);
+  const feed = feedPlan.list;
+  const repostNoted = feedPlan.noted;
   // For You keeps one order for the whole visit: unanswered questions first, new batches added below,
   // answered questions after them, nothing shown twice.
   const mainFeed = activeTab === 'for-you' && !categoryFilter;
@@ -361,14 +374,14 @@ export default function HomeV2Preview() {
   const insightIds = useRef<(string | null)[]>([]);
   useEffect(() => { setSessionOrder([]); carouselPlans.current = null; insightIds.current = []; }, [user?.id, feedEpoch]);
   useEffect(() => {
-    if (!mainFeed || !integration.settled) return;
+    if (!mainFeed || !integration.settled || !reposts.settled) return;
     // An answered question whose result changed is shown like an unanswered one; seen-but-unanswered ones wait until the unseen are placed.
     const leadDone = !integration.hasMore || integration.pagesLoaded * FEED_PAGE_SIZE >= fresh.leadCount.current;
     setSessionOrder(previous => extendSession(previous, homeVideoTestCandidates(feed.map(p => {
       const group = p.sourceKind === 'poll' ? fresh.groupOf(p.id, p.releasedAt) : 1;
-      return { id: p.id, answered: Boolean(votes[p.id]) && group !== 2, releasedAt: p.releasedAt, hold: group === 3 };
+      return { id: p.id, answered: Boolean(votes[p.id]) && group !== 2, releasedAt: p.releasedAt, hold: group === 3 && !repostNoted.has(p.id) };
     }), integration.now.getTime()), !integration.hasMore, leadDone));
-  }, [mainFeed, integration.settled, integration.hasMore, integration.pagesLoaded, feed, votes, feedEpoch]);
+  }, [mainFeed, integration.settled, reposts.settled, integration.hasMore, integration.pagesLoaded, feed, votes, feedEpoch]);
   // Seen: a question card on screen for two seconds, answered or not. After an answer, the result now visible is saved too.
   const mainRef = useRef<HTMLElement>(null);
   const pollById = useMemo(() => new Map(polls.map(p => [p.id, p])), [polls]);
@@ -376,7 +389,7 @@ export default function HomeV2Preview() {
     const poll = pollById.get(id);
     if (!poll || poll.sourceKind !== 'poll') return;
     const visible = user && votes[id] && poll.evidenceKind === 'recorded' && poll.votesA != null && poll.votesB != null;
-    fresh.mark(id, visible ? resultState(poll.votesA!, poll.votesB!) : NO_RESULT);
+    fresh.mark(id, visible ? resultState(poll.votesA!, poll.votesB!) : NO_RESULT, repostNoted.has(id) ? reposts.activity[id]?.latestAt : undefined);
   };
   const dwelling = useDwellTracker(mainRef, markSeen, Boolean(sheet || storyId || immersive || openUserStoryId));
   useEffect(() => { dwelling.current.forEach(markSeen); }, [votes, pollById]);
@@ -385,7 +398,7 @@ export default function HomeV2Preview() {
     if (caughtUpCheck !== feedEpoch || !integration.settled || integration.loading) return;
     setCaughtUpCheck(-1);
     const groups = allPolls.filter(p => p.sourceKind === 'poll' && !integration.dropIds.includes(p.id)).map(p => fresh.groupOf(p.id, p.releasedAt));
-    setCaughtUp(nothingNew(groups) && !dailyDropPolls.some(p => !votes[p.id]));
+    setCaughtUp(nothingNew(groups) && repostNoted.size === 0 && !dailyDropPolls.some(p => !votes[p.id]));
   }, [caughtUpCheck, feedEpoch, integration.settled, integration.loading, allPolls, votes]);
   const sessionFeed = useMemo(() => {
     if (!mainFeed) return feed;
@@ -398,7 +411,7 @@ export default function HomeV2Preview() {
   const feedEntries = useMemo(() => {
     if (!mainFeed) return feed.map(item => ({ kind: 'card' as const, item }));
     if (!carouselPlans.current && sessionFeed.length > 0) {
-      const plans = planCarousels(sessionFeed, p => p.sourceKind === 'poll' ? mapToVersaCategory(p.category.en) : null, p => !isHomeVideoTest(p.id, integration.now.getTime()) && !votes[p.id] && !revealed.has(p.id));
+      const plans = planCarousels(sessionFeed, p => p.sourceKind === 'poll' ? mapToVersaCategory(p.category.en) : null, p => !isHomeVideoTest(p.id, integration.now.getTime()) && !votes[p.id] && !revealed.has(p.id) && !repostNoted.has(p.id));
       const shown = new Set(withCarousels(sessionFeed, plans).flatMap(entry => entry.kind === 'carousel' ? [entry.category] : []));
       carouselPlans.current = plans.filter(plan => shown.has(plan.category));
     }
@@ -480,6 +493,7 @@ export default function HomeV2Preview() {
     <PreviewCard
       inCarousel={inCarousel}
       onCarouselNext={carouselNext}
+      repostNote={!isDrop && !inCarousel && repostNoted.has(poll.id) && reposts.activity[poll.id] ? repostLabel(reposts.activity[poll.id], t, lang) : undefined}
       key={poll.id}
       poll={poll}
       format={layouts.get(poll.id)}

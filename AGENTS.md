@@ -59,3 +59,4 @@
 - Personal Home order: `personalizeOrder`; reorders only; holdout via `feed_holdout`.
 - Taste identity: server `taste_identity_key`; names, tag rules in `_shared/`.
 - Home freshness: `feedFreshness.ts`.
+- Reposts: `pollReposts.ts` (count/toggle), `feedReposts.ts` (placement, label); names only via `get_repost_activity`, never votes.

@@ -62,9 +62,12 @@ export function useFeedFreshness(timeZone: () => string | undefined) {
   useEffect(() => () => { void flush(); live.current = {}; }, [flush]);
 
   /** Records that a question was on screen for two seconds, with the result the person could see, if any. */
-  const mark = useCallback((id: string, state: ResultState) => {
-    if (!needsWrite(live.current[id], state)) return;
-    const entry: SeenEntry = { at: Date.now(), ready: state.ready, leader: state.leader };
+  const mark = useCallback((id: string, state: ResultState, activityAt?: number) => {
+    const previous = live.current[id];
+    // Activity shown on the card (a repost) after the last sighting is recorded as seen again, so it is not raised twice.
+    const sawActivity = !!previous && !!activityAt && previous.at < activityAt;
+    if (!needsWrite(previous, state) && !sawActivity) return;
+    const entry: SeenEntry = { at: Date.now(), ready: state.ready ?? previous?.ready ?? null, leader: state.leader ?? previous?.leader ?? null };
     live.current[id] = entry;
     queue.current.set(id, entry);
     if (!timer.current) timer.current = window.setTimeout(() => { timer.current = null; void flush(); }, FLUSH_AFTER_MS);

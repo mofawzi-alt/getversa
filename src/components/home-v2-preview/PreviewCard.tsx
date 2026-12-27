@@ -15,9 +15,10 @@ import { useAuth } from '@/contexts/AuthContext';
 import Button from './PreviewButton';
 import PreviewShare from './PreviewShare';
 import LikeButton from '@/components/poll/LikeButton';
+import RepostButton from '@/components/poll/RepostButton';
 import PollOptionImage from '@/components/poll/PollOptionImage';
 import { motion } from 'framer-motion';
-import { Check, ChevronRight, Eye, HandHeart, Maximize2, Share2, SkipForward, Sparkles, Users, Volume2, VolumeX } from 'lucide-react';
+import { Check, ChevronRight, Eye, HandHeart, Maximize2, Repeat2, Share2, SkipForward, Sparkles, Users, Volume2, VolumeX } from 'lucide-react';
 import { mapToVersaCategory } from '@/lib/categoryMeta';
 import { headerNote } from '@/lib/timeAgo';
 import { VERSA_ICON_URL } from '@/lib/versaWordmark';
@@ -41,6 +42,8 @@ interface PreviewCardProps {
   inCarousel?: boolean;
   /** Inside a collection: moves to the following slide; shown beside the result line once answered. */
   onCarouselNext?: () => void;
+  /** "Mohamed reposted this": community activity on this question, shown as one small line above the header. */
+  repostNote?: string;
   onVote: (pollId: string, choice: Choice) => void;
   onSkip: (pollId: string) => void;
   onReveal: (pollId: string) => void;
@@ -238,6 +241,7 @@ export default function PreviewCard(props: PreviewCardProps) {
   return (
     <article ref={cardRef} data-testid={`vote-card-${poll.id}`} id={`preview-${poll.id}`} {...swipe} aria-busy={props.pending || false} style={{ touchAction: 'pan-y' }} data-layout={format} data-cat={catKey} className={`${props.pending ? 'pointer-events-none' : ''} relative touch-pan-y v2-card-shadow v2-feed-card overflow-hidden bg-[var(--v2-surface)] ${fill ? 'min-h-full w-full' : ''}`}>
       {!revealed && !props.inCarousel && <VoteHint compact label={t('Swipe or tap to choose')} />}
+      {props.repostNote && !isLive && <p data-testid="repost-note" className="v2-repost-note m-0 flex flex-none items-center gap-1.5 px-3 pt-2 text-[11.5px] font-semibold text-[var(--v2-muted)]"><Repeat2 className="h-3.5 w-3.5 flex-none" /><span className="min-w-0 truncate">{props.repostNote}</span></p>}
       {isLive && (
         <>
         {header()}
@@ -300,6 +304,7 @@ export default function PreviewCard(props: PreviewCardProps) {
           </p>
           {skipIcons}
           {!isLive && <LikeButton pollId={poll.id} t={t} lang={lang} />}
+          {!isLive && <RepostButton pollId={poll.id} t={t} lang={lang} />}
           {!isLive && <Button type="button" onClick={() => setShowShare(value => !value)} aria-expanded={showShare} aria-label={t('Share')} title={t('Share')} className={`v2-share-toggle grid h-9 w-9 flex-none place-items-center rounded-full ${showShare ? 'bg-[var(--v2-accent-soft)] text-[var(--v2-accent)]' : 'text-[var(--v2-ink)]'}`}><Share2 className="h-[19px] w-[19px]" /></Button>}
           {props.inCarousel && choice && props.onCarouselNext && <Button type="button" onClick={props.onCarouselNext} data-testid="carousel-next" className="-me-1.5 flex min-h-9 flex-none items-center gap-0.5 px-1.5 text-[12px] font-extrabold text-[var(--v2-accent)]">{t('Next')}<ChevronRight className="v2-rtl-flip h-4 w-4" /></Button>}
           {isDrop && revealed && onNext && <Button type="button" onClick={onNext} className="ms-1 flex min-h-8 flex-none items-center gap-0.5 rounded-xl bg-[var(--v2-accent)] px-2.5 text-[11px] font-extrabold text-[var(--v2-on-accent)]">{t('Next question')}<ChevronRight className="v2-rtl-flip h-3.5 w-3.5" /></Button>}
