@@ -426,7 +426,7 @@ export default function HomeV2Preview() {
   const feedEntries = useMemo(() => {
     if (!mainFeed) return feed.map(item => ({ kind: 'card' as const, item }));
     if (!carouselPlans.current && sessionFeed.length > 0) {
-      const plans = planCarousels(sessionFeed, p => p.sourceKind === 'poll' ? mapToVersaCategory(p.category.en) : null, p => !isHomeVideoTest(p.id, integration.now.getTime()) && !videoRotation.highIds.includes(p.id) && !votes[p.id] && !revealed.has(p.id) && !repostNoted.has(p.id));
+      const plans = planCarousels(sessionFeed, p => p.sourceKind === 'poll' ? mapToVersaCategory(p.category.en) : null, p => !isHomeVideoTest(p.id, integration.now.getTime()) && !videoRotation.highIds.includes(p.id) && !(fresh.groupOf(p.id, p.releasedAt) === 0 && isVideoPoll(p)) && !votes[p.id] && !revealed.has(p.id) && !repostNoted.has(p.id));
       const shown = new Set(withCarousels(sessionFeed, plans).flatMap(entry => entry.kind === 'carousel' ? [entry.category] : []));
       carouselPlans.current = plans.filter(plan => shown.has(plan.category));
     }
