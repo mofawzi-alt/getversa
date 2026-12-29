@@ -54,9 +54,9 @@ export async function uploadQuestionVideo(file: File): Promise<{ videoUrl: strin
   if (problem) throw new Error(problem);
   const still = await captureStill(file);
   const id = crypto.randomUUID();
-  const video = await supabase.storage.from('poll-videos').upload(`polls/${id}.mp4`, file, { contentType: 'video/mp4' });
+  const video = await supabase.storage.from('poll-videos').upload(`polls/${id}.mp4`, file, { contentType: 'video/mp4', cacheControl: '31536000' });
   if (video.error) throw new Error(`The video could not be saved: ${video.error.message}`);
-  const picture = await supabase.storage.from('poll-images').upload(`polls/${id}-still.jpg`, still, { contentType: 'image/jpeg' });
+  const picture = await supabase.storage.from('poll-images').upload(`polls/${id}-still.jpg`, still, { contentType: 'image/jpeg', cacheControl: '31536000' });
   if (picture.error) throw new Error(`The video's still picture could not be saved: ${picture.error.message}`);
   return {
     videoUrl: supabase.storage.from('poll-videos').getPublicUrl(`polls/${id}.mp4`).data.publicUrl,

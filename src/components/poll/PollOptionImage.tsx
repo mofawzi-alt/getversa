@@ -5,6 +5,7 @@ import { getBrandColor, getImageTreatment } from '@/lib/brandDetection';
 import { cardSound, videoSound } from '@/lib/videoSound';
 import { enterScreen, VideoPlaybackScopeContext } from '@/lib/videoPlayback';
 import { isVideoUrl } from '@/lib/pollVideo';
+import { dropVideo, takeVideo, warmVideo } from '@/lib/videoPrefetch';
 import { useT } from '@/hooks/useT';
 
 /**
@@ -94,9 +95,17 @@ function PollOptionImageComponent({
   const observerRef = useRef<IntersectionObserver | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [videoVisible, setVideoVisible] = useState(false);
+  // About to come on screen (a card or two below): the file is fetched early so it starts at once.
+  const nearObserverRef = useRef<IntersectionObserver | null>(null);
+  const [videoNear, setVideoNear] = useState(false);
+  const shownRef = useRef(false);
+  const usingReadyCopy = useRef(false);
+  // The early-fetched copy would not play on this device: stream the original instead.
+  const [readyCopyBroken, setReadyCopyBroken] = useState(false);
 
   const setupObserver = useCallback((node: HTMLDivElement | null) => {
     if (observerRef.current) observerRef.current.disconnect();
+    if (nearObserverRef.current) nearObserverRef.current.disconnect();
     if (!node) return;
     containerRef.current = node;
     if (typeof IntersectionObserver === 'undefined') { setVideoVisible(true); return; }
@@ -105,7 +114,17 @@ function PollOptionImageComponent({
       { threshold: 0.25 }
     );
     observerRef.current.observe(node);
+    nearObserverRef.current = new IntersectionObserver(
+      ([entry]) => setVideoNear(entry.isIntersecting),
+      { rootMargin: '0px 0px 1200px 0px' }
+    );
+    nearObserverRef.current.observe(node);
   }, []);
+
+  useEffect(() => {
+    if (videoVisible) shownRef.current = true;
+    else if (videoNear && videoSrc && !shownRef.current && !readyCopyBroken && !videoFailed) warmVideo(videoSrc);
+  }, [videoNear, videoVisible, videoSrc, readyCopyBroken, videoFailed]);
 
   // On screen: load and play, muted and inline (the iPhone app needs both set on the element itself).
   // Off screen: pause and let go of the file, so only what is being watched uses the phone's video decoder.
@@ -132,7 +151,11 @@ function PollOptionImageComponent({
     };
     video.setAttribute('playsinline', '');
     video.setAttribute('webkit-playsinline', '');
-    video.src = videoSrc;
+    const ready = readyCopyBroken ? null : takeVideo(videoSrc);
+    usingReadyCopy.current = Boolean(ready);
+    video.src = ready ? ready.src : videoSrc;
+    // A ready copy that has shown nothing after a moment gives way to the original file.
+    const stalled = ready ? setTimeout(() => { if (video.readyState < 1) { dropVideo(videoSrc); setReadyCopyBroken(true); } }, 2500) : undefined;
     const leave = enterScreen({
       group: playGroup || instanceId,
       scope: playbackScope,
@@ -142,11 +165,14 @@ function PollOptionImageComponent({
     });
     return () => {
       leave();
+      if (stalled) clearTimeout(stalled);
+      ready?.release();
+      usingReadyCopy.current = false;
       setVideoReady(false);
       video.removeAttribute('src');
       try { video.load(); } catch { /* nothing to release */ }
     };
-  }, [videoVisible, videoSrc, videoFailed, playGroup, instanceId, followSound, playbackScope]);
+  }, [videoVisible, videoSrc, videoFailed, playGroup, instanceId, followSound, playbackScope, readyCopyBroken]);
 
   // Home's shared sound switch: applied straight to the element inside the tap, which iPhone requires for sound.
   useEffect(() => {
@@ -165,7 +191,7 @@ function PollOptionImageComponent({
     });
   }, [followSound]);
 
-  useEffect(() => () => observerRef.current?.disconnect(), []);
+  useEffect(() => () => { observerRef.current?.disconnect(); nearObserverRef.current?.disconnect(); }, []);
 
   // Subscribe to global sound controller — only one video unmuted at a time
   useEffect(() => {
@@ -254,7 +280,10 @@ function PollOptionImageComponent({
             disablePictureInPicture
             disableRemotePlayback
             onPlaying={() => setVideoReady(true)}
-            onError={() => { if (videoRef.current?.getAttribute('src')) setVideoFailed(true); }}
+            onError={() => {
+              if (!videoRef.current?.getAttribute('src')) return;
+              if (usingReadyCopy.current && videoSrc) { dropVideo(videoSrc); setReadyCopyBroken(true); } else setVideoFailed(true);
+            }}
             draggable={draggable}
           />
         )}
