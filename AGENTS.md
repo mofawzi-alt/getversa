@@ -60,5 +60,5 @@
 - Taste identity: server `taste_identity_key`; names, tag rules in `_shared/`.
 - Home freshness: `feedFreshness.ts`.
 - Reposts: `pollReposts.ts` (count/toggle), `feedReposts.ts` (placement, label); names only via `get_repost_activity`, never votes.
-- Early video loading: `videoPrefetch.ts`, fetch only; decoding stays on screen.
-- Home photos: `FeedImage` (fetched near screen, lighter copy).
+- Early video loading: `videoPrefetch.ts`, fetch only.
+- Home photos: `FeedImage`.
