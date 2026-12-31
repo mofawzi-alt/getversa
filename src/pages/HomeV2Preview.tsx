@@ -21,6 +21,7 @@ import EditorialStoryViewer from '@/components/pulse/EditorialStoryViewer';
 import { useUserStories } from '@/hooks/useUserStories';
 import UserStoryViewer from '@/components/stories/UserStoryViewer';
 import PreviewCard from '@/components/home-v2-preview/PreviewCard';
+import FeedImage from '@/components/home-v2-preview/FeedImage';
 import EditorialStrip from '@/components/home-v2-preview/EditorialStrip';
 import BrandPackBanner from '@/components/home/BrandPackBanner';
 import { ImmersiveViewer, PreviewSheet, StoryViewer, type PreviewStory } from '@/components/home-v2-preview/PreviewOverlays';
@@ -598,7 +599,7 @@ export default function HomeV2Preview() {
               <Button key={`user-${group.user_id}`} type="button" onClick={() => setOpenUserStoryId(group.user_id)} aria-label={name} className="v2-story flex-none text-center">
                 <span className={`v2-story-ring relative mx-auto mb-1 block rounded-full p-[3px] ${group.hasUnviewed ? 'v2-ring' : 'v2-ring-seen'}`}>
                   <span className="grid h-full w-full place-items-center overflow-hidden rounded-full border-[3px] border-[var(--v2-surface)] bg-[var(--v2-accent-soft)] font-display text-2xl font-bold text-[var(--v2-accent)]">
-                    {cover ? <img src={cover} alt="" className="h-full w-full object-cover" /> : (group.username || '?').charAt(0).toUpperCase()}
+                    {cover ? <FeedImage thumb={240} src={cover} alt="" className="h-full w-full object-cover" /> : (group.username || '?').charAt(0).toUpperCase()}
                   </span>
                 </span>
                 <span className="block truncate text-[11px] font-semibold leading-[1.2] text-[var(--v2-ink)]">{name}</span>
@@ -610,8 +611,8 @@ export default function HomeV2Preview() {
               <span className={`v2-story-ring relative mx-auto mb-1 block rounded-full p-[3px] ${story.id !== 'guess' && stories.filter(s => s.id !== 'guess').indexOf(story) > 2 ? 'v2-ring-seen' : 'v2-ring'}`}>
                 <span className="block h-full w-full overflow-hidden rounded-full border-[3px] border-[var(--v2-surface)] bg-[var(--v2-line)]">
                   {story.imageB && story.imageB !== story.image
-                    ? <span className="flex h-full w-full" dir="ltr"><img src={story.image} alt="" className="h-full w-1/2 object-cover" /><img src={story.imageB} alt="" className="h-full w-1/2 object-cover" /></span>
-                    : <img src={story.image} alt="" className="h-full w-full object-cover" />}
+                    ? <span className="flex h-full w-full" dir="ltr"><FeedImage thumb={240} src={story.image} alt="" className="h-full w-1/2 object-cover" /><FeedImage thumb={240} src={story.imageB} alt="" className="h-full w-1/2 object-cover" /></span>
+                    : <FeedImage thumb={240} src={story.image} alt="" className="h-full w-full object-cover" />}
                 </span>
                 {story.id.includes('live') && livePolls.length > 0 && <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full border-2 border-[var(--v2-surface)] bg-[var(--v2-live)] px-1.5 text-[8px] font-extrabold leading-[14px] text-[var(--v2-on-accent)]">{t('LIVE')}</span>}
               </span>

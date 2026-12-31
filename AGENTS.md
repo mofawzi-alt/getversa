@@ -61,3 +61,4 @@
 - Home freshness: `feedFreshness.ts`.
 - Reposts: `pollReposts.ts` (count/toggle), `feedReposts.ts` (placement, label); names only via `get_repost_activity`, never votes.
 - Early video loading: `videoPrefetch.ts`, fetch only; decoding stays on screen.
+- Home photos: `FeedImage` (fetched near screen, lighter copy).

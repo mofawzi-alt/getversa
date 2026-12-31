@@ -18,6 +18,7 @@ import PreviewShare from './PreviewShare';
 import LikeButton from '@/components/poll/LikeButton';
 import RepostButton from '@/components/poll/RepostButton';
 import PollOptionImage from '@/components/poll/PollOptionImage';
+import FeedImage from './FeedImage';
 import { motion } from 'framer-motion';
 import { Check, ChevronRight, Eye, HandHeart, Maximize2, Repeat2, Share2, SkipForward, Sparkles, Users, Volume2, VolumeX } from 'lucide-react';
 import { mapToVersaCategory } from '@/lib/categoryMeta';
@@ -105,7 +106,7 @@ function CardMedia({ poll, side, alt, t }: { poll: PreviewPoll; side?: Choice; a
   const video = side ? (side === 'A' ? poll.videoA : poll.videoB) : poll.video;
   const still = side ? (side === 'A' ? poll.imageA : poll.imageB) : poll.heroImage;
   const position = side ? (side === 'A' ? poll.imageAPosition : poll.imageBPosition) : undefined;
-  if (!video) return <img data-pinch-image src={still} alt={alt} className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: position }} />;
+  if (!video) return <FeedImage pinch src={still} alt={alt} className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: position }} />;
   return (
     <div data-testid={`card-video-${side ?? 'full'}`} className="absolute inset-0">
       <PollOptionImage imageUrl={still || null} videoUrl={video} option={alt} question={poll.question.en} side={side ?? 'A'} soundToggle={false} followSound playGroup={poll.id} />
@@ -254,7 +255,7 @@ export default function PreviewCard(props: PreviewCardProps) {
           <p className="m-0 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[var(--v2-live)]"><HandHeart className="h-3.5 w-3.5" />{t('Help someone decide')}</p>
           {/* Matches production Live Ask: one uploaded photo plus two text options. */}
           <div data-hint-anchor className={`relative mt-3 overflow-hidden rounded-[10px] bg-[var(--v2-dark)] ${immersive ? 'flex-1' : ''}`} style={immersive ? { minHeight: 0 } : { width: '100%', aspectRatio: '1 / 1', maxHeight: '62dvh' }}>
-            <img data-pinch-image src={poll.heroImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
+            <FeedImage pinch src={poll.heroImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
           </div>
           <h2 className="mb-0 mt-3 font-display text-[22px] font-bold leading-[1.12] tracking-[-0.03em]">“{question}”</h2>
           <div className="mt-2.5">{answers}</div>

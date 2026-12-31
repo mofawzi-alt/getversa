@@ -1076,6 +1076,28 @@ export function getOptimizedPollImageSrc(
   }
 }
 
+/**
+ * A lighter copy of a stored question photo for Home, with the whole picture kept (no cropping, no enlarging).
+ * In the browser it is re-compressed at the same size; the iPhone app keeps its own file format, so it gets
+ * the original unless a small `thumb` width is asked for.
+ */
+export function getFeedImageSrc(url?: string | null, thumb?: number) {
+  const resolvedUrl = resolvePollMediaUrl(url);
+  if (!resolvedUrl || !isStoragePollImageUrl(resolvedUrl)) return resolvedUrl;
+  const native = isNativeWebView();
+  if (native && !thumb) return resolvedUrl;
+  try {
+    const parsed = new URL(resolvedUrl);
+    parsed.pathname = parsed.pathname.replace('/storage/v1/object/public/', '/storage/v1/render/image/public/');
+    parsed.searchParams.set('width', String(thumb ?? 1600));
+    parsed.searchParams.set('quality', '80');
+    if (native) parsed.searchParams.set('format', 'origin');
+    return parsed.toString();
+  } catch {
+    return resolvedUrl;
+  }
+}
+
 export function resolvePollMediaUrl(url?: string | null) {
   if (!url) return url;
   // Generated Lovable assets are not bundled inside the native iOS app. A
