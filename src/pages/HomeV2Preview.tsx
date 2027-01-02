@@ -71,6 +71,8 @@ const tabs: { id: PreviewTab; label: string }[] = [
 ];
 
 const GUESS_STORAGE_KEY = 'versa:home-v2:story-guesses:v1';
+/** Feed cards drawn at first and added each time the person nears the last drawn one. */
+const FEED_DRAW_STEP = 10;
 /** No repost activity: one shared empty set, so the feed's order is not recomputed. */
 const NO_REPOSTS: Set<string> = new Set();
 export default function HomeV2Preview() {
@@ -448,15 +450,36 @@ export default function HomeV2Preview() {
     return mixed;
   }, [renderEntries]);
   const insightLabel = t(['EG', 'UNKNOWN'].includes(integration.market) ? 'Egypt said' : 'People said');
+  // Only the cards near the screen are drawn; the next ones are added just before the person reaches them.
+  // Presentation only: the order, the questions and what counts as seen are unchanged.
+  const [drawn, setDrawn] = useState(FEED_DRAW_STEP);
+  const [wantedId, setWantedId] = useState<string | null>(null);
+  useEffect(() => { setDrawn(FEED_DRAW_STEP); }, [user?.id, feedEpoch, activeTab, categoryFilter]);
+  useEffect(() => {
+    if (!wantedId) return;
+    const index = renderEntries.findIndex(entry => entry.kind === 'carousel' ? entry.items.some(p => p.id === wantedId) : entry.kind === 'card' && entry.item.id === wantedId);
+    if (index >= drawn) setDrawn(index + 2);
+  }, [wantedId, renderEntries, drawn]);
+  const canWindow = typeof IntersectionObserver !== 'undefined';
+  const moreToDraw = canWindow && renderEntries.length > drawn;
+  const drawnEntries = moreToDraw ? renderEntries.slice(0, drawn) : renderEntries;
+  const drawRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const node = drawRef.current;
+    if (!node || !moreToDraw) return;
+    const observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) setDrawn(count => count + FEED_DRAW_STEP); }, { rootMargin: '0px 0px 1500px 0px' });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [moreToDraw, drawn]);
   // The next batch loads by itself a few cards before the bottom; no tap needed.
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const node = sentinelRef.current;
-    if (!node || categoryFilter || !integration.hasMore || integration.loadingMore || !integration.settled) return;
+    if (!node || moreToDraw || categoryFilter || !integration.hasMore || integration.loadingMore || !integration.settled) return;
     const observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) void integration.loadMore(); }, { rootMargin: '0px 0px 1500px 0px' });
     observer.observe(node);
     return () => observer.disconnect();
-  }, [categoryFilter, activeTab, integration.hasMore, integration.loadingMore, integration.settled, sessionOrder.length]);
+  }, [categoryFilter, activeTab, integration.hasMore, integration.loadingMore, integration.settled, sessionOrder.length, moreToDraw]);
   const inviteFriend = async () => {
     const url = `${shareOrigin()}/`;
     const text = t('Come answer with me on Versa');
@@ -491,6 +514,7 @@ export default function HomeV2Preview() {
     setCategoryFilter(null);
     const index = dailyDropPolls.findIndex(p => p.id === poll.id);
     if (index >= 0) setDropIndex(index);
+    setWantedId(poll.id);
     window.setTimeout(() => document.getElementById(`preview-${poll.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
   };
   // After joining, bring the person back to the question whose pick opened Sign Up.
@@ -500,7 +524,7 @@ export default function HomeV2Preview() {
     try { id = sessionStorage.getItem('versa_vote_intent'); } catch { /* storage unavailable */ }
     if (!id) return;
     const card = document.getElementById(`preview-${id}`);
-    if (!card) return;
+    if (!card) { if (wantedId !== id) setWantedId(id); return; }
     try { sessionStorage.removeItem('versa_vote_intent'); } catch { /* storage unavailable */ }
     card.scrollIntoView({ block: 'center' });
   });
@@ -683,7 +707,7 @@ export default function HomeV2Preview() {
             {integration.loading && !showDrop && <p role="status" className="m-0 py-8 text-center text-sm">{t('Loading your questions…')}</p>}
             {(integration.error || integration.categoryError) && <p role="alert" className="text-sm text-[var(--v2-muted)]">{t('Questions could not load. Please try again.')}<Button onClick={() => integration.reload()} className="ms-2 underline">{t('Retry')}</Button></p>}
             {activeTab === 'following' && feed.length === 0 && <Button onClick={() => navigate('/friends')} className="min-h-20 text-sm text-[var(--v2-muted)]">{t('Find your friends and their decisions')}</Button>}
-            {renderEntries.map((entry, index) => (
+            {drawnEntries.map((entry, index) => (
               <div key={entry.kind === 'card' ? entry.item.id : entry.kind === 'insight' ? `insight-${entry.item.id}` : `carousel-${entry.category}`} className="contents">
                 {entry.kind === 'card' ? renderCard(entry.item) : entry.kind === 'insight' ? (
                   <InsightCard poll={entry.item} choice={votes[entry.item.id]} guest={!user} lang={lang} t={t} label={insightLabel} onOpen={() => setImmersive(entry.item.id)} />
@@ -697,8 +721,9 @@ export default function HomeV2Preview() {
             {feedEntries.length < 2 && <EditorialStrip lang={lang} t={t} includePersonal={Boolean(user)} polls={allPolls} onOpen={openSearchResult} />}
             {categoryFilter && integration.categoryLoading && <p role="status" className="m-0 px-3 py-2 text-xs text-[var(--v2-muted)]">{t('Loading your questions…')}</p>}
             {categoryFilter && !integration.categoryLoading && !integration.categoryHasMore && !integration.categoryError && feed.length === 0 && <p className="m-0 px-3 py-2 text-xs text-[var(--v2-muted)]">{t('No published questions in this category yet.')}</p>}
-            {!categoryFilter && integration.hasMore && <div ref={sentinelRef} data-testid="feed-loading-more" role="status" className="py-4 text-center text-xs text-[var(--v2-muted)]">{t('Loading your questions…')}</div>}
-            {feedDone && (
+            {moreToDraw && <div ref={drawRef} data-testid="feed-draw-more" aria-hidden="true" className="h-px" />}
+            {!moreToDraw && !categoryFilter && integration.hasMore && <div ref={sentinelRef} data-testid="feed-loading-more" role="status" className="py-4 text-center text-xs text-[var(--v2-muted)]">{t('Loading your questions…')}</div>}
+            {feedDone && !moreToDraw && (
               <div data-testid="feed-end" className="mx-3 rounded-[20px] border border-[var(--v2-line)] bg-[var(--v2-surface)] p-4 text-center">
                 <h2 className="m-0 font-display text-base font-bold">{t("You've seen everything for now")}</h2>
                 {settings.active && nextRelease && <p data-testid="feed-end-next-drop" className="mb-0 mt-1 text-[12px] text-[var(--v2-muted)]">{t('Next Drop: {time}', { time: new Intl.DateTimeFormat(lang, { timeZone: settings.timeZone, hour: 'numeric', minute: '2-digit', weekday: 'short' }).format(nextRelease) })}</p>}
